@@ -16,3 +16,7 @@ cp assets/icons/default/icon-192.png assets/icons/default/icon-512.png \
 
 `manifest.json` の icons は、クリスマス中はPNGのみ(SVGは緑の芽のままで絵が合わないため外した)。戻すときに `icon.svg` の項目を戻す:
 `{"src": "icon.svg?v=...", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}`
+
+## アプリ内の「飛び出す」アイコン
+`assets/icon-popout.png`(透明背景・帽子と芽が枠から飛び出す絵)を、アプリの読み込み画面と「ようこそ」画面で使う。
+`okozukai-v9.jsx` の `XMAS_NOW`(12/1〜12/26のみtrue)で自動に出し分けるので、期間が過ぎれば今までの表示に戻る。
