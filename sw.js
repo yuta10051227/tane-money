@@ -1,4 +1,4 @@
-const CACHE = 'tane-money-59f8729';
+const CACHE = 'tane-money-9264b0c';
 // バージョン固定のCDN資産(React/Firebase/フォントCSS)はimmutable扱いでprecache。
 // install時に取りに行き、以降のリピート起動はネットワーク無しで即起動できる。
 const CDN_PRECACHE = [
@@ -8,7 +8,7 @@ const CDN_PRECACHE = [
   'https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js',
   'https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js',
 ];
-const PRECACHE = ['/', '/index.html', '/manifest.json', '/icon.svg', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png', '/icon-512-maskable.png'];
+const PRECACHE = ['/', '/index.html', '/manifest.json', '/icon.svg', '/icon-192.png', '/apple-touch-icon.png'];   // 512px(約600KB)は先読みしない: 版が変わるたびに全端末が再取得してしまうため
 
 // バージョン固定でキャッシュ優先にしてよいCDN(=URLにバージョンが含まれ中身が変わらない)。
 // 注意: firestore(データAPI)は常にネットワークにするため対象外。
