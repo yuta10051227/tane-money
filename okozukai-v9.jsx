@@ -1668,6 +1668,9 @@ function migrate(d) {
 // ═══════════════════════════════════════════════════════
 // HELPERS
 // ═══════════════════════════════════════════════════════
+// まいにちのタネ: 連続1日目=1pt、1日ふえて最大5pt。1日1回(同期で gachaDate が巻き戻っても、今日の記録(logs)があれば受け取り済み)
+const gachaPtsFor = n => Math.min(5, Math.max(1, n|0));
+const gachaDoneToday = (d,cid) => !!(d&&((d.gachaDate||{})[cid]===todayKey() || (d.logs||[]).some(l=>l&&l.cid===cid&&l.type==="gacha"&&l.tierId==="daily"&&isTodayLocal(l.date))));
 const todayKey = () => { const d=new Date(); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; };
 // 期間(startDate/endDate)はtype="date"のゼロ埋め"YYYY-MM-DD"。比較はこちらで揃える(todayKeyはゼロ埋め無しなので文字列比較が壊れる)
 const todayISO = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
@@ -2395,6 +2398,7 @@ function careCap(d, cid, ratio, rawExp){
 // お知らせ(新機能のおしらせ)。先頭が最新。idは重複しない文字列に
 // ═══════════════════════════════════════════════════════
 const NEWS = [
+   {id:"n40", e:"🌱", t:"「まいにちのタネ」の ポイントが かわりました（1pt〜5pt）", b:"【なにが かわった？】\n「まいにちのタネ」で もらえる ポイントを、1pt から はじまって、毎日ふえて 5pt まで に しました。\n\n【れい】\n・1日目：+1pt\n・2日目（つづけた）：+2pt\n・3日目：+3pt\n・4日目：+4pt\n・5日目から：ずっと +5pt\n・1日 休むと、つぎは また 1日目（+1pt）から\n\n【1日に 1回だけ】\nおなじ日に 2回は もらえません。（べつの 端末で ひらいても、1日 1回です）\n\n【なんのために？】\n・毎日 ひらく ほど 少しずつ ふえる、「つづける うれしさ」を つくるため。\n・前の「3日・7日・14日・30日」のボーナスは なくなりました。\n\n【おうちの人へ】\n・これまでの ポイントは そのまま のこります。\n・まれに、同じ日に 2回 入っていた 記録が あります（端末どうしの 同期の ずれ）。これからは 1日 1回に そろえます。"},
    {id:"n39", e:"🌱", t:"タネ貯金の「あずける・出す」が、月はじめの 1週間 できるように なりました", b:"【なにが かわった？】\nタネ貯金に ポイントを あずけたり、出したり できる 期間を、「毎月 1日〜3日」から「毎月 1日〜7日（月はじめの 1週間）」に のばしました。\n\n【れい】\n・前：12月 1日〜3日 だけ\n・いま：12月 1日〜7日 まで OK\n・12月 5日に 10,000pt を あずける → できる（前は できなかった）\n・12月 8日に あずける → まだ できない（来月 1日から）\n\n【なんのために？】\n・3日だと、旅行や 習いごとで 開けない 子が 間に合わなかったため。\n・1週間 あれば、おちついて「いま つかう」か「あとで ふやす」かを えらべるため。\n\n【かわらないこと】\n・あずける 金額（1,000pt ずつ・ぜんぶで 10,000pt〜30,000pt）と、利息（月4%・がんばると 5%）は そのままです。\n・利息は、月が かわった 最初の日に 先月ぶんが 入ります。"},
    {id:"n38", e:"🧸", t:"「下の子のおもちゃを しまう」と「猫のご飯」の おてつだいが ふえました", b:"【なにが ふえた？】\n・🧸 下の子のおもちゃを 全部しまう：20pt（1日2回まで）\n・🤝 下の子といっしょに 片付けた：10pt（1日1回・おうちの人が 確認）\n・🐈 猫にご飯をあげる（朝・夜）：20pt（1日2回まで）\n\n【きまり】\n・「おもちゃを しまう」と「猫のご飯」は、きょうだい 2人 あわせて 1日2回までです。先に おした人が もらえます。\n・おもちゃは 1個ずつ ではなく、「出ている おもちゃを ぜんぶ しまう」で 1回です。\n・「いっしょに 片付けた」は、下の子にも 1個 もたせて 声をかけたときです。\n\n【れい】\n・夕方に れいかが おもちゃを ぜんぶ しまう → +20pt。寝る前に かなとが しまう → +20pt。そのあとは きょうは もう おせません。\n・朝に 猫のご飯を あげた人が +20pt。夜に あげた人が +20pt。ほかの人が 朝に もう一回 おしても もらえません。\n\n【なんのために？】\n・下の子が 片付けを おぼえるのを、上の子が 手伝う きっかけに するため。\n・猫に ごはんを あげすぎないように、回数を 朝・夜の 2回に そろえるため。\n\n【おうちの人へ】\n・長押しで 「もらえる条件」を 見られます。\n・設定の お手伝い項目から、ポイントや 回数を 変えられます。"},
    {id:"n37", e:"👆", t:"おてつだいボタンを 長押しすると「もらえる条件」が 見られます", b:"【なにが できるように なった？】\n「おてつだい」の ボタンを 0.5秒ほど ながく おすと、そのボタンの くわしい せつめいが 出ます。\n\n【出てくること】\n・どうなったら ポイントが もらえるか（もらえる条件）\n・ポイントと 円ぶん\n・1日に なんかい おせるか\n・おうちの人の 確認が いるか\n\n【れい】\n・「ゴミ袋大」を 長押し → 「大きいゴミ袋を、いっぱいに なった所から 出して 捨てたとき。出した数だけ 何回でも」\n・「ピアノの練習15分」を 長押し → 「タイマーで 15分、集中して 練習したとき」\n\n【なんのために？】\n・どこまで やったら おしていいのか、まよわないように するため。\n・おうちの人に きかなくても、じぶんで たしかめられるように するため。\n\n【きをつけて】\n・みじかく タップすると、いままでどおり 記録されます（長押しでは 記録されません）。\n\n【おうちの人へ】\n・先生に OK をもらう 項目（ダンス「先生OK」・ピアノ「先生の合格まで」）は なくしました。\n・外した 項目は データの中に 控えが 残ります。"},
@@ -4910,7 +4914,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
     }
   // eslint-disable-next-line
   },[_mLv]);
-  const todayDone= data.gachaDate?.[child.id] === todayKey();
+  const todayDone= gachaDoneToday(data,child.id);
   const curStreak= effStreak(data, child.id);
   const doneTodayIds = new Set(myLogs.filter(l=>l.rid&&isTodayLocal(l.date)).map(l=>l.rid));
   const todayTaskDone = myLogs.some(l=>l.type==="good"&&isTodayLocal(l.date));
@@ -5006,9 +5010,8 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
     const prev  = data.streak?.[child.id] || { cur:0, max:0, last:"" };
     const yesterday = (()=>{ const d=new Date(); d.setDate(d.getDate()-1); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; })();
     const newCur = prev.last===yesterday ? prev.cur+1 : 1;
-    const base = 5;
-    const bonus = newCur>=30?15 : newCur>=14?10 : newCur>=7?5 : newCur>=3?3 : 0;   // 連続でちょいプラス(煽りなし)
-    const dayPts = base + bonus;
+    const bonus = 0;
+    const dayPts = gachaPtsFor(newCur);   // 1日目1pt → 毎日+1 → 5日目以降は5pt
     const theme = getMonthTheme();
     // 図鑑コレクション：ランダムをやめ「まだ持ってないものを順番に」解放（毎日コツコツ集まる）
     const owned = data.gachaCollection?.[child.id] || {};
@@ -5018,9 +5021,9 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
     const finalRes = { id:"daily", label:"まいにちのタネ", rate:30, pts:dayPts, bonusPts:bonus, theme, collItem, isNewItem, todayTasks, streakDay:newCur, simpleAnim:!!(data.familySettings?.gachaSimple) };
     setGachaRes(finalRes);
     taneHaptic("success");
-    update(d => ({
+    update(d => gachaDoneToday(d,child.id) ? d : ({
       ...d,
-      logs: (()=>{ const _e={ id:uid(), cid:child.id, type:"gacha", label:`🌱 まいにちのタネ（+${dayPts}pt${bonus>0?` ・連続${newCur}日`:""}）`, pts:dayPts, date:new Date().toISOString(), tierId:"daily", collItemId:collItem?.id }; addLogToFirestore(_e); return[_e,...d.logs]; })(),
+      logs: (()=>{ const _e={ id:`gacha_${child.id}_${today}`, cid:child.id, type:"gacha", label:`🌱 まいにちのタネ（+${dayPts}pt${newCur>=2?` ・連続${newCur}日`:""}）`, pts:dayPts, date:new Date().toISOString(), tierId:"daily", collItemId:collItem?.id }; addLogToFirestore(_e); return[_e,...d.logs]; })(),
       gachaDate: {...(d.gachaDate||{}), [child.id]: today},
       streak: {...(d.streak||{}), [child.id]: { cur:newCur, max:Math.max(prev.max||0,newCur), last:today }},
       gachaCollection: collItem ? {...(d.gachaCollection||{}), [child.id]: {...(d.gachaCollection?.[child.id]||{}), [collItem.id]:((d.gachaCollection?.[child.id]?.[collItem.id]||0)+1)}} : (d.gachaCollection||{}),
@@ -5653,7 +5656,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
         {/* タスクを先に表示（ガチャより優先）— Junior/Teen共通 */}
         {!isJunior && <>
           <div style={{color:darkBG?"rgba(255,255,255,0.6)":MUTED,fontSize:11,fontWeight:700,letterSpacing:1.5,padding:"14px 16px 0"}}>きょうの やること</div>
-          <TabHint id="daily" text="今日のタスクをやってポイントをゲット！連続記録でボーナスも🌟" data={data} update={update} cid={child.id}/>
+          <TabHint id="daily" text="今日のタスクをやってポイントをゲット！れんぞくで もらえるポイントも ふえるよ🌟" data={data} update={update} cid={child.id}/>
           <DailyTasks child={child} data={data} update={update}/>
         </>}
         {isJunior && <>
@@ -5712,7 +5715,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
           {!isJunior&&<div style={{color:darkBG?"rgba(255,255,255,0.58)":MUTED,fontSize:11,fontWeight:700,letterSpacing:1,marginBottom:8}}>🌱 まいにちのタネ</div>}
           {(()=>{
             const mTheme=getMonthTheme();
-            const bonusLabel=curStreak>=30?"+15pt":curStreak>=14?"+10pt":curStreak>=7?"+5pt":curStreak>=3?"+3pt":null;
+            const bonusLabel=null;
             const monthGacha=myLogs.filter(l=>l.type==="gacha"&&(l.date||"").startsWith(monthKey()));
             const todayChores=myLogs.filter(l=>(l.type==="good"||l.type==="daily")&&isTodayLocal(l.date)).length;
             const tierCounts=(data.gacha||[]).map(tier=>({...tier,count:monthGacha.filter(l=>l.tierId===tier.id||(l.label||"").includes(tier.label)).length}));
@@ -5735,7 +5738,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
                     {todayDone?(darkBG?"また あした":"また明日ね🌙"):"1日1回 ひらくと ボーナスpt"}
                   </div>
                   {bonusLabel&&!todayDone&&<div style={{marginTop:4,fontSize:11,color:R,fontWeight:700}}>🔥 {curStreak}日連続ボーナス {bonusLabel}！</div>}
-                  {!bonusLabel&&curStreak>=1&&!todayDone&&<div style={{marginTop:4,fontSize:11,color:R,fontWeight:700}}>🔥 {curStreak}日連続中！3日でボーナス</div>}
+                  {!todayDone&&<div style={{marginTop:4,fontSize:11,color:R,fontWeight:700}}>{curStreak>=1?`🔥 ${curStreak}日連続中！`:""} きょうは +{gachaPtsFor(curStreak+1)}pt{curStreak+1<5?"（毎日で 5ptまで ふえるよ）":""}</div>}
                   {todayDone&&darkBG&&(()=>{const coll=data.gachaCollection?.[child.id]||{};const rem=GACHA_ITEMS.length-GACHA_ITEMS.filter(i=>(coll[i.id]||0)>0).length;return rem>0?<div style={{marginTop:5,fontSize:11,color:"rgba(52,199,123,0.65)",fontWeight:700}}>図鑑のこり{rem}体 · ぜんぶ あつめよう</div>:<div style={{marginTop:5,display:"flex",alignItems:"center",gap:8}}><span style={{fontSize:11,color:"#fbbf24",fontWeight:700}}>ぜんぶ あつめた ★</span><span onClick={(e)=>{e.stopPropagation();shareCard({emoji:"🏆",title:"ずかん コンプリート！",subtitle:`${GACHA_ITEMS.length}しゅるい ぜんぶ あつめた`,color:"#fbbf24"});}} style={{fontSize:11,color:"#4ade80",fontWeight:800,cursor:"pointer"}}>シェア 📤</span></div>;})()}
                 </div>
                 {!todayDone&&<div style={{fontSize:11,background:mTheme.bg,color:mTheme.color,padding:"4px 10px",borderRadius:999,fontWeight:700,flexShrink:0,border:`1px solid ${mTheme.color}40`}}>TAP！</div>}
@@ -5824,9 +5827,9 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
               })()}
               {/* 提供割合 */}
               <div style={{marginTop:8,background:darkBG?"rgba(255,255,255,0.04)":CARDS,borderRadius:12,padding:"8px 12px",border:`1px solid ${darkBG?"rgba(255,255,255,0.08)":BORDER}`}}>
-                <div style={{fontSize:11,color:darkBG?"rgba(255,255,255,0.35)":MUTED,fontWeight:700,marginBottom:6}}>🌱 ボーナスのしくみ（抽選なし・毎日かならず もらえる）</div>
+                <div style={{fontSize:11,color:darkBG?"rgba(255,255,255,0.35)":MUTED,fontWeight:700,marginBottom:6}}>🌱 もらえるポイント（抽選なし・毎日かならず もらえる）</div>
                 <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
-                  {[["まいにち","+5pt"],["3日れんぞく","+3pt"],["7日","+5pt"],["14日","+10pt"],["30日","+15pt"]].map(([l,v])=>(
+                  {[["1日目","+1pt"],["2日目","+2pt"],["3日目","+3pt"],["4日目","+4pt"],["5日目〜","+5pt"]].map(([l,v])=>(
                     <div key={l} style={{display:"flex",alignItems:"center",gap:4,background:darkBG?"rgba(255,255,255,0.06)":CARD,borderRadius:8,padding:"3px 8px",border:`1px solid ${BORDER}`}}>
                       <span style={{fontSize:11,fontWeight:700,color:darkBG?"rgba(255,255,255,0.75)":TEXT}}>{l}</span>
                       <span style={{fontSize:11,fontWeight:800,color:G}}>{v}</span>
@@ -7767,8 +7770,9 @@ function ParentScreen({ data, update, onBack }) {
             <p style={{fontWeight:900,fontSize:14,margin:"0 0 6px"}}>🌱 まいにちのタネ</p>
             <p style={{color:TEXTS,fontSize:12.5,margin:"0 0 10px",lineHeight:1.6}}>毎日ひらくと ボーナスポイントがもらえる ログインボーナスです。ランダム（ガチャ）や レア確率は使わず、<b>誠実さ重視</b>で だれでも同じ・射幸性なし。</p>
             <div style={{background:GS,borderRadius:12,padding:"10px 13px",fontSize:12,color:GP,fontWeight:700,lineHeight:1.7}}>
-              ・毎日 +5pt<br/>
-              ・連続3日 +3 / 7日 +5 / 14日 +10 / 30日 +15pt<br/>
+              ・1日目 +1pt → 毎日 +1ずつ ふえて、5日目から +5pt（さいだい5pt）<br/>
+              ・1日休むと、また 1日目（+1pt）から<br/>
+              ・1日1回だけ（2回は もらえません）<br/>
               ・図鑑は ひらくたびに 順番に集まる（ぜんぶ集められる）
             </div>
           </div>
@@ -10410,7 +10414,7 @@ const CHILD_TUTORIAL = [
   },
   {
     emoji:"🌱", title:"② まいにちのタネ",
-    body:"1日1回「まいにち」タブでタネをひらくと、ボーナスポイントがもらえるよ。れんぞくで続けると少しずつ増える！",
+    body:"1日1回「まいにち」タブでタネをひらくと、ボーナスポイントがもらえるよ。1日目は1pt、れんぞくで続けると1日ごとに1ptずつ増えて、さいだい5pt！",
     hint:"毎日ひらくのを わすれずに🌞"
   },
   {
