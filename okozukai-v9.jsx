@@ -2435,8 +2435,10 @@ function careCap(d, cid, ratio, rawExp){
 // ═══════════════════════════════════════════════════════
 const NEWS = [
    {id:"n40", e:"🌱", t:"「毎日のタネ」のポイントが変わりました（1pt〜5pt）", b:"【何が変わった？】\n「毎日のタネ」でもらえるポイントを、1ptから始まって、毎日増えて5ptまでにしました。\n\n【例】\n・1日目：+1pt\n・2日目（続けた）：+2pt\n・3日目：+3pt\n・4日目：+4pt\n・5日目から：ずっと +5pt\n・1日休むと、次はまた1日目（+1pt）から\n\n【1日に1回だけ】\n同じ日に2回はもらえません。別の端末で開いても、1日1回です。\n\n【何のために？】\n・毎日開くほど少しずつ増える、「続ける楽しさ」を作るため。\n・前の「3日・7日・14日・30日」のボーナスは、なくなりました。\n\n【お家の人へ】\n・これまでのポイントはそのまま残ります。\n・端末どうしの同期のずれで、同じ日に2回入っていた記録は、アプリが自動で取り消します（2回目以降の分だけ。履歴に「取り消し」と残ります）。"},
+   {id:"n43", e:"🌱", t:"タネ貯金は、いくらでも預けられるようになりました（5,000ptから）", b:"【何が変わった？】\nタネ貯金に預けられるポイントを、「1,000ptずつ」から「いくらでも」にしました。はじめに預けるときの最低の金額も、10,000ptから5,000ptに下げました。\n\n【例】\n・前：10,000ptを預けるには、1,000ptずつ選んで10回。5,000ptでは預けられない。\n・今：5,500ptや、7,777ptのように、好きな数を入れられる。全部で5,000pt以上になっていればOK（3,500ptだけでは、まだ預けられない）。\n・2回に分けてもOK。たとえば、5,000ptを預けて、次の月に2,300pt足す。\n\n【使い方】\n「預ける」のところの数字の枠に、ポイントを入れます。「＋」「−」を押すと、1,000ptずつ増えたり減ったりします。\n\n【変わらないこと】\n・預ける・出せるのは、毎月1日〜7日だけ。\n・預けられるのは、全部で30,000ptまで。利息がつくのも30,000ptまで。\n・利息は、月4%。がんばると5%。\n\n【何のために？】\n・まとまったポイントがなくても、少しずつ貯金を始められるようにするため。\n・「1,000ptずつ」という決まりで、中途半端なポイントが残るのを防ぐため。"},
+   {id:"n42", e:"🌱", t:"タネ貯金が、専用のページになりました（通帳のように見られます）", b:"【何が変わった？】\nタネ貯金を、「交換」のページの中から出して、専用のページにしました。\n\n【どこから開く？】\n・ホームの上にある、まるい「🌱 タネ貯金」ボタン\n・「貯める」のページの上にある、「タネ貯金」のカード\n\n【何が見られる？】\n・タネ貯金の残高（預けているポイントと、≒円）\n・手元のポイントと、合計\n・入れた・出した・利息の履歴（通帳のように、日付とポイントが並びます）\n・これまでと同じ、預ける・出す、利息の受け取り方、未来シミュレーター\n\n【例】\n・12月3日に10,000ptを預けた → 履歴に「12/3 預けた +10,000pt」と出る\n・1月1日に先月の利息が入った → 履歴に「利息（12月分）→ 預け金へ +400pt」と出る\n\n【何のために？】\n・「交換」は、使うための場所。タネ貯金は、ためて育てるための場所。別の場所にして、迷わないようにするため。\n・残高を、お金の通帳のように見られるようにするため。\n\n【変わらないこと】\n・預ける・出せるのは、毎月1日〜7日だけ。\n・利息の計算や、預けられる金額は、そのままです。"},
    {id:"n41", e:"💴", t:"現金に交換する時のルールを決めました", b:"【何が変わった？】\n今までは「当たり前」だった約束を、アプリのルールにしました。現金（500円交換）をする時は、次の3つを守っている必要があります。\n\n【ルール】\n① 床に物が落ちていない\n② 机の上で勉強ができる状態\n③ 毎日の家事（洗濯物・食洗機・猫のうんち取り）が、昨日と今日の両方で記録されている\n\n【「きれいな部屋」とは？】\n①と②の2つです。「床に物が落ちていない」と「机の上で勉強ができる」。この2つがそろって、初めて「きれい」と考えます。\n\n【例】\n・今日が12月10日 → 12月9日と10日に、3つの家事の記録がある → 交換できる\n・昨日、食洗機の記録がない → 今日は交換できない（今日と明日の記録がそろえば、明日は交換できる）\n・机の上にノートが散らかっている → ②にチェックできない → 片付けてから交換\n\n【使い方】\n・「ごほうび」の現金の交換ボタンを押すと、ルールが出ます。部屋の2つは、自分でチェックを入れます。\n・交換ボタンを長押しすると、ルールと今の状態（昨日・今日の記録）が見られます。\n・洗濯物・食洗機・猫のうんち取りは、記録から自動で判定します。兄妹のどちらが記録してもOKです。\n\n【何のために？】\n・部屋と家の仕事を、毎日そろえる習慣にするため。\n・お金を使うときほど、まず自分の周りを整える。それを当たり前にするため。\n\n【お家の人へ】\n・部屋の2つは自己申告です。日曜の朝9時の抜き打ち確認で、うそがあれば −500pt です。\n・洗濯物＝「洗濯機から出す＆干す」か「たたむ」、食洗機＝「食洗機に食器を入れて回す＆片付け」、猫＝「猫のうんち取り」の記録で判定します。\n・期間（昨日と今日）や、条件の家事は、変えられます。"},
-   {id:"n39", e:"🌱", t:"タネ貯金の「預ける・出す」が、月はじめの 1週間できるようになりました", b:"【何が変わった？】\nタネ貯金にポイントを預けたり、出したりできる期間を、「毎月 1日〜3日」から「毎月 1日〜7日（月はじめの 1週間）」にのばしました。\n\n【例】\n・前：12月 1日〜3日だけ\n・今：12月 1日〜7日まで OK\n・12月 5日に 10,000pt を預ける → できる（前はできなかった）\n・12月 8日に預ける → まだできない（来月 1日から）\n\n【何のために？】\n・3日だと、旅行や習いごとで開けない子が間に合わなかったため。\n・1週間あれば、おちついて「今使う」か「後で増やす」かをえらべるため。\n\n【変わらないこと】\n・預ける金額（1,000pt ずつ・全部で 10,000pt〜30,000pt）と、利息（月4%・がんばると 5%）はそのままです。\n・利息は、月が変わった最初の日に先月分が入ります。"},
+   {id:"n39", e:"🌱", t:"タネ貯金の「預ける・出す」が、月はじめの 1週間できるようになりました", b:"【何が変わった？】\nタネ貯金にポイントを預けたり、出したりできる期間を、「毎月 1日〜3日」から「毎月 1日〜7日（月はじめの 1週間）」にのばしました。\n\n【例】\n・前：12月 1日〜3日だけ\n・今：12月 1日〜7日まで OK\n・12月 5日に 10,000pt を預ける → できる（前はできなかった）\n・12月 8日に預ける → まだできない（来月 1日から）\n\n【何のために？】\n・3日だと、旅行や習いごとで開けない子が間に合わなかったため。\n・1週間あれば、おちついて「今使う」か「後で増やす」かをえらべるため。\n\n【変わらないこと】\n・利息（月4%・がんばると 5%）と、預けられる上限（全部で30,000pt）はそのままです。\n・利息は、月が変わった最初の日に先月分が入ります。"},
    {id:"n38", e:"🧸", t:"「下の子のおもちゃをしまう」と「猫のご飯」のお手伝いが増えました", b:"【何が増えた？】\n・🧸 下の子のおもちゃを全部しまう：20pt（1日2回まで）\n・🤝 下の子といっしょに片付けた：10pt（1日1回・お家の人が確認）\n・🐈 猫にご飯をあげる（朝・夜）：20pt（1日2回まで）\n\n【決まり】\n・「おもちゃをしまう」と「猫のご飯」は、兄妹 2人合わせて 1日2回までです。先におした人がもらえます。\n・おもちゃは 1個ずつではなく、「出ているおもちゃを全部しまう」で 1回です。\n・「いっしょに片付けた」は、下の子にも 1個もたせて声をかけたときです。\n\n【例】\n・夕方にれいかがおもちゃを全部しまう → +20pt。寝る前にかなとがしまう → +20pt。その後は今日はもうおせません。\n・朝に猫のご飯をあげた人が +20pt。夜にあげた人が +20pt。他の人が朝にもう一回おしてももらえません。\n\n【何のために？】\n・下の子が片付けをおぼえるのを、上の子が手伝うきっかけにするため。\n・猫にごはんをあげすぎないように、回数を朝・夜の 2回にそろえるため。\n\n【お家の人へ】\n・長押しで「もらえる条件」を見られます。\n・設定のお手伝い項目から、ポイントや回数を変えられます。"},
    {id:"n37", e:"👆", t:"お手伝いボタンを長押しすると「もらえる条件」が見られます", b:"【何ができるようになった？】\n「お手伝い」のボタンを 0.5秒ほどながくおすと、そのボタンのくわしい説明が出ます。\n\n【出てくること】\n・どうなったらポイントがもらえるか（もらえる条件）\n・ポイントと円分\n・1日に何回おせるか\n・お家の人の確認がいるか\n\n【例】\n・「ゴミ袋大」を長押し → 「大きいゴミ袋を、いっぱいになった所から出して捨てた時。出した数だけ何回でも」\n・「ピアノの練習15分」を長押し → 「タイマーで 15分、集中して練習した時」\n\n【何のために？】\n・どこまでやったらおしていいのか、まよわないようにするため。\n・お家の人にきかなくても、自分でたしかめられるようにするため。\n\n【きをつけて】\n・みじかくタップすると、今までどおり記録されます（長押しでは記録されません）。\n\n【お家の人へ】\n・先生に OK をもらう項目（ダンス「先生OK」・ピアノ「先生の合格まで」）はなくしました。\n・外した項目はデータの中に控えが残ります。"},
    {id:"n36", e:"💹", t:"毎週つく「週次利子」はおしまいになりました", b:"【何が変わった？】\n毎週、全部のポイントに 1% 増えていた「週次利子」をなくしました。\n\n【例】\n・前：1,000pt あると、1週間で +10pt\n・今：何も増えません\n\n【増やしたい時は？】\n「貯める」の「🌱 タネ貯金」に預けると、月末に 4% 増えます（毎日のがんばりで +1%）。\n\n【何のために？】\n・何もしなくても増えるしくみは、お手伝いのやる気につながりにくいため。\n・タネ貯金にまとめて、「預けてまつ」と「がんばる」の 2つで増えるかたちにしました。\n\n【きをつけて】\n・これまでの利子で増えた分は、そのまま残ります。"},
@@ -2446,7 +2448,7 @@ const NEWS = [
   {id:"n32", e:"🌟", t:"「推し株」はおしまい（買った分はポイントにもどりました）", b:"【何が変わった？】\n「貯める」の中の「🌟 推し株」は、おしまいになりました。\n\n【もっていた株はどうなった？】\n・もっていた株は、買った時の値段で、アプリを開いた時に自動でポイントにもどりました。\n　例：100pt で 2かぶ ＋ 55pt で 1かぶ買っていた → 255pt（約85円）がもどる\n・ねあがり・ねさがりは出していません。「買った分」だけ全部返ってきます。\n・もどったポイントは、そのままごほうびやタネ貯金に使えます。\n\n【何のために？】\n・タネ貯金のほうが、増えるしくみが簡単で、分かりやすいから。\n・ねさがりでポイントがへって、ガッカリすることをなくすため。\n\n【お家の人へ】\n・払い戻しは、このアップデート後に最初に子どもの画面を開いた時に、1回だけ自動で行われます（二重には戻りません）。\n・内容は設定「お手伝い項目」の新ポイント設計カードの「推し株」の欄で確認できます。"},
   {id:"n31", e:"🕒", t:"今日の分は今日（タイムカードのルール）", b:"【ルール】\n今日の分のポイントは、今日のうちにつけます。昨日の分を今日つけることはできません。\n（「毎日」のページの上に「今日の分は今日の 24時まで」と出ます）\n\n【例】\n・月曜にお手伝いをしたのに記録をわすれた → 火曜になったら、月曜分はつけられません。\n・100pt以上のお手伝いを月曜の夜におして「申請中」にした → お家の人が火曜に OKしても、記録は「月曜」の分になります。\n\n【何のために？】\n・タイムカードと同じです。しゃかいに出ると、会社ではタイムカードをその日のうちにおさないと、はたらいたことにならないことがあります。その日のうちにおすくせをつけます。\n・「1週間 前の分をあとから入れる」をはじめると、きりがありません。何がほんとうか分からなくなり、うそもまぎれこみやすくなります。\n・毎日少しずつ続けることが、一番大切だからです。わすれた日があっても、次の日またがんばればだいじょうぶ（わすれた日のばつはありません）。\n\n【お家の人へ】\n・どうしても特別なときだけ、お家の人が ⚙ →「ポイント付与」でわたせます（普通の記録とは分けて考えてください）。\n・承認が翌日になっても、記録の日付は子どもが押した日になります。"},
   {id:"n30", fig:"streak", e:"🔥", t:"約束 7日連続で +100pt！", b:"【何ができるようになった？】\nその日の「⭐約束」を全部できた日が 7日続くと、ごほうびに +100pt もらえます！\n\n【例】\n・月曜〜日曜の 7日間、毎日約束を全部できた → 7日目に +100pt\n・そのまま続けて 14日目にも +100pt、21日目にも +100pt…（7日ごとにもらえる）\n・水曜にできなかった日があると、次の日は「1日目」からやりなおし\n\n【どこで見られる？】\n「毎日」のページに「🔥 約束 3日連続 ・ あと4日で +100pt」のように出ます。昨日まで続いているときだけ出ます。\n\n【何のために？】\n1日だけがんばるより、毎日少しずつ続けるほうが、自分のためになるからです。続ける力をおうえんするボーナスです。\n\n【お家の人へ】\n・「約束」は、日課の中の ⭐約束になっている項目です（日課セットを入れると、食洗機などが ⭐になります）。\n・ボーナスは 7日ごとに 100pt（1か月で約400pt＝約133円）。他の端末で開いても二重には付きません。"},
-  {id:"n29", fig:"chokin", e:"🌱", t:"「タネ貯金」ができました（預けて、増やす）", b:"【何ができる？】\nポイントを「タネ貯金」に預けておくと、毎月、増えた分（利息）がもらえます。銀行のちょきんと同じですね。「貯める」タブの「🌱 タネ貯金」から使います（お家の人がはじめると出ます）。\n\n【例（10,000pt を預けた時）】\n・12月1日に 10,000pt を預ける\n・1月1日に、12月分の利息が入る → 4%なら +400pt、5%なら +500pt\n・「増やす」を選んだら、預けた分が 10,400pt（5%なら 10,500pt）になる → 次の月は、その増えた分にも利息がつく\n・「手元に受け取る」を選んだら、400pt がすぐ使えるポイントに入る\n・1年続けると、「増やす」で約 +7,952pt（5%の時）。「手元」だと +6,000pt（5%の時）。\n\n【ルール】\n・預けられるのは、全部で 10,000pt 〜 30,000pt。1,000pt ずつ選びます。\n・預ける・出すのは、毎月 1日〜7日（はじめの 1週間）だけ。思いつきで出し入れしないためのルールです。\n・利息は、月が変わった最初の日に、先月分が入ります。いつもは月4%。\n・その月の「お手伝いポイント」が目標にとどくと、+1% で月5%！ 目標は、妹 10,000pt／兄 8,000pt です。\n　（例：妹がその月お手伝いで 10,000pt 貯めた → 利息が 5%）\n・お手伝いポイントに数えるのは、1つが 100pt みまんのお手伝い・日課だけ。大会・テスト・検定などの大きいポイントは数えません。\n・利息がつくのは、預けた額（増やした分もふくめて）3万pt まで。3万pt 預けると、5%で毎月 1,500pt（1年で 18,000pt）です。\n・預けたポイントは「手元」からへります。出すまで、ごほうびや現金交換には使えません。\n\n【何のために？】\n・貯めると増える、を体験してほしいから。少しのポイントでも、じっと待つと大きく育ちます（タネと同じ！）。\n・毎日のお手伝いが、利息の 5% にもつながるようにするため。\n・使いすぎをふせぐため。月のはじめの 1週間（1日〜7日）だけ出し入れできるので、「今使う」か「後で増やす」かをおちついてえらべます。\n\n【画面の見かた】\n・預けたポイント／今日までに育った分／今月末にもらえる分の 3つが見られます。\n・「未来シミュレーター」で、預ける額をうごかして、3か月後・6か月後・1年後にどれくらい増えるか見られます。\n\n【お家の人へ】\n・設定「お手伝い項目」の新ポイント設計カードの「タネ貯金を始める」を押すと、妹と兄で使えるようになり、これまでの「週次利子（残高×1%）」はOFFになります（元の設定は保存。設定の「利子」から戻せます）。\n・預けているポイントがある子は、画面からタネ貯金を外せません。\n・利息は月に1回だけ付き、複数の端末で開いても二重には付きません。アプリを開かない月があっても、次に開いた時に順に付きます。"},
+  {id:"n29", fig:"chokin", e:"🌱", t:"「タネ貯金」ができました（預けて、増やす）", b:"【何ができる？】\nポイントを「タネ貯金」に預けておくと、毎月、増えた分（利息）がもらえます。銀行のちょきんと同じですね。「貯める」タブの「🌱 タネ貯金」から使います（お家の人がはじめると出ます）。\n\n【例（10,000pt を預けた時）】\n・12月1日に 10,000pt を預ける\n・1月1日に、12月分の利息が入る → 4%なら +400pt、5%なら +500pt\n・「増やす」を選んだら、預けた分が 10,400pt（5%なら 10,500pt）になる → 次の月は、その増えた分にも利息がつく\n・「手元に受け取る」を選んだら、400pt がすぐ使えるポイントに入る\n・1年続けると、「増やす」で約 +7,952pt（5%の時）。「手元」だと +6,000pt（5%の時）。\n\n【ルール】\n・預けられるのは、全部で 5,000pt 〜 30,000pt。いくらでもOKです（2026年12月から。それまでは10,000ptから・1,000ptずつでした）。\n・預ける・出すのは、毎月 1日〜7日（はじめの 1週間）だけ。思いつきで出し入れしないためのルールです。\n・利息は、月が変わった最初の日に、先月分が入ります。いつもは月4%。\n・その月の「お手伝いポイント」が目標にとどくと、+1% で月5%！ 目標は、妹 10,000pt／兄 8,000pt です。\n　（例：妹がその月お手伝いで 10,000pt 貯めた → 利息が 5%）\n・お手伝いポイントに数えるのは、1つが 100pt みまんのお手伝い・日課だけ。大会・テスト・検定などの大きいポイントは数えません。\n・利息がつくのは、預けた額（増やした分もふくめて）3万pt まで。3万pt 預けると、5%で毎月 1,500pt（1年で 18,000pt）です。\n・預けたポイントは「手元」からへります。出すまで、ごほうびや現金交換には使えません。\n\n【何のために？】\n・貯めると増える、を体験してほしいから。少しのポイントでも、じっと待つと大きく育ちます（タネと同じ！）。\n・毎日のお手伝いが、利息の 5% にもつながるようにするため。\n・使いすぎをふせぐため。月のはじめの 1週間（1日〜7日）だけ出し入れできるので、「今使う」か「後で増やす」かをおちついてえらべます。\n\n【画面の見かた】\n・預けたポイント／今日までに育った分／今月末にもらえる分の 3つが見られます。\n・「未来シミュレーター」で、預ける額をうごかして、3か月後・6か月後・1年後にどれくらい増えるか見られます。\n\n【お家の人へ】\n・設定「お手伝い項目」の新ポイント設計カードの「タネ貯金を始める」を押すと、妹と兄で使えるようになり、これまでの「週次利子（残高×1%）」はOFFになります（元の設定は保存。設定の「利子」から戻せます）。\n・預けているポイントがある子は、画面からタネ貯金を外せません。\n・利息は月に1回だけ付き、複数の端末で開いても二重には付きません。アプリを開かない月があっても、次に開いた時に順に付きます。"},
   {id:"n28", fig:"bunntan", e:"🏓", t:"日課の担当・部活なしボタン・祝日が休日に", b:"【何が変わった？】\n・🗓 祝日も「休日」になりました：土日だけでなく、祝日（2027年まで）も「休日用」のお手伝いが自動で出ます。（例：11月23日 勤労感謝の日は休日用）\n・👤 お手伝いに「担当」ができました：「これはだれのおてつだいか」を決められます。決めていないものは、これまでどおり全員に出ます。\n・🏓「今日は部活なし」ボタン（兄）：部活がない日におすと、妹と同じぶんたんのお手伝いが出ます。おした日だけ有効で、次の日はもとにもどります。まちがえておしてもその日はもどせないので、おす前に確認が出ます。\n・🌱 平日用／休日用のセット：お家の人が「日課セットを入れる」をおすと、下のようになります。\n\n【例】\n＜平日＞\n　妹：食洗機（夕食のあと）・テーブルをふくかお風呂をあらう・洗濯物をほす\n　兄（部活の日）：食洗機（帰ってから）・猫のうんち取り\n　兄（部活なしボタンをおした日）：妹と同じ分 ＋ 猫のうんち取り\n＜休日・祝日＞\n　二人：食洗機と洗濯物ほしを 1人 2回ずつ（どちらも 2回）\n　兄：お風呂あらい・そうじき（1部屋）・猫のうんち（2回）　妹：テーブルふき\n\n【何のために？】\n・「担当だけやる」でなく、おたがいがたすけあえるように。担当は「さいていライン」です。\n・兄は平日、部活で帰りがおそい日が多いので、部活がない日にぶんたんがずれて「それは担当じゃない」とならないよう、ボタン1つで変わるようにしました。\n・休日は人手が多いので、重い家事を兄が受けもち、平日は妹のふたんをかるくします。\n\n【お家の人へ】\n・入れる前に「今の内容を書き出す」で控えをとってください（適用後も使えます）。「日課を元に戻す」でいつでも戻せます（今のセットは消えません）。\n・日課の点数は、今のお手伝い項目とそろえてあります。同じ家事を日課とお手伝い項目の両方でおすと二重にポイントが付くので、どちらでおすか家族で決めてください。\n・担当や点数は設定の「毎日タスク管理」で自由に変えられます。"},
   {id:"n27", fig:"points", e:"🌱", t:"ポイントのしくみを見直しました（3pt＝1円・新しい項目・上限）", b:"2026年11月26日、ポイントのしくみを大きく見なおしました。\n\n【1. 3ポイント ＝ 1円になりました】\n・500円交換は 1,500pt。\n・例：30pt のお手伝いをすると、10円分。100pt なら約33円分。\n・現金交換は、月ごとの上限があります：妹 5,000円（15,000pt）／兄 10,000円（30,000pt）。上限をこえた分はきえません。ポイントは来月に使えます。\n\n【2. 新しいお手伝いが約30こ増えました】\n二人：朝の部屋セット(60pt)・床だけOK(20pt)・明日の準備(10pt)・週リセット(100pt)・月1の整理(200pt)・提出物(100pt)・定期テスト（前回より+5点で100pt／目標点で200pt）・検定（受験200pt／合格1000pt）\n妹：ダンス／ピアノ／英語の練習15分(各20pt)・週1の見せる日(50pt)・英語レッスンの宿題(30pt)・振付(100pt)・ピアノ1曲(200pt)・発表会(300pt)・コンクール（出場300pt／入賞500pt）・通知表（◎40pt／○15pt／成長50pt）\n兄：0時までに寝る(20pt)・部活の大会（出場100pt／1勝500pt・県大会は1勝1000pt）・レギュラー入り(500pt)・順位アップ(300pt)\n\n【3. 猫とお風呂の点数を見なおし】\n猫のうんち取り 60pt（何回でも OK）／お風呂洗い 50pt／猫のはいたものの片づけ 30pt／猫のトイレ丸洗い 150pt（親といっしょ・週1回）。\n\n【4. 「やりすぎ」をふせぐしくみ】\n・同じお手伝いを何回でもおせないように、1日・1週間・1か月ごとの上限があります。\n　例：学校へ行くは 1日 1回まで。2回目をおすと「今日は 1回までだよ」と出ます。\n・100pt以上の大きなポイントは、お家の人が OKしてからもらえます。\n　例：検定に合格(1000pt)→ お家の人が OKをおすともらえる。\n\n【5. 机まわりの減らす点をかるくしました】\n「勉強机のまわりに不要なものが落ちている」は -200pt から -50pt に。きびしすぎてアプリを見なくなるのをふせぐためです。\n\n【何のために？】\n・自分のためになることで、ポイントが貯まるように：部屋の片付け、家事、勉強、習いごと、部活、テスト。それぞれのがんばりが、ちゃんとポイントになります。\n・毎日 アプリを開く理由を作るため：少しずつ貯まる項目を増やしました。\n・お家の人の確認を増やさないため：毎日はかくにんせず、自分で記録（自己申告）＋ 日曜の朝9時にぬきうちチェック（夫婦でこうたい）。うそをつくと -500pt です。\n・もらいすぎ・やらなくなるのをふせぐため：月の上限と、回数の上限で、ポイントがきりなく増えるのをとめます。\n\n【これから】\n・🌱 タネ貯金：できました（お知らせ「タネ貯金」を見てね）。\n・🔥 約束 7日連続ボーナス：できました（お知らせ「約束 7日連続」を見てね）。\n・🌟 担当より多くやった時の「自主ボーナス」（1.5倍）は、じゅんびちゅうです。\n\n【お家の人へ】\n・設定の「お手伝い項目」の「新ポイント設計の適用」から、いつでも「適用前に戻す」で元の内容にもどせます（適用後に付いたポイントの記録は消えません）。\n・承認のしきい値と、月の現金上限は、設定の承認のタブで変えられます。"},
   {id:"n26", e:"🌟", t:"タネマネーが新しくなりました！", b:"アプリを「貯める・推し株」中心にシンプルにリニューアル！✨\n・🌟推し株：すきな会社を「推し」に選んで応援できる（貯めるタブから）\n・🌱毎日のタネ：毎日開くと必ずボーナスpt。連続でちょっとずつ増えるよ（ランダムのガチャは卒業！）\n・🏠ホームもスッキリ：タネモンが大きく主役に\n・お手伝いのならびかえ（親の設定で ≡ をドラッグ）や、履歴の左スワイプ取り消しもできるように！\nモンスター育成とバトルはお休みに入りました。これまで育ててくれてありがとう🌱"},
@@ -3005,7 +3007,7 @@ function DailyTasks({ child, data, update }) {
 // ── お手伝い・マイナスタスク管理コンポーネント ──
 // ── 新ポイント設計を本番データへ一回だけ適用する（親のみ・元に戻せる） ──
 // ── 🌱 タネ貯金（兄・小6）: 預け入れ/引き出しは毎月1〜7日だけ。利息は月末に1回、預け額(複利分含め3万ptまで)×(4% + 基準達成で+1%) ──
-const TC_MIN=10000, TC_CAP=30000, TC_BASE=0.04, TC_BONUS=0.01, TC_UNIT=1000;
+const TC_MIN=5000, TC_CAP=30000, TC_BASE=0.04, TC_BONUS=0.01, TC_UNIT=1000;
 const tcMk = dt => `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,"0")}`;
 const tcAddMonth = (mk,n) => { const [y,m]=mk.split("-").map(Number); return tcMk(new Date(y,m-1+n,1)); };
 const tcInWindow = (now) => (now||new Date()).getDate()<=7;
@@ -3044,8 +3046,8 @@ function tcCheck(d,cid,kind,amt,now){
   amt=Math.floor(+amt||0);
   const a=tcAcct(d,cid);
   if(kind==="in"){
-    if(amt<TC_UNIT||amt%TC_UNIT!==0) return `${TC_UNIT}ptずつ選んでね`;
-    if(a.principal+amt<TC_MIN) return `はじめは全部で ${TC_MIN}pt以上預けてね`;
+    if(amt<1) return "預けるポイントを入れてね";
+    if(a.principal+amt<TC_MIN) return `全部で ${TC_MIN.toLocaleString()}pt以上になるように預けてね`;
     if(a.principal+amt>TC_CAP) return `預けられるのは ${TC_CAP}ptまでだよ`;
     if(bal(d.logs,cid)<amt) return "ポイントがたりないよ";
     return "";
@@ -3175,6 +3177,49 @@ function tcStart(d){
   return {...d, interestEnabled:false, taneChokin:{...t, accounts:t.accounts||{}, enabled:en, threshold:thr, backup:t.backup||{interestEnabled:d.interestEnabled}, srev:(t.srev||0)+1}};
 }
 
+// 🌱 タネ貯金の「通帳」: 預けている残高を大きく見せ、入出金・利息の履歴を並べる
+function ChokinBook({child,data}){
+  const a=tcAcct(data,child.id);
+  const hand=bal(data.logs,child.id);
+  const rows=(data.logs||[]).filter(l=>l&&l.cid===child.id&&(
+    ((l.type==="transfer_out"||l.type==="transfer_in")&&String(l.label||"").startsWith("🌱 タネ貯金"))||
+    (l.type==="interest"&&String(l.label||"").startsWith("🌱 タネ貯金の利息"))
+  )).slice(0,30).map(l=>{
+    const d=new Date(l.date); const day=isNaN(d)?"":`${d.getMonth()+1}/${d.getDate()}`;
+    if(l.type==="transfer_out") return {id:l.id,day,t:"預けた",v:-(+l.pts||0),c:GP};
+    if(l.type==="transfer_in")  return {id:l.id,day,t:"出した（手元へ）",v:-(+l.pts||0),c:R};
+    const m=String(l.label).match(/\+(\d+)pt/); const v=m?+m[1]:0; const cash=/手元/.test(String(l.label));
+    const mm=String(l.label).match(/（(\d+年\d+月)/);
+    return {id:l.id,day,t:`利息${mm?"（"+mm[1]+"分）":""}${cash?" → 手元へ":" → 預け金へ"}`,v,c:GOLD};
+  });
+  return(
+    <div style={{padding:"12px 16px 0"}}>
+      <div style={{background:`linear-gradient(135deg,${GS},#fffbe6)`,border:`2px solid ${GOLD}`,borderRadius:20,padding:"16px 16px 14px",marginBottom:12}}>
+        <div style={{fontSize:12,fontWeight:800,color:TEXTS}}>🌱 タネ貯金の残高</div>
+        <div style={{display:"flex",alignItems:"baseline",gap:6,margin:"4px 0 2px"}}>
+          <span style={{fontSize:36,fontWeight:900,color:TEXT,letterSpacing:-1}}>{a.principal.toLocaleString()}</span>
+          <span style={{fontSize:14,fontWeight:800,color:GP}}>pt</span>
+          <span style={{fontSize:13,fontWeight:800,color:TEXTS}}>{yenText(a.principal)}</span>
+        </div>
+        <div style={{display:"flex",gap:14,fontSize:11.5,color:TEXTS,fontWeight:700,marginTop:6}}>
+          <span>手元 {hand.toLocaleString()}pt</span>
+          <span>合計 {(hand+a.principal).toLocaleString()}pt</span>
+        </div>
+      </div>
+      <div style={{background:CARD,border:`1.5px solid ${BORDER}`,borderRadius:16,padding:"12px 14px",marginBottom:12}}>
+        <p style={{margin:"0 0 6px",fontWeight:900,fontSize:13,color:TEXT}}>📒 入出金の履歴</p>
+        {rows.length===0
+          ? <p style={{margin:0,fontSize:12,color:MUTED}}>まだ履歴がありません。ポイントを預けると、ここに並びます。</p>
+          : rows.map(r=>(
+            <div key={r.id} style={{display:"flex",alignItems:"center",gap:8,padding:"6px 0",borderTop:`1px solid ${BORDER}`,fontSize:12.5}}>
+              <span style={{width:38,color:MUTED,fontWeight:700,fontSize:11.5}}>{r.day}</span>
+              <span style={{flex:1,color:TEXT,fontWeight:700}}>{r.t}</span>
+              <span style={{fontWeight:900,color:r.v>=0?r.c:R}}>{r.v>=0?"+":""}{r.v.toLocaleString()}pt</span>
+            </div>))}
+      </div>
+    </div>
+  );
+}
 function TaneChokin({child,data,update}){
   const now=new Date();
   const a=tcAcct(data,child.id);
@@ -3235,8 +3280,8 @@ function TaneChokin({child,data,update}){
         <div style={{opacity:win?1:0.45,pointerEvents:win?"auto":"none"}}>
           <p style={{margin:"0 0 4px",fontSize:11.5,color:TEXTS}}>預ける（今の手元 {myBal.toLocaleString()}pt {yenText(myBal)}）</p>
           <div style={{display:"flex",gap:6,alignItems:"center",marginBottom:8}}>
-            <button onClick={()=>setAmt(v=>Math.max(TC_UNIT,v-TC_UNIT))} style={{width:36,height:36,borderRadius:10,border:`1.5px solid ${BORDER}`,background:CARD,fontWeight:900,fontSize:18,cursor:"pointer"}}>−</button>
-            <div style={{flex:1,textAlign:"center",fontWeight:900,fontSize:18,color:TEXT}}>{amt.toLocaleString()}pt</div>
+            <button onClick={()=>setAmt(v=>Math.max(0,v-TC_UNIT))} style={{width:36,height:36,borderRadius:10,border:`1.5px solid ${BORDER}`,background:CARD,fontWeight:900,fontSize:18,cursor:"pointer"}}>−</button>
+            <div style={{flex:1,display:"flex",alignItems:"center",justifyContent:"center",gap:4}}><input type="number" inputMode="numeric" value={amt||""} placeholder="0" onChange={e=>setAmt(Math.max(0,Math.min(TC_CAP,Math.floor(+e.target.value||0))))} style={{width:110,textAlign:"center",fontWeight:900,fontSize:18,color:TEXT,padding:"6px 4px",borderRadius:10,border:`1.5px solid ${BORDER}`,fontFamily:F,background:CARD}}/><span style={{fontWeight:900,fontSize:14,color:TEXT}}>pt</span></div>
             <button onClick={()=>setAmt(v=>Math.min(TC_CAP,v+TC_UNIT))} style={{width:36,height:36,borderRadius:10,border:`1.5px solid ${BORDER}`,background:CARD,fontWeight:900,fontSize:18,cursor:"pointer"}}>＋</button>
           </div>
           <button onClick={()=>go("in",amt)} style={{width:"100%",padding:"11px",borderRadius:12,border:"none",background:GP,color:"#fff",fontWeight:900,fontSize:14,cursor:"pointer",fontFamily:F,marginBottom:12}}>🌱 預ける</button>
@@ -4717,6 +4762,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
   const gachaBusyRef = useRef(false);   // ガチャ連打ガード(0.1秒更新中の二重発火/多重回しを防止)
   const [rewardPop, setRewardPop] = useState(null);
   const [cashChk, setCashChk] = useState({floor:false,desk:false});   // 換金の部屋チェック(自己申告)
+  const [showChokin, setShowChokin] = useState(false);                // タネ貯金の専用ページ
   const [cashInfo, setCashInfo] = useState(false);                     // 換金ボタン長押しで出るルール表示
 
   const [showWeekly, setShowWeekly] = useState(false);
@@ -5021,7 +5067,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
           {act("📋",ykLeft>0?`約束あと${ykLeft}`:"約束",()=>setTab("daily"),ykLeft>0)}
           {act("✅","おてつだい",()=>setTab(isJunior?"tasks":"activity"))}
           {act("🎁","交換",()=>goMoney("rewards"))}
-          {tcOn(data,child.id)?act("🌱","タネ貯金",()=>goMoney("chokin")):act("🎯","目標",()=>goMoney("goals"))}
+          {tcOn(data,child.id)?act("🌱","タネ貯金",()=>setShowChokin(true)):act("🎯","目標",()=>goMoney("goals"))}
           {(data.familySettings||{}).showTransfer&&act("💸","送る",()=>setShowTransfer(true))}
         </div>
         {agL&&(()=>{const pct=Math.min(100,Math.round(myBal/agL.target*100));const rem=Math.max(0,agL.target-myBal);return(
@@ -5403,6 +5449,18 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
         </div>
       )}
       {showNews && <NewsModal onClose={()=>setShowNews(false)}/>}
+
+      {/* 🌱 タネ貯金の専用ページ(交換ページから独立) */}
+      {showChokin && tcOn(data,child.id) && (
+        <div style={{position:"fixed",inset:0,zIndex:700,background:BG,overflowY:"auto",fontFamily:F,paddingBottom:40}}>
+          <div style={{position:"sticky",top:0,zIndex:2,background:BG,borderBottom:`1px solid ${BORDER}`,display:"flex",alignItems:"center",padding:"12px 14px"}}>
+            <button onClick={()=>setShowChokin(false)} style={{border:"none",background:"transparent",fontSize:14,fontWeight:800,color:GP,cursor:"pointer",fontFamily:F,padding:"4px 6px"}}>‹ 戻る</button>
+            <div style={{flex:1,textAlign:"center",fontWeight:900,fontSize:15,color:TEXT,marginRight:40}}>🌱 タネ貯金</div>
+          </div>
+          <ChokinBook child={child} data={data}/>
+          <TaneChokin child={child} data={data} update={update}/>
+        </div>
+      )}
 
       {/* 現金に交換する時のルール(換金ボタンの長押し) */}
       {cashInfo && (
@@ -5858,12 +5916,18 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
       {/* ── KAKEIBO ── */}
       {effectiveTab==="money" && (
         <div style={{padding:"12px 16px 0"}}>
+          {tcOn(data,child.id)&&(
+            <button onClick={()=>{ taneHaptic("tap"); setShowChokin(true); }} style={{display:"flex",alignItems:"center",gap:10,width:"100%",textAlign:"left",background:CARD,border:`2px solid ${GOLD}`,borderRadius:16,padding:"11px 14px",marginBottom:10,cursor:"pointer",fontFamily:F}}>
+              <span style={{fontSize:26}}>🌱</span>
+              <span style={{flex:1}}><span style={{display:"block",fontWeight:900,fontSize:13,color:TEXT}}>タネ貯金</span><span style={{display:"block",fontSize:11.5,color:TEXTS,fontWeight:700}}>預け中 {tcAcct(data,child.id).principal.toLocaleString()}pt（専用ページを開く）</span></span>
+              <span style={{color:MUTED,fontSize:18}}>›</span>
+            </button>)}
           <TabHint id="money" text="目標を決めてコツコツ貯めよう！貯まったら「交換」でごほうびとチェンジ🎁" data={data} update={update} cid={child.id}/>
           {/* iOS 26 セグメントコントロール */}
           <div style={{display:"flex",gap:3,padding:3,borderRadius:13,background:lightUI?"rgba(120,120,128,0.14)":"rgba(255,255,255,0.08)",backdropFilter:"blur(8px)",WebkitBackdropFilter:"blur(8px)"}}>
           {(isJunior
-            ?[["goals","🎯 目標"],["rewards","🎁 交換"],...(tcOn(data,child.id)?[["chokin","🌱 タネ貯金"]]:[])]
-            :[["goals","🎯 目標"],["rewards","🎁 交換"],...(tcOn(data,child.id)?[["chokin","🌱 タネ貯金"]]:[]),["kakeibo","📊 使い道"]]
+            ?[["goals","🎯 目標"],["rewards","🎁 交換"]]
+            :[["goals","🎯 目標"],["rewards","🎁 交換"],["kakeibo","📊 使い道"]]
           ).map(([k,l])=>{
             const on=monTab===k;
             return (
@@ -5881,7 +5945,6 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
         </div>
       )}
       {/* 🌟 推し株：moneyタブ内にインライン表示（街づくり・全画面ワールドは廃止） */}
-      {effectiveTab==="money" && monTab==="chokin" && tcOn(data,child.id) && <TaneChokin child={child} data={data} update={update}/>}
       {/* 🌟推し株は2026-11-27に終了(持っていた株は買った値段で払い戻し)。画面の入口は無し */}
       {effectiveTab==="money" && monTab==="kakeibo" && (()=>{
         // 手入力ナシ：ごほうび交換のログから「使い道」を自動集計。
