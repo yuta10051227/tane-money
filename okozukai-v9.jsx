@@ -1685,6 +1685,28 @@ function pdDedupeGacha(d){
   revs.forEach(r=>addLogToFirestore(r));
   return {...d,logs:[...revs,...logs]};
 }
+// ── 💴 現金に交換するときのルール(今まで暗黙の了解だったもの) ──
+//   ①床に物が落ちていない ②机の上で勉強ができる(この2つは自己申告・日曜の抜き打ち確認) ③毎日の家事(洗濯物・食洗機・猫のうんち)が「昨日と今日」の両方で記録されている(兄妹どちらの記録でもOK・記録から自動判定)
+const PD_CASH_ROOM=[{k:"floor",emoji:"🧹",label:"床に物が落ちていない"},{k:"desk",emoji:"📚",label:"机の上で勉強ができる状態"}];
+const PD_CASH_CHORES=[{k:"laundry",emoji:"👔",label:"洗濯物（干す・たたむ）",rids:["g20","g23"]},{k:"dish",emoji:"🍽",label:"食洗機（入れて回す・片付け）",rids:["g24"]},{k:"cat",emoji:"🐈",label:"猫のうんち取り",rids:["g10"]}];
+const pdDayKey = dt => `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,"0")}-${String(dt.getDate()).padStart(2,"0")}`;
+// 家事ごとに 昨日・今日 の記録があるか(取り消された記録は数えない)
+function pdCashChores(d,now){
+  const t=now||new Date(), y=new Date(t); y.setDate(y.getDate()-1);
+  const tk=pdDayKey(t), yk=pdDayKey(y);
+  const logs=(d&&d.logs)||[]; const rev=new Set(logs.filter(l=>l&&l.revOf).map(l=>l.revOf));
+  return PD_CASH_CHORES.map(c=>{
+    const days=new Set(logs.filter(l=>l&&l.type==="good"&&c.rids.includes(l.rid)&&!rev.has(l.id)&&l.date&&!isNaN(new Date(l.date))).map(l=>pdDayKey(new Date(l.date))));
+    return {...c,today:days.has(tk),yesterday:days.has(yk)};
+  });
+}
+// 交換できるか: chk={floor,desk}(自己申告)。ダメな理由を配列で返す
+function pdCashRuleCheck(d,chk,now){
+  const miss=[]; const c=chk||{};
+  PD_CASH_ROOM.forEach(r=>{ if(!c[r.k]) miss.push(`部屋：${r.label}`); });
+  pdCashChores(d,now).forEach(x=>{ if(!x.yesterday) miss.push(`${x.label}：昨日の記録がない`); if(!x.today) miss.push(`${x.label}：今日の記録がない`); });
+  return {ok:miss.length===0,miss};
+}
 const todayKey = () => { const d=new Date(); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; };
 // 期間(startDate/endDate)はtype="date"のゼロ埋め"YYYY-MM-DD"。比較はこちらで揃える(todayKeyはゼロ埋め無しなので文字列比較が壊れる)
 const todayISO = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
@@ -2412,7 +2434,8 @@ function careCap(d, cid, ratio, rawExp){
 // お知らせ(新機能のおしらせ)。先頭が最新。idは重複しない文字列に
 // ═══════════════════════════════════════════════════════
 const NEWS = [
-   {id:"n40", e:"🌱", t:"「まいにちのタネ」の ポイントが かわりました（1pt〜5pt）", b:"【なにが かわった？】\n「まいにちのタネ」で もらえる ポイントを、1pt から はじまって、毎日ふえて 5pt まで に しました。\n\n【れい】\n・1日目：+1pt\n・2日目（つづけた）：+2pt\n・3日目：+3pt\n・4日目：+4pt\n・5日目から：ずっと +5pt\n・1日 休むと、つぎは また 1日目（+1pt）から\n\n【1日に 1回だけ】\nおなじ日に 2回は もらえません。（べつの 端末で ひらいても、1日 1回です）\n\n【なんのために？】\n・毎日 ひらく ほど 少しずつ ふえる、「つづける うれしさ」を つくるため。\n・前の「3日・7日・14日・30日」のボーナスは なくなりました。\n\n【おうちの人へ】\n・これまでの ポイントは そのまま のこります。\n・まれに、同じ日に 2回 入っていた 記録が あります（端末どうしの 同期の ずれ）。これからは 1日 1回に そろえます。"},
+   {id:"n40", e:"🌱", t:"「まいにちのタネ」のポイントが変わりました（1pt〜5pt）", b:"【何が変わった？】\n「まいにちのタネ」でもらえるポイントを、1ptから始まって、毎日増えて5ptまでにしました。\n\n【例】\n・1日目：+1pt\n・2日目（続けた）：+2pt\n・3日目：+3pt\n・4日目：+4pt\n・5日目から：ずっと +5pt\n・1日休むと、次はまた1日目（+1pt）から\n\n【1日に1回だけ】\n同じ日に2回はもらえません。別の端末で開いても、1日1回です。\n\n【何のために？】\n・毎日開くほど少しずつ増える、「続ける楽しさ」をつくるため。\n・前の「3日・7日・14日・30日」のボーナスは、なくなりました。\n\n【おうちの人へ】\n・これまでのポイントはそのまま残ります。\n・端末どうしの同期のずれで、同じ日に2回入っていた記録は、アプリが自動で取り消します（2回目以降の分だけ。履歴に「取り消し」と残ります）。"},
+   {id:"n41", e:"💴", t:"現金に交換するときのルールを決めました", b:"【何が変わった？】\n今までは「当たり前」だった約束を、アプリのルールにしました。現金（500円交換）をするときは、次の3つを守っている必要があります。\n\n【ルール】\n① 床に物が落ちていない\n② 机の上で勉強ができる状態\n③ 毎日の家事（洗濯物・食洗機・猫のうんち取り）が、昨日と今日の両方で記録されている\n\n【「きれいな部屋」とは？】\n①と②の2つです。「床に物が落ちていない」と「机の上で勉強ができる」。この2つがそろって、はじめて「きれい」と考えます。\n\n【例】\n・今日が12月10日 → 12月9日と10日に、3つの家事の記録がある → 交換できる\n・昨日、食洗機の記録がない → 今日は交換できない（今日と明日の記録がそろえば、明日は交換できる）\n・机の上にノートが散らかっている → ②にチェックできない → 片付けてから交換\n\n【使い方】\n・「ごほうび」の現金の交換ボタンを押すと、ルールが出ます。部屋の2つは、自分でチェックを入れます。\n・交換ボタンを長押しすると、ルールと今の状態（昨日・今日の記録）が見られます。\n・洗濯物・食洗機・猫のうんち取りは、記録から自動で判定します。兄妹のどちらが記録してもOKです。\n\n【何のために？】\n・部屋と家の仕事を、毎日そろえる習慣にするため。\n・お金を使うときほど、まず自分の周りを整える。それを当たり前にするため。\n\n【おうちの人へ】\n・部屋の2つは自己申告です。日曜の朝9時の抜き打ち確認で、うそがあれば −500pt です。\n・洗濯物＝「洗濯機から出す＆干す」か「たたむ」、食洗機＝「食洗機に食器を入れて回す＆片付け」、猫＝「猫のうんち取り」の記録で判定します。\n・期間（昨日と今日）や、条件の家事は、変えられます。"},
    {id:"n39", e:"🌱", t:"タネ貯金の「あずける・出す」が、月はじめの 1週間 できるように なりました", b:"【なにが かわった？】\nタネ貯金に ポイントを あずけたり、出したり できる 期間を、「毎月 1日〜3日」から「毎月 1日〜7日（月はじめの 1週間）」に のばしました。\n\n【れい】\n・前：12月 1日〜3日 だけ\n・いま：12月 1日〜7日 まで OK\n・12月 5日に 10,000pt を あずける → できる（前は できなかった）\n・12月 8日に あずける → まだ できない（来月 1日から）\n\n【なんのために？】\n・3日だと、旅行や 習いごとで 開けない 子が 間に合わなかったため。\n・1週間 あれば、おちついて「いま つかう」か「あとで ふやす」かを えらべるため。\n\n【かわらないこと】\n・あずける 金額（1,000pt ずつ・ぜんぶで 10,000pt〜30,000pt）と、利息（月4%・がんばると 5%）は そのままです。\n・利息は、月が かわった 最初の日に 先月ぶんが 入ります。"},
    {id:"n38", e:"🧸", t:"「下の子のおもちゃを しまう」と「猫のご飯」の おてつだいが ふえました", b:"【なにが ふえた？】\n・🧸 下の子のおもちゃを 全部しまう：20pt（1日2回まで）\n・🤝 下の子といっしょに 片付けた：10pt（1日1回・おうちの人が 確認）\n・🐈 猫にご飯をあげる（朝・夜）：20pt（1日2回まで）\n\n【きまり】\n・「おもちゃを しまう」と「猫のご飯」は、きょうだい 2人 あわせて 1日2回までです。先に おした人が もらえます。\n・おもちゃは 1個ずつ ではなく、「出ている おもちゃを ぜんぶ しまう」で 1回です。\n・「いっしょに 片付けた」は、下の子にも 1個 もたせて 声をかけたときです。\n\n【れい】\n・夕方に れいかが おもちゃを ぜんぶ しまう → +20pt。寝る前に かなとが しまう → +20pt。そのあとは きょうは もう おせません。\n・朝に 猫のご飯を あげた人が +20pt。夜に あげた人が +20pt。ほかの人が 朝に もう一回 おしても もらえません。\n\n【なんのために？】\n・下の子が 片付けを おぼえるのを、上の子が 手伝う きっかけに するため。\n・猫に ごはんを あげすぎないように、回数を 朝・夜の 2回に そろえるため。\n\n【おうちの人へ】\n・長押しで 「もらえる条件」を 見られます。\n・設定の お手伝い項目から、ポイントや 回数を 変えられます。"},
    {id:"n37", e:"👆", t:"おてつだいボタンを 長押しすると「もらえる条件」が 見られます", b:"【なにが できるように なった？】\n「おてつだい」の ボタンを 0.5秒ほど ながく おすと、そのボタンの くわしい せつめいが 出ます。\n\n【出てくること】\n・どうなったら ポイントが もらえるか（もらえる条件）\n・ポイントと 円ぶん\n・1日に なんかい おせるか\n・おうちの人の 確認が いるか\n\n【れい】\n・「ゴミ袋大」を 長押し → 「大きいゴミ袋を、いっぱいに なった所から 出して 捨てたとき。出した数だけ 何回でも」\n・「ピアノの練習15分」を 長押し → 「タイマーで 15分、集中して 練習したとき」\n\n【なんのために？】\n・どこまで やったら おしていいのか、まよわないように するため。\n・おうちの人に きかなくても、じぶんで たしかめられるように するため。\n\n【きをつけて】\n・みじかく タップすると、いままでどおり 記録されます（長押しでは 記録されません）。\n\n【おうちの人へ】\n・先生に OK をもらう 項目（ダンス「先生OK」・ピアノ「先生の合格まで」）は なくしました。\n・外した 項目は データの中に 控えが 残ります。"},
@@ -4853,6 +4876,14 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
     onContextMenu:e=>e.preventDefault(),
     onClick:()=>{ if(lpFired.current){ lpFired.current=false; return; } run(); },
   });
+  const lpCash = (run) => ({
+    onTouchStart:()=>{ lpFired.current=false; lpCancel(); lpTimer.current=setTimeout(()=>{ lpFired.current=true; setCashInfo(true); },500); },
+    onTouchEnd:lpCancel, onTouchMove:lpCancel, onTouchCancel:lpCancel,
+    onMouseDown:()=>{ lpFired.current=false; lpCancel(); lpTimer.current=setTimeout(()=>{ lpFired.current=true; setCashInfo(true); },500); },
+    onMouseUp:lpCancel, onMouseLeave:lpCancel,
+    onContextMenu:e=>e.preventDefault(),
+    onClick:()=>{ if(lpFired.current){ lpFired.current=false; return; } run(); },
+  });
   const [showSecretCode, setShowSecretCode] = useState(false);   // 名前の長押しで開く、ひみつコード入力
   const [showSecretMage, setShowSecretMage] = useState(false);   // ひみつの魔法使い 全画面ビュー
   const secretLongPress = useLongPress(()=>{ taneHaptic("tap"); setShowSecretCode(true); }, 600);
@@ -4868,6 +4899,9 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
   const [gachaRes, setGachaRes] = useState(null);
   const gachaBusyRef = useRef(false);   // ガチャ連打ガード(0.1秒更新中の二重発火/多重回しを防止)
   const [rewardPop, setRewardPop] = useState(null);
+  const [cashChk, setCashChk] = useState({floor:false,desk:false});   // 換金の部屋チェック(自己申告)
+  const [cashInfo, setCashInfo] = useState(false);                     // 換金ボタン長押しで出るルール表示
+
   const [showWeekly, setShowWeekly] = useState(false);
   const [showCustomizer, setShowCustomizer] = useState(false);
   const [goalCelebration, setGoalCelebration] = useState(null);
@@ -4997,6 +5031,8 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
     const _pendSum=_myPend.reduce((sum,p)=>sum+(p.cost||0),0);
     if(bal(data.logs,child.id)-_pendSum < r.cost){ setRewardPop(null); alert("しんせい中のぶんをあわせると ポイントがたりないよ"); return; }
     if(r.cashYen){
+      const _cr = pdCashRuleCheck(data, cashChk);
+      if(!_cr.ok){ alert("現金に交換するには、ルールを全部守る必要があるよ。\n\n"+_cr.miss.map(m=>"・"+m).join("\n")); return; }
       const _cl = pdCashLeft(data, child.id, r.cashYen);
       if(_cl && r.cashYen > _cl.left){ setRewardPop(null); alert(`今月の げんきん交換は ${_cl.cap}円まで だよ（のこり ${_cl.left}円）。ポイントは 来月に つかえるよ`); return; }
     }
@@ -5551,6 +5587,35 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
       )}
       {showNews && <NewsModal onClose={()=>setShowNews(false)}/>}
 
+      {/* 現金に交換するときのルール(換金ボタンの長押し) */}
+      {cashInfo && (
+        <div onClick={()=>setCashInfo(false)} style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.4)",zIndex:850,display:"flex",alignItems:"center",justifyContent:"center",padding:20}}>
+          <div onClick={e=>e.stopPropagation()} style={{background:CARD,borderRadius:24,padding:"20px 18px",width:"100%",maxWidth:340,maxHeight:"86vh",overflowY:"auto",fontFamily:F,boxShadow:"0 20px 60px rgba(0,0,0,0.3)"}}>
+            <div style={{fontSize:34,textAlign:"center"}}>💴</div>
+            <h3 style={{fontWeight:900,fontSize:17,margin:"4px 0 10px",textAlign:"center"}}>現金に交換するときのルール</h3>
+            <p style={{fontSize:12,color:TEXTS,lineHeight:1.7,margin:"0 0 10px"}}>次の3つを守っているときだけ、現金に交換できます。</p>
+            <div style={{background:BG,borderRadius:12,padding:"10px 12px",marginBottom:10}}>
+              <div style={{fontWeight:900,fontSize:13,marginBottom:4}}>① ② 部屋がきれい</div>
+              {PD_CASH_ROOM.map(r=><div key={r.k} style={{fontSize:12.5,lineHeight:1.8}}>{r.emoji} {r.label}</div>)}
+              <div style={{fontSize:11,color:MUTED,lineHeight:1.6,marginTop:4}}>「きれい」とは、この2つのことです。自分でチェックします。日曜の朝9時に、おうちの人が抜き打ちで確認します。うそは −500pt です。</div>
+            </div>
+            <div style={{background:BG,borderRadius:12,padding:"10px 12px",marginBottom:10}}>
+              <div style={{fontWeight:900,fontSize:13,marginBottom:4}}>③ 毎日の家事（昨日と今日）</div>
+              {pdCashChores(data).map(x=>(
+                <div key={x.k} style={{fontSize:12.5,lineHeight:1.9,display:"flex",alignItems:"center",gap:6}}>
+                  <span style={{flex:1}}>{x.emoji} {x.label}</span>
+                  <span style={{fontSize:11,fontWeight:800,color:x.yesterday?G:R}}>昨日{x.yesterday?"✅":"❌"}</span>
+                  <span style={{fontSize:11,fontWeight:800,color:x.today?G:R}}>今日{x.today?"✅":"❌"}</span>
+                </div>
+              ))}
+              <div style={{fontSize:11,color:MUTED,lineHeight:1.6,marginTop:4}}>兄妹のどちらかが記録していれば、OKです。</div>
+            </div>
+            <p style={{fontSize:11,color:MUTED,lineHeight:1.7,margin:"0 0 12px"}}>3pt＝1円。月の上限をこえた分は、来月に使えます。</p>
+            <button onClick={()=>setCashInfo(false)} style={{width:"100%",background:P,border:"none",borderRadius:12,padding:12,fontWeight:900,color:"#fff",cursor:"pointer",fontFamily:F}}>わかった</button>
+          </div>
+        </div>
+      )}
+
       {/* Reward confirm */}
       {rewardPop && (
         <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.32)",backdropFilter:"blur(3px)",WebkitBackdropFilter:"blur(3px)",zIndex:800,display:"flex",alignItems:"center",justifyContent:"center",padding:24}}>
@@ -5564,9 +5629,27 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
                 ? <p style={{color:MUTED,fontSize:12,margin:"4px 0 0"}}>残高: {myBal.toLocaleString()}pt{" "}<span style={{fontSize:11}}>{yenText(myBal)}</span> → <span style={{color:G,fontWeight:800}}>{(myBal-rewardPop.cost).toLocaleString()}pt</span></p>
                 : <p style={{color:R,fontWeight:700,fontSize:13,margin:"4px 0 0"}}>残高がたりないよ</p>}
             </div>
+            {rewardPop.cashYen && (()=>{ const _ck=pdCashRuleCheck(data,cashChk); return (
+              <div style={{background:BG,borderRadius:12,padding:"10px 12px",marginBottom:16,textAlign:"left"}}>
+                <p style={{margin:"0 0 6px",fontWeight:900,fontSize:12.5}}>💴 交換のルール <span style={{fontSize:10.5,color:MUTED,fontWeight:700}}>（くわしくは ボタン長押し）</span></p>
+                {PD_CASH_ROOM.map(r=>(
+                  <label key={r.k} style={{display:"flex",alignItems:"center",gap:8,fontSize:12.5,fontWeight:700,lineHeight:2,cursor:"pointer"}}>
+                    <input type="checkbox" checked={!!cashChk[r.k]} onChange={e=>setCashChk(c=>({...c,[r.k]:e.target.checked}))} style={{width:18,height:18}}/>
+                    <span>{r.emoji} {r.label}</span>
+                  </label>
+                ))}
+                {pdCashChores(data).map(x=>(
+                  <div key={x.k} style={{display:"flex",alignItems:"center",gap:6,fontSize:12,lineHeight:1.9}}>
+                    <span style={{flex:1}}>{x.emoji} {x.label}</span>
+                    <span style={{fontSize:11,fontWeight:800,color:x.yesterday?G:R}}>昨日{x.yesterday?"✅":"❌"}</span>
+                    <span style={{fontSize:11,fontWeight:800,color:x.today?G:R}}>今日{x.today?"✅":"❌"}</span>
+                  </div>
+                ))}
+                {!_ck.ok && <p style={{margin:"6px 0 0",fontSize:11,color:R,fontWeight:700,lineHeight:1.6}}>全部そろうと、交換できます。</p>}
+              </div>); })()}
             <div style={{display:"flex",gap:10}}>
               <button onClick={()=>setRewardPop(null)} style={{flex:1,background:BORDER,border:"none",borderRadius:12,padding:12,fontWeight:800,color:MUTED,cursor:"pointer",fontFamily:F}}>やめる</button>
-              {myBal>=rewardPop.cost && <button onClick={()=>doRedeem(rewardPop)} style={{flex:1,background:Y,border:"none",borderRadius:12,padding:12,fontWeight:900,color:TEXT,cursor:"pointer",fontFamily:F}}>こうかん🎉</button>}
+              {myBal>=rewardPop.cost && <button onClick={()=>doRedeem(rewardPop)} disabled={!!rewardPop.cashYen&&!pdCashRuleCheck(data,cashChk).ok} style={{flex:1,opacity:(rewardPop.cashYen&&!pdCashRuleCheck(data,cashChk).ok)?0.4:1,background:Y,border:"none",borderRadius:12,padding:12,fontWeight:900,color:TEXT,cursor:"pointer",fontFamily:F}}>こうかん🎉</button>}
             </div>
           </div>
         </div>
@@ -6101,7 +6184,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
               const rem=Math.max(0,r.cost-myBal);
               const pending=(data.pendingRedemptions||[]).some(p=>p.cid===child.id&&p.rewardId===r.id);   // 承認待ちの見える化
               return (
-                <button key={r.id} onClick={()=>setRewardPop(r)}
+                <button key={r.id} {...(r.cashYen?lpCash(()=>{setCashChk({floor:false,desk:false});setRewardPop(r);}):{onClick:()=>setRewardPop(r)})}
                   style={{background:ok?CARD:BG,border:`2.5px solid ${ok?P:BORDER}`,borderRadius:18,padding:"13px 16px",cursor:"pointer",display:"flex",flexDirection:"column",gap:9,textAlign:"left",fontFamily:F,opacity:ok?1:.85}}>
                   <div style={{display:"flex",alignItems:"center",gap:14,width:"100%"}}>
                     {/^r0\d$/.test(r.id)?<img src={`/assets/reward_${r.id}.png`} style={{width:48,height:48,objectFit:"contain",borderRadius:10,flexShrink:0}} alt=""/>:<span style={{fontSize:34}}>{r.emoji}</span>}
