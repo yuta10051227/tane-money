@@ -2435,6 +2435,7 @@ function careCap(d, cid, ratio, rawExp){
 // ═══════════════════════════════════════════════════════
 const NEWS = [
    {id:"n40", e:"🌱", t:"「毎日のタネ」のポイントが変わりました（1pt〜5pt）", b:"【何が変わった？】\n「毎日のタネ」でもらえるポイントを、1ptから始まって、毎日増えて5ptまでにしました。\n\n【例】\n・1日目：+1pt\n・2日目（続けた）：+2pt\n・3日目：+3pt\n・4日目：+4pt\n・5日目から：ずっと +5pt\n・1日休むと、次はまた1日目（+1pt）から\n\n【1日に1回だけ】\n同じ日に2回はもらえません。別の端末で開いても、1日1回です。\n\n【何のために？】\n・毎日開くほど少しずつ増える、「続ける楽しさ」を作るため。\n・前の「3日・7日・14日・30日」のボーナスは、なくなりました。\n\n【お家の人へ】\n・これまでのポイントはそのまま残ります。\n・端末どうしの同期のずれで、同じ日に2回入っていた記録は、アプリが自動で取り消します（2回目以降の分だけ。履歴に「取り消し」と残ります）。"},
+   {id:"n42", e:"🌱", t:"タネ貯金が、専用のページになりました（通帳のように見られます）", b:"【何が変わった？】\nタネ貯金を、「交換」のページの中から出して、専用のページにしました。\n\n【どこから開く？】\n・ホームの上にある、まるい「🌱 タネ貯金」ボタン\n・「貯める」のページの上にある、「タネ貯金」のカード\n\n【何が見られる？】\n・タネ貯金の残高（預けているポイントと、≒円）\n・手元のポイントと、合計\n・入れた・出した・利息の履歴（通帳のように、日付とポイントが並びます）\n・これまでと同じ、預ける・出す、利息の受け取り方、未来シミュレーター\n\n【例】\n・12月3日に10,000ptを預けた → 履歴に「12/3 預けた +10,000pt」と出る\n・1月1日に先月の利息が入った → 履歴に「利息（12月分）→ 預け金へ +400pt」と出る\n\n【何のために？】\n・「交換」は、使うための場所。タネ貯金は、ためて育てるための場所。別の場所にして、迷わないようにするため。\n・残高を、お金の通帳のように見られるようにするため。\n\n【変わらないこと】\n・預ける・出せるのは、毎月1日〜7日だけ。\n・利息の計算や、預けられる金額は、そのままです。"},
    {id:"n41", e:"💴", t:"現金に交換する時のルールを決めました", b:"【何が変わった？】\n今までは「当たり前」だった約束を、アプリのルールにしました。現金（500円交換）をする時は、次の3つを守っている必要があります。\n\n【ルール】\n① 床に物が落ちていない\n② 机の上で勉強ができる状態\n③ 毎日の家事（洗濯物・食洗機・猫のうんち取り）が、昨日と今日の両方で記録されている\n\n【「きれいな部屋」とは？】\n①と②の2つです。「床に物が落ちていない」と「机の上で勉強ができる」。この2つがそろって、初めて「きれい」と考えます。\n\n【例】\n・今日が12月10日 → 12月9日と10日に、3つの家事の記録がある → 交換できる\n・昨日、食洗機の記録がない → 今日は交換できない（今日と明日の記録がそろえば、明日は交換できる）\n・机の上にノートが散らかっている → ②にチェックできない → 片付けてから交換\n\n【使い方】\n・「ごほうび」の現金の交換ボタンを押すと、ルールが出ます。部屋の2つは、自分でチェックを入れます。\n・交換ボタンを長押しすると、ルールと今の状態（昨日・今日の記録）が見られます。\n・洗濯物・食洗機・猫のうんち取りは、記録から自動で判定します。兄妹のどちらが記録してもOKです。\n\n【何のために？】\n・部屋と家の仕事を、毎日そろえる習慣にするため。\n・お金を使うときほど、まず自分の周りを整える。それを当たり前にするため。\n\n【お家の人へ】\n・部屋の2つは自己申告です。日曜の朝9時の抜き打ち確認で、うそがあれば −500pt です。\n・洗濯物＝「洗濯機から出す＆干す」か「たたむ」、食洗機＝「食洗機に食器を入れて回す＆片付け」、猫＝「猫のうんち取り」の記録で判定します。\n・期間（昨日と今日）や、条件の家事は、変えられます。"},
    {id:"n39", e:"🌱", t:"タネ貯金の「預ける・出す」が、月はじめの 1週間できるようになりました", b:"【何が変わった？】\nタネ貯金にポイントを預けたり、出したりできる期間を、「毎月 1日〜3日」から「毎月 1日〜7日（月はじめの 1週間）」にのばしました。\n\n【例】\n・前：12月 1日〜3日だけ\n・今：12月 1日〜7日まで OK\n・12月 5日に 10,000pt を預ける → できる（前はできなかった）\n・12月 8日に預ける → まだできない（来月 1日から）\n\n【何のために？】\n・3日だと、旅行や習いごとで開けない子が間に合わなかったため。\n・1週間あれば、おちついて「今使う」か「後で増やす」かをえらべるため。\n\n【変わらないこと】\n・預ける金額（1,000pt ずつ・全部で 10,000pt〜30,000pt）と、利息（月4%・がんばると 5%）はそのままです。\n・利息は、月が変わった最初の日に先月分が入ります。"},
    {id:"n38", e:"🧸", t:"「下の子のおもちゃをしまう」と「猫のご飯」のお手伝いが増えました", b:"【何が増えた？】\n・🧸 下の子のおもちゃを全部しまう：20pt（1日2回まで）\n・🤝 下の子といっしょに片付けた：10pt（1日1回・お家の人が確認）\n・🐈 猫にご飯をあげる（朝・夜）：20pt（1日2回まで）\n\n【決まり】\n・「おもちゃをしまう」と「猫のご飯」は、兄妹 2人合わせて 1日2回までです。先におした人がもらえます。\n・おもちゃは 1個ずつではなく、「出ているおもちゃを全部しまう」で 1回です。\n・「いっしょに片付けた」は、下の子にも 1個もたせて声をかけたときです。\n\n【例】\n・夕方にれいかがおもちゃを全部しまう → +20pt。寝る前にかなとがしまう → +20pt。その後は今日はもうおせません。\n・朝に猫のご飯をあげた人が +20pt。夜にあげた人が +20pt。他の人が朝にもう一回おしてももらえません。\n\n【何のために？】\n・下の子が片付けをおぼえるのを、上の子が手伝うきっかけにするため。\n・猫にごはんをあげすぎないように、回数を朝・夜の 2回にそろえるため。\n\n【お家の人へ】\n・長押しで「もらえる条件」を見られます。\n・設定のお手伝い項目から、ポイントや回数を変えられます。"},
@@ -3175,6 +3176,49 @@ function tcStart(d){
   return {...d, interestEnabled:false, taneChokin:{...t, accounts:t.accounts||{}, enabled:en, threshold:thr, backup:t.backup||{interestEnabled:d.interestEnabled}, srev:(t.srev||0)+1}};
 }
 
+// 🌱 タネ貯金の「通帳」: 預けている残高を大きく見せ、入出金・利息の履歴を並べる
+function ChokinBook({child,data}){
+  const a=tcAcct(data,child.id);
+  const hand=bal(data.logs,child.id);
+  const rows=(data.logs||[]).filter(l=>l&&l.cid===child.id&&(
+    ((l.type==="transfer_out"||l.type==="transfer_in")&&String(l.label||"").startsWith("🌱 タネ貯金"))||
+    (l.type==="interest"&&String(l.label||"").startsWith("🌱 タネ貯金の利息"))
+  )).slice(0,30).map(l=>{
+    const d=new Date(l.date); const day=isNaN(d)?"":`${d.getMonth()+1}/${d.getDate()}`;
+    if(l.type==="transfer_out") return {id:l.id,day,t:"預けた",v:-(+l.pts||0),c:GP};
+    if(l.type==="transfer_in")  return {id:l.id,day,t:"出した（手元へ）",v:-(+l.pts||0),c:R};
+    const m=String(l.label).match(/\+(\d+)pt/); const v=m?+m[1]:0; const cash=/手元/.test(String(l.label));
+    const mm=String(l.label).match(/（(\d+年\d+月)/);
+    return {id:l.id,day,t:`利息${mm?"（"+mm[1]+"分）":""}${cash?" → 手元へ":" → 預け金へ"}`,v,c:GOLD};
+  });
+  return(
+    <div style={{padding:"12px 16px 0"}}>
+      <div style={{background:`linear-gradient(135deg,${GS},#fffbe6)`,border:`2px solid ${GOLD}`,borderRadius:20,padding:"16px 16px 14px",marginBottom:12}}>
+        <div style={{fontSize:12,fontWeight:800,color:TEXTS}}>🌱 タネ貯金の残高</div>
+        <div style={{display:"flex",alignItems:"baseline",gap:6,margin:"4px 0 2px"}}>
+          <span style={{fontSize:36,fontWeight:900,color:TEXT,letterSpacing:-1}}>{a.principal.toLocaleString()}</span>
+          <span style={{fontSize:14,fontWeight:800,color:GP}}>pt</span>
+          <span style={{fontSize:13,fontWeight:800,color:TEXTS}}>{yenText(a.principal)}</span>
+        </div>
+        <div style={{display:"flex",gap:14,fontSize:11.5,color:TEXTS,fontWeight:700,marginTop:6}}>
+          <span>手元 {hand.toLocaleString()}pt</span>
+          <span>合計 {(hand+a.principal).toLocaleString()}pt</span>
+        </div>
+      </div>
+      <div style={{background:CARD,border:`1.5px solid ${BORDER}`,borderRadius:16,padding:"12px 14px",marginBottom:12}}>
+        <p style={{margin:"0 0 6px",fontWeight:900,fontSize:13,color:TEXT}}>📒 入出金の履歴</p>
+        {rows.length===0
+          ? <p style={{margin:0,fontSize:12,color:MUTED}}>まだ履歴がありません。ポイントを預けると、ここに並びます。</p>
+          : rows.map(r=>(
+            <div key={r.id} style={{display:"flex",alignItems:"center",gap:8,padding:"6px 0",borderTop:`1px solid ${BORDER}`,fontSize:12.5}}>
+              <span style={{width:38,color:MUTED,fontWeight:700,fontSize:11.5}}>{r.day}</span>
+              <span style={{flex:1,color:TEXT,fontWeight:700}}>{r.t}</span>
+              <span style={{fontWeight:900,color:r.v>=0?r.c:R}}>{r.v>=0?"+":""}{r.v.toLocaleString()}pt</span>
+            </div>))}
+      </div>
+    </div>
+  );
+}
 function TaneChokin({child,data,update}){
   const now=new Date();
   const a=tcAcct(data,child.id);
@@ -4717,6 +4761,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
   const gachaBusyRef = useRef(false);   // ガチャ連打ガード(0.1秒更新中の二重発火/多重回しを防止)
   const [rewardPop, setRewardPop] = useState(null);
   const [cashChk, setCashChk] = useState({floor:false,desk:false});   // 換金の部屋チェック(自己申告)
+  const [showChokin, setShowChokin] = useState(false);                // タネ貯金の専用ページ
   const [cashInfo, setCashInfo] = useState(false);                     // 換金ボタン長押しで出るルール表示
 
   const [showWeekly, setShowWeekly] = useState(false);
@@ -5021,7 +5066,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
           {act("📋",ykLeft>0?`約束あと${ykLeft}`:"約束",()=>setTab("daily"),ykLeft>0)}
           {act("✅","おてつだい",()=>setTab(isJunior?"tasks":"activity"))}
           {act("🎁","交換",()=>goMoney("rewards"))}
-          {tcOn(data,child.id)?act("🌱","タネ貯金",()=>goMoney("chokin")):act("🎯","目標",()=>goMoney("goals"))}
+          {tcOn(data,child.id)?act("🌱","タネ貯金",()=>setShowChokin(true)):act("🎯","目標",()=>goMoney("goals"))}
           {(data.familySettings||{}).showTransfer&&act("💸","送る",()=>setShowTransfer(true))}
         </div>
         {agL&&(()=>{const pct=Math.min(100,Math.round(myBal/agL.target*100));const rem=Math.max(0,agL.target-myBal);return(
@@ -5403,6 +5448,18 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
         </div>
       )}
       {showNews && <NewsModal onClose={()=>setShowNews(false)}/>}
+
+      {/* 🌱 タネ貯金の専用ページ(交換ページから独立) */}
+      {showChokin && tcOn(data,child.id) && (
+        <div style={{position:"fixed",inset:0,zIndex:700,background:BG,overflowY:"auto",fontFamily:F,paddingBottom:40}}>
+          <div style={{position:"sticky",top:0,zIndex:2,background:BG,borderBottom:`1px solid ${BORDER}`,display:"flex",alignItems:"center",padding:"12px 14px"}}>
+            <button onClick={()=>setShowChokin(false)} style={{border:"none",background:"transparent",fontSize:14,fontWeight:800,color:GP,cursor:"pointer",fontFamily:F,padding:"4px 6px"}}>‹ 戻る</button>
+            <div style={{flex:1,textAlign:"center",fontWeight:900,fontSize:15,color:TEXT,marginRight:40}}>🌱 タネ貯金</div>
+          </div>
+          <ChokinBook child={child} data={data}/>
+          <TaneChokin child={child} data={data} update={update}/>
+        </div>
+      )}
 
       {/* 現金に交換する時のルール(換金ボタンの長押し) */}
       {cashInfo && (
@@ -5858,12 +5915,18 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
       {/* ── KAKEIBO ── */}
       {effectiveTab==="money" && (
         <div style={{padding:"12px 16px 0"}}>
+          {tcOn(data,child.id)&&(
+            <button onClick={()=>{ taneHaptic("tap"); setShowChokin(true); }} style={{display:"flex",alignItems:"center",gap:10,width:"100%",textAlign:"left",background:CARD,border:`2px solid ${GOLD}`,borderRadius:16,padding:"11px 14px",marginBottom:10,cursor:"pointer",fontFamily:F}}>
+              <span style={{fontSize:26}}>🌱</span>
+              <span style={{flex:1}}><span style={{display:"block",fontWeight:900,fontSize:13,color:TEXT}}>タネ貯金</span><span style={{display:"block",fontSize:11.5,color:TEXTS,fontWeight:700}}>預け中 {tcAcct(data,child.id).principal.toLocaleString()}pt（専用ページを開く）</span></span>
+              <span style={{color:MUTED,fontSize:18}}>›</span>
+            </button>)}
           <TabHint id="money" text="目標を決めてコツコツ貯めよう！貯まったら「交換」でごほうびとチェンジ🎁" data={data} update={update} cid={child.id}/>
           {/* iOS 26 セグメントコントロール */}
           <div style={{display:"flex",gap:3,padding:3,borderRadius:13,background:lightUI?"rgba(120,120,128,0.14)":"rgba(255,255,255,0.08)",backdropFilter:"blur(8px)",WebkitBackdropFilter:"blur(8px)"}}>
           {(isJunior
-            ?[["goals","🎯 目標"],["rewards","🎁 交換"],...(tcOn(data,child.id)?[["chokin","🌱 タネ貯金"]]:[])]
-            :[["goals","🎯 目標"],["rewards","🎁 交換"],...(tcOn(data,child.id)?[["chokin","🌱 タネ貯金"]]:[]),["kakeibo","📊 使い道"]]
+            ?[["goals","🎯 目標"],["rewards","🎁 交換"]]
+            :[["goals","🎯 目標"],["rewards","🎁 交換"],["kakeibo","📊 使い道"]]
           ).map(([k,l])=>{
             const on=monTab===k;
             return (
@@ -5881,7 +5944,6 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
         </div>
       )}
       {/* 🌟 推し株：moneyタブ内にインライン表示（街づくり・全画面ワールドは廃止） */}
-      {effectiveTab==="money" && monTab==="chokin" && tcOn(data,child.id) && <TaneChokin child={child} data={data} update={update}/>}
       {/* 🌟推し株は2026-11-27に終了(持っていた株は買った値段で払い戻し)。画面の入口は無し */}
       {effectiveTab==="money" && monTab==="kakeibo" && (()=>{
         // 手入力ナシ：ごほうび交換のログから「使い道」を自動集計。
