@@ -3697,10 +3697,6 @@ function SettingsModal({data, update, onClose, currentMemberId}) {
       {key:"assign",emoji:"👤",label:"担当わけ・作り置き",desc:"タスクのストックを作って個人に当てはめる"},
       {key:"rewards",emoji:"🎀",label:"ごほうび（特典）",desc:"ポイントの交換メニューを編集"},
     ]},
-    {title:"ためる・家族", items:[
-      {key:"interest",emoji:"💹",label:"利子",desc:"貯めているだけで少し増える設定"},
-      {key:"family",emoji:"🏆",label:"家族目標",desc:"家族みんなで達成するチャレンジ"},
-    ]},
     {title:"メンバー・引き継ぎ", items:[
       {key:"members",emoji:"🔐",label:"メンバー・PIN",desc:"顔写真・暗証番号・PINなし設定"},
       {key:"transfer",emoji:"🔄",label:"引き継ぎ・バックアップ",desc:"ファミリーコード・機種変更・データ保存"},
@@ -4123,16 +4119,6 @@ function SettingsModal({data, update, onClose, currentMemberId}) {
           )}
 
           {/* ── メンバー管理タブ ── */}
-          {settingsTab==="interest"&&(
-            <div>
-              <p style={{color:MUTED,fontSize:12,fontWeight:800,margin:"0 0 16px"}}>週次利子（廃止しました）</p>
-              <div style={{background:CARD,border:`1.5px solid ${BORDER}`,borderRadius:14,padding:"14px 16px",fontSize:12.5,color:TEXT,lineHeight:1.8}}>
-                毎週、残高に付く「週次利子」は なくしました。<br/>
-                ふやしたいときは「🌱 タネ貯金」を つかいます（月末に 4%、がんばると +1%）。
-              </div>
-            </div>
-          )}
-
           {settingsTab==="members"&&(
             <div>
               <p style={{color:MUTED,fontSize:12,fontWeight:800,margin:"0 0 12px"}}>メンバーとPIN管理</p>
@@ -4330,7 +4316,7 @@ function SettingsModal({data, update, onClose, currentMemberId}) {
                       <span style={{fontWeight:900,fontSize:12,color:R}}>{r.ever?`${r.days}日 ログインなし`:"まだ未ログイン"}</span>
                     </div>
                   ))}
-                  <div style={{fontSize:10.5,color:TEXTS,fontWeight:700,marginTop:6,lineHeight:1.5}}>声かけのチャンスです。「きょうのミッション」や 推し株を 見に さそってみましょう。学習の連続が途切れる前のひと声が継続のコツです。</div>
+                  <div style={{fontSize:10.5,color:TEXTS,fontWeight:700,marginTop:6,lineHeight:1.5}}>声かけのチャンスです。「今日のやくそく」を見に誘ってみましょう。学習の連続が途切れる前のひと声が継続のコツです。</div>
                 </div>);
               })()}
               {/* 承認モード切り替え */}
@@ -4363,124 +4349,6 @@ function SettingsModal({data, update, onClose, currentMemberId}) {
                     {cl&&<span style={{fontSize:11,color:MUTED}}>今月のこり{cl.left}円</span>}
                   </div>);
                 })}
-              </div>
-              {/* ガチャ演出をシンプルに（暗転・段階成長をOFF） */}
-              <div style={{background:CARD,border:`1.5px solid ${BORDER}`,borderRadius:14,padding:"14px 16px",marginBottom:12,display:"flex",alignItems:"center",gap:12}}>
-                <div style={{flex:1}}>
-                  <div style={{fontWeight:800,fontSize:14,color:TEXT}}>ガチャ演出をシンプルに</div>
-                  <div style={{color:MUTED,fontSize:11,marginTop:2}}>ONにすると暗転やタメ演出を省いてすぐ結果に（まぶしさ/待ち時間が苦手な子に）</div>
-                </div>
-                <button onClick={()=>update(d=>({...d,familySettings:{...(d.familySettings||{}),gachaSimple:!(d.familySettings?.gachaSimple)}}))}
-                  style={{position:"relative",width:48,height:26,borderRadius:13,background:(fs.gachaSimple)?G:BORDER,border:"none",cursor:"pointer",transition:"background .2s"}}>
-                  <div style={{position:"absolute",top:3,left:(fs.gachaSimple)?24:3,width:20,height:20,borderRadius:"50%",background:"#fff",transition:"left .2s"}}/>
-                </button>
-              </div>
-              {/* ゲームの強さ設定: ガチャ/バトル/旅をどこまで見せるか */}
-              <div style={{background:CARD,border:`1.5px solid ${BORDER}`,borderRadius:14,padding:"14px 16px",marginBottom:12}}>
-                <div style={{fontWeight:800,fontSize:14,color:TEXT}}>ゲームの強さ</div>
-                <div style={{color:MUTED,fontSize:11,marginTop:2,marginBottom:10}}>遊びの要素をどこまで出すか選べます。お金の管理に集中させたいときは「お小遣い帳中心」へ。</div>
-                {[
-                  {v:"full", t:"ぜんぶ", d:"まいにちのタネ・ミッションなど楽しい要素を表示（標準）"},
-                  {v:"money",t:"お小遣い帳中心",d:"タネ・ミッションを隠して、お金の記録に集中"},
-                ].map(o=>{
-                  const sel=(fs.gameMode||"full")===o.v;
-                  return (
-                    <button key={o.v} onClick={()=>update(d=>({...d,familySettings:{...(d.familySettings||{}),gameMode:o.v}}))}
-                      style={{display:"flex",alignItems:"flex-start",gap:10,width:"100%",textAlign:"left",background:sel?GS:CARD,border:sel?`2px solid ${GP}`:`1.5px solid ${BORDER}`,borderRadius:12,padding:"10px 12px",marginBottom:7,cursor:"pointer",fontFamily:F}}>
-                      <span style={{marginTop:1,width:18,height:18,borderRadius:"50%",border:sel?`5px solid ${GP}`:`2px solid ${BORDER}`,flexShrink:0,boxSizing:"border-box",background:"#fff"}}/>
-                      <span style={{flex:1}}>
-                        <span style={{display:"block",fontWeight:800,fontSize:13,color:sel?GP:TEXT}}>{o.t}</span>
-                        <span style={{display:"block",fontSize:11,color:MUTED,marginTop:2,lineHeight:1.4}}>{o.d}</span>
-                      </span>
-                    </button>
-                  );
-                })}
-
-              </div>
-              {/* 投資ワールド設定: 投資のON/OFF・為替だけOFF・1日の売買回数(小中向けに親が手綱を握れる) */}
-              <div style={{background:CARD,border:`1.5px solid ${BORDER}`,borderRadius:14,padding:"14px 16px",marginBottom:12}}>
-                <div style={{fontWeight:800,fontSize:14,color:TEXT}}>🌟 推し株</div>
-                <div style={{color:MUTED,fontSize:11,marginTop:2,marginBottom:10}}>好きな会社を「応援」する体験。お金はポイントで、実際のお金は動きません。</div>
-                {/* 推し株 ON/OFF */}
-                <div style={{display:"flex",alignItems:"center",gap:12,paddingBottom:10,borderBottom:`1px solid ${BORDER}`}}>
-                  <div style={{flex:1}}>
-                    <div style={{fontWeight:800,fontSize:13,color:TEXT}}>推し株を見せる</div>
-                    <div style={{color:MUTED,fontSize:11,marginTop:2}}>OFFにすると「推し株」を まるごと非表示に</div>
-                  </div>
-                  <button onClick={()=>update(d=>({...d,familySettings:{...(d.familySettings||{}),investOff:!(d.familySettings?.investOff)}}))}
-                    style={{position:"relative",width:48,height:26,borderRadius:13,background:(!fs.investOff)?G:BORDER,border:"none",cursor:"pointer",transition:"background .2s",flexShrink:0}}>
-                    <div style={{position:"absolute",top:3,left:(!fs.investOff)?24:3,width:20,height:20,borderRadius:"50%",background:"#fff",transition:"left .2s"}}/>
-                  </button>
-                </div>
-                {/* 為替は株に一本化したため、為替トグルは撤去 */}
-                {/* 1日の売買回数(張り付き・回転売買の防止) */}
-                {!fs.investOff && (
-                  <div style={{marginTop:10}}>
-                    <div style={{fontWeight:800,fontSize:13,color:TEXT}}>1日の売り買い回数</div>
-                    <div style={{color:MUTED,fontSize:11,marginTop:2,marginBottom:8}}>何度も売り買い（回転売買）が気になるときに上限を。投資は「待つ」のが学びです。</div>
-                    <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
-                      {[{v:0,t:"なし"},{v:1,t:"1回"},{v:3,t:"3回"},{v:5,t:"5回"}].map(o=>{
-                        const sel=((fs.dailyTradeLimit)||0)===o.v;
-                        return (
-                          <button key={o.v} onClick={()=>update(d=>({...d,familySettings:{...(d.familySettings||{}),dailyTradeLimit:o.v}}))}
-                            style={{flex:1,minWidth:56,background:sel?GP:CARD,border:sel?`2px solid ${GP}`:`1.5px solid ${BORDER}`,borderRadius:10,padding:"8px 4px",color:sel?"#fff":TEXT,fontWeight:800,fontSize:12,cursor:"pointer",fontFamily:F}}>{o.t}</button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-                {!fs.investOff && (
-                  <div style={{marginTop:14,borderTop:`1px dashed ${BORDER}`,paddingTop:12}}>
-                    <div style={{fontWeight:800,fontSize:13,color:TEXT}}>🌱 架空銘柄を調整（学習用）</div>
-                    <div style={{color:MUTED,fontSize:11,marginTop:2,marginBottom:8}}>増える/下がる感覚を教える練習用。「上がりやすさ」と「ゆれ」を親が設定できます（実在企業ではありません）。</div>
-                    {(data.stocks||[]).filter(s=>s.fake).map(s=>{
-                      const setS=(patch)=>update(d=>({...d,stocks:(d.stocks||[]).map(x=>{
-                        if(x.id!==s.id) return x;
-                        let nx={...x,...patch};
-                        if(("bias" in patch)||("power" in patch)){
-                          // 設定した方向＆倍率が すぐ見えるよう、その場で価格を動かす（学習用の即時フィードバック）
-                          const pw=nx.power||1;
-                          let h=(nx.history&&nx.history.length)?nx.history.slice(-30):[nx.price];
-                          let last=h[h.length-1]||nx.price; const prev=last;
-                          for(let k=0;k<6;k++){ let nv=Math.max(1,Math.round(last*(1+(nx.bias||0)*3*pw))); if(nx.floor&&nv<nx.floor) nv=nx.floor; last=nv; h=[...h,last].slice(-30); }
-                          nx={...nx,price:last,history:h,lastChange:Math.round((last-prev)/(prev||1)*1000)/10};
-                        }
-                        return nx;
-                      })}));
-                      const BIAS=[{v:-0.004,t:"下げ"},{v:0,t:"横ばい"},{v:0.004,t:"上げ"},{v:0.008,t:"急上昇"}];
-                      const VOL=[{v:0.012,t:"小"},{v:0.03,t:"中"},{v:0.05,t:"大"}];
-                      const POWER=[{v:1,t:"ふつう"},{v:2,t:"強め"},{v:3,t:"最強"}];
-                      return (
-                        <div key={s.id} style={{background:CARD,border:`1.5px solid ${BORDER}`,borderRadius:12,padding:"10px 12px",marginBottom:8}}>
-                          <div style={{fontWeight:800,fontSize:13,marginBottom:6}}>{s.emoji} {s.name}</div>
-                          <div style={{fontSize:11,color:MUTED,marginBottom:3}}>上がりやすさ</div>
-                          <div style={{display:"flex",gap:5,marginBottom:7}}>
-                            {BIAS.map(o=>{const sel=(s.bias||0)===o.v;return <button key={o.t} onClick={()=>setS({bias:o.v})} style={{flex:1,background:sel?GP:"transparent",border:`1.5px solid ${sel?GP:BORDER}`,borderRadius:8,padding:"5px 0",color:sel?"#fff":TEXT,fontWeight:700,fontSize:11,cursor:"pointer",fontFamily:F}}>{o.t}</button>;})}
-                          </div>
-                          <div style={{fontSize:11,color:MUTED,marginBottom:3}}>ゆれ（値動きの大きさ）</div>
-                          <div style={{display:"flex",gap:5,marginBottom:7}}>
-                            {VOL.map(o=>{const sel=(s.vol||0.03)===o.v;return <button key={o.t} onClick={()=>setS({vol:o.v})} style={{flex:1,background:sel?B:"transparent",border:`1.5px solid ${sel?B:BORDER}`,borderRadius:8,padding:"5px 0",color:sel?"#fff":TEXT,fontWeight:700,fontSize:11,cursor:"pointer",fontFamily:F}}>{o.t}</button>;})}
-                          </div>
-                          <div style={{fontSize:11,color:MUTED,marginBottom:3}}>強さ（倍率）— 大きいほど ドカンと動く</div>
-                          <div style={{display:"flex",gap:5}}>
-                            {POWER.map(o=>{const sel=(s.power||1)===o.v;return <button key={o.t} onClick={()=>setS({power:o.v})} style={{flex:1,background:sel?GOLD:"transparent",border:`1.5px solid ${sel?GOLD:BORDER}`,borderRadius:8,padding:"5px 0",color:sel?"#fff":TEXT,fontWeight:700,fontSize:11,cursor:"pointer",fontFamily:F}}>{o.t}{o.v>1?`×${o.v}`:""}</button>;})}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-              {/* 学習特化モード（ゲーム要素をOFF＝学びに集中） */}
-              <div style={{background:CARD,border:`1.5px solid ${BORDER}`,borderRadius:14,padding:"14px 16px",marginBottom:12,display:"flex",alignItems:"center",gap:12}}>
-                <div style={{flex:1}}>
-                  <div style={{fontWeight:800,fontSize:14,color:TEXT}}>学習特化モード</div>
-                  <div style={{color:MUTED,fontSize:11,marginTop:2}}>畑のゲーム要素（デコ・なでなで・みず・連続ログイン・レベル）を隠して、お金の学びと記録に集中。受験期などに。</div>
-                </div>
-                <button onClick={()=>update(d=>({...d,familySettings:{...(d.familySettings||{}),studyMode:!(d.familySettings?.studyMode)}}))}
-                  style={{position:"relative",width:48,height:26,borderRadius:13,background:(fs.studyMode)?G:BORDER,border:"none",cursor:"pointer",transition:"background .2s",flexShrink:0}}>
-                  <div style={{position:"absolute",top:3,left:(fs.studyMode)?24:3,width:20,height:20,borderRadius:"50%",background:"#fff",transition:"left .2s"}}/>
-                </button>
               </div>
               {/* 承認通知 */}
               <div style={{background:CARD,border:`1.5px solid ${BORDER}`,borderRadius:14,padding:"14px 16px",marginBottom:fs.approvalNotification?8:16,display:"flex",alignItems:"center",gap:12}}>
@@ -4587,57 +4455,6 @@ function SettingsModal({data, update, onClose, currentMemberId}) {
           })()}
 
           {/* ── 家族目標タブ ── */}
-          {settingsTab==="family"&&(()=>{
-            const fm=data.familySettings?.familyMission||{enabled:true,label:"みんなの活動で 3,000 pt を育てよう",target:3000,reward:"週末に家族でアイスを選ぶ"};
-            const setFm=patch=>update(d=>({...d,familySettings:{...(d.familySettings||{}),familyMission:{...(d.familySettings?.familyMission||{enabled:true,label:"みんなの活動で 3,000 pt を育てよう",target:3000,reward:"週末に家族でアイスを選ぶ"}),...patch}}}));
-            return(
-              <div>
-                <p style={{color:MUTED,fontSize:12,fontWeight:800,margin:"0 0 16px"}}>家族全員で目指す共通ゴールを設定します</p>
-                {/* ON/OFF */}
-                <div style={{background:CARD,border:`1.5px solid ${BORDER}`,borderRadius:14,padding:"14px 16px",marginBottom:10,display:"flex",alignItems:"center",gap:12}}>
-                  <div style={{flex:1}}>
-                    <div style={{fontWeight:800,fontSize:14,color:TEXT}}>家族目標を表示する</div>
-                    <div style={{color:MUTED,fontSize:11,marginTop:2}}>ランキング画面と毎日タブに進捗を表示</div>
-                  </div>
-                  <button onClick={()=>setFm({enabled:!fm.enabled})}
-                    style={{position:"relative",width:48,height:26,borderRadius:13,background:fm.enabled?G:BORDER,border:"none",cursor:"pointer",transition:"background .2s"}}>
-                    <div style={{position:"absolute",top:3,left:fm.enabled?24:3,width:20,height:20,borderRadius:"50%",background:"#fff",transition:"left .2s"}}/>
-                  </button>
-                </div>
-                {fm.enabled&&<>
-                  {/* 目標文 */}
-                  <div style={{background:CARD,border:`1.5px solid ${BORDER}`,borderRadius:14,padding:"14px 16px",marginBottom:10}}>
-                    <div style={{fontWeight:800,fontSize:13,color:TEXT,marginBottom:8}}>目標の文章</div>
-                    <input value={fm.label} onChange={e=>setFm({label:e.target.value})}
-                      placeholder="例：みんなの活動で 3,000 pt を育てよう"
-                      style={{...INP,marginBottom:0}}/>
-                  </div>
-                  {/* 目標pt */}
-                  <div style={{background:CARD,border:`1.5px solid ${BORDER}`,borderRadius:14,padding:"14px 16px",marginBottom:10}}>
-                    <div style={{fontWeight:800,fontSize:13,color:TEXT,marginBottom:8}}>目標ポイント</div>
-                    <div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:10}}>
-                      {[1000,2000,3000,5000,10000].map(v=>(
-                        <button key={v} onClick={()=>setFm({target:v})}
-                          style={{padding:"6px 14px",border:`1.5px solid ${fm.target===v?G:BORDER}`,borderRadius:10,background:fm.target===v?`${G}20`:"transparent",color:fm.target===v?G:MUTED,fontWeight:fm.target===v?700:400,fontSize:12,cursor:"pointer",fontFamily:F}}>
-                          {v.toLocaleString()}pt
-                        </button>
-                      ))}
-                    </div>
-                    <input value={fm.target} onChange={e=>{const v=parseInt(e.target.value);if(!isNaN(v)&&v>0)setFm({target:v});}}
-                      type="number" placeholder="カスタム値" style={{...INP,marginBottom:0}}/>
-                  </div>
-                  {/* 達成報酬 */}
-                  <div style={{background:CARD,border:`1.5px solid ${BORDER}`,borderRadius:14,padding:"14px 16px",marginBottom:10}}>
-                    <div style={{fontWeight:800,fontSize:13,color:TEXT,marginBottom:8}}>達成したらやること</div>
-                    <input value={fm.reward} onChange={e=>setFm({reward:e.target.value})}
-                      placeholder="例：週末に家族でアイスを選ぶ"
-                      style={{...INP,marginBottom:0}}/>
-                  </div>
-                </>}
-              </div>
-            );
-          })()}
-
           {/* ── プランタブ（料金・無料体験・解約） ── */}
           {settingsTab==="plan"&&(()=>{
             const sub=data.subscription||{};
