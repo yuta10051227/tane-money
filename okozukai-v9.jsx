@@ -67,7 +67,7 @@ function taneFamilyCode(){ try{ return localStorage.getItem(FAMILY_CODE_KEY)||_f
 
 // ── 🔄 自動アップデート検知（古いキャッシュのまま使われる問題の恒久対策）──
 // 仕組み: ビルド時に index.html の <meta tane-version> と /version.json に同じ版を刻む。
-// 起動中のアプリは「いま動いている版(meta)」を持ち、定期的に /version.json を no-store で取得。
+// 起動中のアプリは「今動いている版(meta)」を持ち、定期的に /version.json を no-store で取得。
 // サーバーの版が違えば＝新デプロイが出た合図 → 画面下に「更新する」バーを出し、
 // タップでキャッシュ全消し＋SW更新＋リロードして確実に最新へ揃える（端末ごとのズレを解消）。
 function taneRunningVersion(){ try{ return (document.querySelector('meta[name="tane-version"]')||{}).content||""; }catch(e){ return ""; } }
@@ -145,7 +145,7 @@ const SAVE_BYTE_WARN = 820000;          // 約820KBで警告(900KBの安全弁�
 let _saveHealth = {ok:true, near:false, bytes:0, failStreak:0};
 let _saveHealthCb = null;
 function setSaveHealthCb(cb){ _saveHealthCb=cb; if(cb) cb(_saveHealth); }
-// 新ポイント設計などの「適用ずみ」の印(フラグ)。同期(起動時・受信時)で、片方にしか無いときは消さずに残す＝ボタンが何度も出直さない
+// 新ポイント設計などの「適用ずみ」の印(フラグ)。同期(起動時・受信時)で、片方にしか無い時は消さずに残す＝ボタンが何度も出直さない
 const PD_FLAG_KEYS = ["pointDesign2026","pointDesign2026Backup","pointDesign2026Daily","pointDesign2026CleanupBackup","pointDesign2026LimitsBackup","pointDesign2026RewardsBackup","oshiClosed","pdHealedAt","familyChores2026"];
 function keepPdFlags(target, other){
   if(!target||!other) return target;
@@ -356,7 +356,7 @@ function _cloudPersist(d) {
     try { window.storage.set(CLOUD_KEY, json); } catch(e) {}
   }
 }
-// アプリが閉じる/バックグラウンドに入るときは、デバウンス待ちの保存を確実に実行(取りこぼし防止)
+// アプリが閉じる/バックグラウンドに入る時は、デバウンス待ちの保存を確実に実行(取りこぼし防止)
 function flushCloudSave(){
   if(_cloudSaveTimer){clearTimeout(_cloudSaveTimer);_cloudSaveTimer=null;}
   const dd=_cloudSavePending; _cloudSavePending=null; if(dd) _cloudPersist(dd);
@@ -487,12 +487,12 @@ function startRealtimeSync(updateFn){
               if(prev.holdings&&Object.keys(prev.holdings).length&&(_rud('holdings')||!(merged.holdings&&Object.keys(merged.holdings).length))) merged.holdings=prev.holdings;
               if(prev.forexHoldings&&Object.keys(prev.forexHoldings).length&&(_rud('forexHoldings')||!(merged.forexHoldings&&Object.keys(merged.forexHoldings).length))) merged.forexHoldings=prev.forexHoldings;
             }
-            // バッジ獲得済み・まめちしき既読は端末間ユニオン＝巻き戻りによる報酬の再付与を防ぐ
+            // バッジ獲得済み・豆知識既読は端末間ユニオン＝巻き戻りによる報酬の再付与を防ぐ
             // 顔写真: サーバ未反映ならローカルを保持（古い端末の全量上書きで消えない）。avatar:null は削除として尊重
             merged.children=mergeMemberAvatars(merged.children, prev.children);
             merged.parents =mergeMemberAvatars(merged.parents,  prev.parents);
             if(prev.claimedBadges){merged.claimedBadges={...(merged.claimedBadges||{})};Object.keys(prev.claimedBadges).forEach(cid=>{merged.claimedBadges[cid]=Array.from(new Set([...(merged.claimedBadges[cid]||[]),...(prev.claimedBadges[cid]||[])]));});}
-            // ひみつの魔法使い解放フラグ: 一度trueになったら他端末の受信で巻き戻らない(OR union)
+            // 秘密の魔法使い解放フラグ: 一度trueになったら他端末の受信で巻き戻らない(OR union)
             if(prev.secretCompanion){merged.secretCompanion={...(merged.secretCompanion||{}),...prev.secretCompanion};}
             if(prev.tipsRead){merged.tipsRead={...(merged.tipsRead||{})};Object.keys(prev.tipsRead).forEach(cid=>{merged.tipsRead[cid]=Array.from(new Set([...(merged.tipsRead[cid]||[]),...(prev.tipsRead[cid]||[])]));});}
             if(prev.noPinIds) merged.noPinIds=prev.noPinIds;
@@ -503,7 +503,7 @@ function startRealtimeSync(updateFn){
             //   （＝「設定でお手伝い項目を編集しても家族の端末に反映されない」の主因）。全writerがmarkLocalDefEdit()を呼ぶ前提。
             {
               const _recentDefEdit = _lastLocalDefEditTs>0 && (Date.now()-_lastLocalDefEditTs < 12000);
-              // 直近編集 or サーバ値が空/欠損のときはローカルを守る（サーバの一過性の空読みでタスク全消えを防ぐ安全弁）
+              // 直近編集 or サーバ値が空/欠損の時はローカルを守る（サーバの一過性の空読みでタスク全消えを防ぐ安全弁）
               if(prev.goodTasks && prev.goodTasks.length && (_recentDefEdit || !(merged.goodTasks&&merged.goodTasks.length))) merged.goodTasks=prev.goodTasks;
               if(prev.badTasks  && prev.badTasks.length  && (_recentDefEdit || !(merged.badTasks &&merged.badTasks.length )))  merged.badTasks =prev.badTasks;
               // それ以外は merged(=サーバ値) をそのまま採用＝他端末の変更が確実に反映
@@ -541,7 +541,7 @@ function startRealtimeSync(updateFn){
             keepPdFlags(merged, prev);   // 適用ずみの印が片方にしか無ければ残す
             // タネ貯金: 口座は更新回数(rev)が多い方、設定(ON/基準pt)はsrevが新しい方を採用＝同期の巻き戻しでポイントが増減しない
             if(prev.taneChokin){const pt=prev.taneChokin,mt=merged.taneChokin||{};const ac={...(mt.accounts||{})};Object.keys(pt.accounts||{}).forEach(cid=>{if(((pt.accounts[cid]||{}).rev||0)>=((ac[cid]||{}).rev||0))ac[cid]=pt.accounts[cid];});merged.taneChokin={...((pt.srev||0)>=(mt.srev||0)?pt:mt),accounts:ac};}
-            // やくそく連続: lastが新しい方(同日なら連続が多い方)を採用＝同期の巻き戻しでボーナスを二重に出さない
+            // 約束連続: lastが新しい方(同日なら連続が多い方)を採用＝同期の巻き戻しでボーナスを二重に出さない
             if(prev.yakusokuStreak){merged.yakusokuStreak={...(merged.yakusokuStreak||{})};Object.keys(prev.yakusokuStreak).forEach(cid=>{const p=prev.yakusokuStreak[cid]||{},m=merged.yakusokuStreak[cid]||{};if(String(p.last||"")>String(m.last||"")||(p.last===m.last&&(p.cur||0)>(m.cur||0)))merged.yakusokuStreak[cid]=p;});}
             // dailyProgress: 子ID×日付×タスク単位でユニオン(done優先/回数は最大)＝親端末でもリアルタイムに進捗が見え、
             // 自端末の古いコピーで他の子の当日進捗を巻き戻さない（旧実装は無条件ローカル優先）
@@ -591,7 +591,7 @@ function startRealtimeSync(updateFn){
             // つけた名前(ニックネーム)・スキン装備も保護（巻き戻り防止）
             if(prev.monsterNickname) merged.monsterNickname={...(merged.monsterNickname||{}),...prev.monsterNickname};
             if(prev.monsterSkin) merged.monsterSkin={...(merged.monsterSkin||{}),...prev.monsterSkin};
-            // まめちしきクイズの正解履歴は端末間でユニオン(消えない)
+            // 豆知識クイズの正解履歴は端末間でユニオン(消えない)
             if(prev.tipsQuiz){merged.tipsQuiz={...(merged.tipsQuiz||{})};Object.keys(prev.tipsQuiz).forEach(cid=>{merged.tipsQuiz[cid]=Array.from(new Set([...(merged.tipsQuiz[cid]||[]),...(prev.tipsQuiz[cid]||[])]));});}
             if(prev.enemyDex){merged.enemyDex={...(merged.enemyDex||{})};Object.keys(prev.enemyDex).forEach(cid=>{merged.enemyDex[cid]=Array.from(new Set([...(merged.enemyDex[cid]||[]),...(prev.enemyDex[cid]||[])]));});}
             // バトル/育成の進行(EXP・チケットは多い方、HP/ボス解放はローカル優先)
@@ -748,33 +748,33 @@ function startLogsRealtimeSync(updateFn) {
 // ═══════════════════════════════════════════════════════
 const MONSTER_TREE = {
   egg:  { id:"egg", name:"タマゴ", rarity:1, line:"", stage:0, evolveTo:"m01",
-          desc:"なにが生まれるかわからない、ふしぎなタマゴ。タッチしてあたためよう。", edu:"" },
+          desc:"何が生まれるかわからない、ふしぎなタマゴ。タッチしてあたためよう。", edu:"" },
   // ── 幼年期（共通）──
   m01:  { id:"m01", name:"ミンタモ", rarity:1, line:"", stage:1, evolveTo:"m02",
           desc:"コインのタネから生まれたばかりの赤ちゃん。げんきにぴょこぴょこ動く。",
-          edu:"お金は「ためる」と少しずつ増えていく。小さなタネも、毎日の水やりで大きく育つよ。" },
+          edu:"お金は「貯める」と少しずつ増えていく。小さなタネも、毎日の水やりで大きく育つよ。" },
   m02:  { id:"m02", name:"コロミント", rarity:1, line:"", stage:2, branch:["m03","m07","m11"],
           desc:"葉っぱの芽が出てきた幼年期。これから3つの道のどれかに進化する。",
-          edu:"ここで3つの道に分かれるよ。もくひょうを達成すると「まなび」、れんぞく7日で「森」、ちょきん1000で「たから」へ進化！" },
+          edu:"ここで3つの道に分かれるよ。目標を達成すると「まなび」、連続7日で「森」、ちょきん1000で「たから」へ進化！" },
   // ── A系統：自然・森（こつこつ継続で寄る）──
   m03:  { id:"m03", name:"バドゥクン", rarity:2, line:"a", stage:3, evolveTo:"m04",
-          branchHint:"まいにちつづけて さいこう7日れんぞくで こっちに進化！",
+          branchHint:"まいにちつづけてさいこう7日連続でこっちに進化！",
           desc:"森の若芽をせおったいたずら好き。毎日の小さな積み重ねが大すき。",
-          edu:"毎日コツコツ続けることを「習慣」という。少しずつでも毎日ためると、1年で大きな差になる。" },
+          edu:"毎日コツコツ続けることを「習慣」という。少しずつでも毎日貯めると、1年で大きな差になる。" },
   m04:  { id:"m04", name:"フロラクン", rarity:3, line:"a", stage:4, evolveTo:"m05",
           desc:"花と緑をまとった成熟期。仲間思いで、まわりを元気にする。",
-          edu:"植物は太陽の力で養分をつくる(光合成)。お金も「はたらく」と新しい価値を生み出せる。" },
+          edu:"植物は太陽の力で養分を作る(光合成)。お金も「はたらく」と新しい価値を生み出せる。" },
   m05:  { id:"m05", name:"シダーハート", rarity:4, line:"a", stage:5, evolveTo:"m06",
           desc:"大樹の心をもつ完全体。根を深くはり、どっしりかまえる。",
-          edu:"大きな木も、もとは一粒のタネ。今ためているお金が、将来の大きな安心になる。" },
+          edu:"大きな木も、もとは一粒のタネ。今貯めているお金が、将来の大きな安心になる。" },
   m06:  { id:"m06", name:"ワールドミント", rarity:5, line:"a", stage:6, evolveTo:null,
           desc:"世界をやどす森の王・究極体。ふれた大地に緑とゆたかさを広げる。",
           edu:"自然はみんなの大切な財産。お金も、人やまわりと分け合うと、もっと大きな力になる。" },
   // ── B系統：竜・歴史（タスク&バッジで強くなると寄る）──
   m07:  { id:"m07", name:"スパイドラ", rarity:2, line:"b", stage:3, evolveTo:"m08",
-          branchHint:"ちょきんを 1000までためると こっちに進化！",
+          branchHint:"ちょきんを 1000まで貯めるとこっちに進化！",
           desc:"小さな竜の子。たからものを集めるのが得意で、好奇心おうせい。",
-          edu:"大むかし、人は貝や石をお金として使った。やがて金や銀の「硬貨」が生まれた。" },
+          edu:"大昔、人は貝や石をお金として使った。やがて金や銀の「硬貨」が生まれた。" },
   m08:  { id:"m08", name:"ギルドレイク", rarity:3, line:"b", stage:4, evolveTo:"m09",
           desc:"黄金にかがやくウロコの成熟期。たからの番人として知られる。",
           edu:"硬貨のふちのギザギザは、けずって金属をぬすむズルを防ぐための昔の工夫。" },
@@ -783,10 +783,10 @@ const MONSTER_TREE = {
           edu:"紙のお金(紙幣)が広まったのは約1000年前の中国から。重い硬貨より持ち運びが楽になった。" },
   m10:  { id:"m10", name:"クロノドレイク", rarity:5, line:"b", stage:6, evolveTo:null,
           desc:"時をあやつる究極の竜。過去と未来をつなぎ、富の流れを見通す。",
-          edu:"いまは「電子マネー」で形のないお金も使える時代。お金の形は時代とともに進化する。" },
+          edu:"今は「電子マネー」で形のないお金も使える時代。お金の形は時代とともに進化する。" },
   // ── C系統：民話・学問（まなび&目標で寄る）──
   m11:  { id:"m11", name:"トーテモル", rarity:2, line:"c", stage:3, evolveTo:"m12",
-          branchHint:"もくひょうを 1つたっせいすると こっちに進化！",
+          branchHint:"目標を 1つたっせいするとこっちに進化！",
           desc:"おまもりを身につけた森の精。ものしりで、なぞなぞが大すき。",
           edu:"世界には「お金のことわざ」がたくさん。『時は金なり』は時間の大切さを教える。" },
   m12:  { id:"m12", name:"スクロベア", rarity:3, line:"c", stage:4, evolveTo:"m13",
@@ -794,121 +794,121 @@ const MONSTER_TREE = {
           edu:"お金の使い方の計画を「予算(よさん)」という。先に決めておくと、むだづかいが減る。" },
   m13:  { id:"m13", name:"アーキヴル", rarity:4, line:"c", stage:5, evolveTo:"m14",
           desc:"知識の書庫を守るフクロウの完全体。あらゆる知恵を記録する。",
-          edu:"お金を貸し借りすると「利子(りし)」がつくことがある。ふやす力にも、借りすぎの注意にもなる。" },
+          edu:"お金を貸し借りすると「利子(りし)」がつくことがある。増やす力にも、借りすぎの注意にもなる。" },
   m14:  { id:"m14", name:"ミスミント", rarity:5, line:"c", stage:6, evolveTo:null,
           desc:"伝説をつむぐ賢者・究極体。学びの力で、人々をゆたかにみちびく。",
-          edu:"いちばん大切な財産は「学び」。知識は使ってもへらず、一生きみを助けてくれる。" },
+          edu:"一番大切な財産は「学び」。知識は使ってもへらず、一生きみを助けてくれる。" },
   // ── ヤミノオウ系統(ボス撃破で稀にドロップする卵から育てる。通常タネモンと同じく「育てた度」＋時間で直線進化。gs=gacha_gs_*スプライト) ──
   yami_egg:{ id:"yami_egg", name:"ヤミノタマゴ", rarity:5, line:"yami", stage:0, evolveTo:"yami1", gs:"yamiegg",
-          desc:"ヤミノオウが のこした なぞの たまご。あたたかく 育てて 孵そう。",
-          edu:"中で 命が 育っている。すぐには かえらない。お金も おなじで、待つ力が 大きく育てる。" },
+          desc:"ヤミノオウがのこしたなぞのたまご。あたたかく育てて孵そう。",
+          edu:"中で命が育っている。すぐにはかえらない。お金も同じで、待つ力が大きく育てる。" },
   yami1:{ id:"yami1", name:"ヤミの雫", rarity:5, line:"yami", stage:1, evolveTo:"yami2", gs:"yami1",
-          desc:"殻を やぶって 生まれたばかりの 闇の しずく。まだ ぷるぷる。",
-          edu:"どんな 強いものも 始まりは 小さい。お金も コツコツが 力になる。" },
+          desc:"殻をやぶって生まれたばかりの闇のしずく。まだぷるぷる。",
+          edu:"どんな強いものも始まりは小さい。お金もコツコツが力になる。" },
   yami2:{ id:"yami2", name:"ヤミッコ", rarity:5, line:"yami", stage:2, evolveTo:"yami3", gs:"yami2",
-          desc:"手足が 生えた 小さな 影。よちよち 動きはじめた。",
-          edu:"少しずつ できることが 増えていく。続けるほど 育つのが 育成も 貯金も おなじ。" },
+          desc:"手足が生えた小さな影。よちよち動きはじめた。",
+          edu:"少しずつできることが増えていく。続けるほど育つのが育成も貯金も同じ。" },
   yami3:{ id:"yami3", name:"ヤミドラゴ", rarity:5, line:"yami", stage:3, evolveTo:"yami4", gs:"yami3",
-          desc:"子竜らしく なってきた。小さな ツノと 牙が 生えた。",
-          edu:"ここまで 続けられたのが すごい。やめずに 続ける力が、いちばんの 才能だよ。" },
+          desc:"子竜らしくなってきた。小さなツノと牙が生えた。",
+          edu:"ここまで続けられたのがすごい。やめずに続ける力が、一番の才能だよ。" },
   yami4:{ id:"yami4", name:"ヤミノツバサ", rarity:5, line:"yami", stage:4, evolveTo:"yami5", gs:"yami4",
-          desc:"大きな 翼が 生えた 闇の竜。空を かけるように なった。",
-          edu:"コツコツの つみ重ねが、目に見える 大きな力に なってきた。投資の 複利と おなじだね。" },
+          desc:"大きな翼が生えた闇の竜。空をかけるようになった。",
+          edu:"コツコツのつみ重ねが、目に見える大きな力になってきた。投資の複利とおなじだね。" },
   yami5:{ id:"yami5", name:"ヤミノリュウ", rarity:5, line:"yami", stage:5, evolveTo:"yami_u", gs:"yami5",
-          desc:"闇の力が 満ちた 龍。頭上には 光の輪が ともり、王の あと一歩。",
-          edu:"あと少し。最後まで やりきる人は そう多くない。ゴールの 目前こそ ふんばりどき。" },
+          desc:"闇の力が満ちた龍。頭上には光の輪がともり、王のあと一歩。",
+          edu:"あと少し。最後までやりきる人はそう多くない。ゴールの目前こそふんばりどき。" },
   yami_u:{ id:"yami_u", name:"ヤミノオウ", rarity:5, line:"yami", stage:6, evolveTo:null, gs:"yami",
-          desc:"育てて 闇の力を 光に変え、王として めざめた すがた！じぶんだけの ヤミノオウ。",
-          edu:"つづける力が いちばん つよい。毎日の 小さな つみ重ねが、伝説の王を 育てあげた。" },
+          desc:"育てて闇の力を光に変え、王としてめざめたすがた！自分だけのヤミノオウ。",
+          edu:"続ける力が一番強い。毎日の小さなつみ重ねが、伝説の王を育てあげた。" },
   // ── 猫タネもん：プリン(cpurin) egg→b1→b2→mature→[森の力/星の力]→ult ──
   cpurin_egg:    { id:"cpurin_egg",    name:"プリンのタマゴ", rarity:1, line:"cat", stage:0, evolveTo:"cpurin_b1",
-          desc:"鈴のついた、ねこのタマゴ。あたためるとプリンが生まれる。", edu:"いきものを育てるには毎日のお世話が大切。お金も毎日コツコツ育てよう。" },
-  cpurin_b1:     { id:"cpurin_b1",     name:"こねこプリン", rarity:1, line:"cat", stage:1, evolveTo:"cpurin_b2",
-          desc:"生まれたての、ちいさなプリン。げんきいっぱい。", edu:"小さな一歩のつみ重ねが、大きな成長になるよ。" },
+          desc:"鈴のついた、ねこのタマゴ。あたためるとプリンが生まれる。", edu:"生き物を育てるには毎日のお世話が大切。お金も毎日コツコツ育てよう。" },
+  cpurin_b1:     { id:"cpurin_b1",     name:"子猫プリン", rarity:1, line:"cat", stage:1, evolveTo:"cpurin_b2",
+          desc:"生まれたての、小さなプリン。げんきいっぱい。", edu:"小さな一歩のつみ重ねが、大きな成長になるよ。" },
   cpurin_b2:     { id:"cpurin_b2",     name:"わんぱくプリン", rarity:2, line:"cat", stage:2, evolveTo:"cpurin_mature",
-          desc:"あそびざかりのプリン。しっぽをふってごきげん。", edu:"毎日つづけると「習慣」になる。続ける力はお金を育てる力。" },
+          desc:"あそびざかりのプリン。しっぽをふってごきげん。", edu:"毎日続けると「習慣」になる。続ける力はお金を育てる力。" },
   cpurin_mature: { id:"cpurin_mature", name:"つぶらのプリン", rarity:3, line:"cat", stage:3, branch:["cpurin_perfA","cpurin_perfB"],
           desc:"成熟期のプリン。育て方で2つの道に分かれる。",
-          edu:"ここで分岐！れんぞく7日で『森の力』、もくひょう達成で『星の力』へ進化するよ。" },
+          edu:"ここで分岐！連続7日で『森の力』、目標達成で『星の力』へ進化するよ。" },
   cpurin_perfA:  { id:"cpurin_perfA",  name:"森導士プリン", rarity:4, line:"cat", stage:4, evolveTo:"cpurin_ultA",
-          branchHint:"まいにちつづけて さいこう7日れんぞくで こっちに進化！",
+          branchHint:"まいにちつづけてさいこう7日連続でこっちに進化！",
           desc:"森の力にめざめた完全体。みどりの杖で自然をあやつる。", edu:"自然はみんなの大切な財産。続ける力が大きな実りを生む。" },
   cpurin_perfB:  { id:"cpurin_perfB",  name:"星見導師プリン", rarity:4, line:"cat", stage:4, evolveTo:"cpurin_ultB",
-          branchHint:"もくひょうを たっせいすると こっちに進化！",
+          branchHint:"目標をたっせいするとこっちに進化！",
           desc:"星の力にめざめた完全体。星をよんで未来を見る。", edu:"目標を決めてやりとげる力は、夢をかなえる第一歩。" },
   cpurin_ultA:   { id:"cpurin_ultA",   name:"聖天使プリンエル", rarity:5, line:"cat", stage:5, evolveTo:null,
-          desc:"究極体・天使のプリン。光の輪と翼をもつ守り神。", edu:"コツコツ続けた先に、いちばん輝くすがたが待っている。" },
+          desc:"究極体・天使のプリン。光の輪と翼をもつ守り神。", edu:"コツコツ続けた先に、一番輝くすがたが待っている。" },
   cpurin_ultB:   { id:"cpurin_ultB",   name:"星界神プリンゾーン", rarity:5, line:"cat", stage:5, evolveTo:null,
           desc:"究極体・星界の神プリン。宇宙の星々をしたがえる。", edu:"目標をかなえ続けた者だけが届く、伝説のすがた。" },
   // ── 猫タネもん：クー(cku) 黒猫 ──
   cku_egg:    { id:"cku_egg",    name:"クーのタマゴ", rarity:1, line:"cat", stage:0, evolveTo:"cku_b1",
-          desc:"よるのようにくろい、ねこのタマゴ。", edu:"いきものを育てるには毎日のお世話が大切。お金も毎日コツコツ。" },
-  cku_b1:     { id:"cku_b1",     name:"こねこクー", rarity:1, line:"cat", stage:1, evolveTo:"cku_b2",
+          desc:"夜のようにくろい、ねこのタマゴ。", edu:"生き物を育てるには毎日のお世話が大切。お金も毎日コツコツ。" },
+  cku_b1:     { id:"cku_b1",     name:"子猫クー", rarity:1, line:"cat", stage:1, evolveTo:"cku_b2",
           desc:"生まれたての黒いこねこ。目がきらきら。", edu:"小さな一歩のつみ重ねが大きな成長に。" },
   cku_b2:     { id:"cku_b2",     name:"わんぱくクー", rarity:2, line:"cat", stage:2, evolveTo:"cku_mature",
-          desc:"やんちゃな黒ねこ。よるのおさんぽが大すき。", edu:"毎日つづけると習慣になる。続ける力はお金を育てる力。" },
+          desc:"やんちゃな黒ねこ。夜のおさんぽが大すき。", edu:"毎日続けると習慣になる。続ける力はお金を育てる力。" },
   cku_mature: { id:"cku_mature", name:"つぶらのクー", rarity:3, line:"cat", stage:3, branch:["cku_perfA","cku_perfB"],
           desc:"成熟期のクー。育て方で2つの道に分かれる。",
-          edu:"ここで分岐！れんぞく7日で『森の力』、もくひょう達成で『星の力』へ。" },
+          edu:"ここで分岐！連続7日で『森の力』、目標達成で『星の力』へ。" },
   cku_perfA:  { id:"cku_perfA",  name:"森導士クー", rarity:4, line:"cat", stage:4, evolveTo:"cku_ultA",
-          branchHint:"まいにちつづけて さいこう7日れんぞくで こっちに進化！",
+          branchHint:"まいにちつづけてさいこう7日連続でこっちに進化！",
           desc:"森の力にめざめた完全体のクー。", edu:"続ける力が大きな実りを生む。" },
   cku_perfB:  { id:"cku_perfB",  name:"星見導師クー", rarity:4, line:"cat", stage:4, evolveTo:"cku_ultB",
-          branchHint:"もくひょうを たっせいすると こっちに進化！",
+          branchHint:"目標をたっせいするとこっちに進化！",
           desc:"星の力にめざめた完全体のクー。", edu:"目標をやりとげる力は夢への第一歩。" },
   cku_ultA:   { id:"cku_ultA",   name:"聖天使クーエル", rarity:5, line:"cat", stage:5, evolveTo:null,
-          desc:"究極体・天使のクー。", edu:"コツコツ続けた先に、いちばん輝くすがたが待っている。" },
+          desc:"究極体・天使のクー。", edu:"コツコツ続けた先に、一番輝くすがたが待っている。" },
   cku_ultB:   { id:"cku_ultB",   name:"星界神クーゾーン", rarity:5, line:"cat", stage:5, evolveTo:null,
           desc:"究極体・星界の神クー。", edu:"目標をかなえ続けた者だけが届く伝説のすがた。" },
   // ── 猫タネもん：シー(cshi) 白黒猫 ──
   cshi_egg:    { id:"cshi_egg",    name:"シーのタマゴ", rarity:1, line:"cat", stage:0, evolveTo:"cshi_b1",
-          desc:"白と黒のもようの、ねこのタマゴ。", edu:"いきものを育てるには毎日のお世話が大切。お金も毎日コツコツ。" },
-  cshi_b1:     { id:"cshi_b1",     name:"こねこシー", rarity:1, line:"cat", stage:1, evolveTo:"cshi_b2",
-          desc:"生まれたての白黒こねこ。あしあとが大きい。", edu:"小さな一歩のつみ重ねが大きな成長に。" },
+          desc:"白と黒のもようの、ねこのタマゴ。", edu:"生き物を育てるには毎日のお世話が大切。お金も毎日コツコツ。" },
+  cshi_b1:     { id:"cshi_b1",     name:"子猫シー", rarity:1, line:"cat", stage:1, evolveTo:"cshi_b2",
+          desc:"生まれたての白黒子猫。あしあとが大きい。", edu:"小さな一歩のつみ重ねが大きな成長に。" },
   cshi_b2:     { id:"cshi_b2",     name:"わんぱくシー", rarity:2, line:"cat", stage:2, evolveTo:"cshi_mature",
-          desc:"げんきな白黒ねこ。とびはねるのが大すき。", edu:"毎日つづけると習慣になる。続ける力はお金を育てる力。" },
+          desc:"げんきな白黒ねこ。とびはねるのが大すき。", edu:"毎日続けると習慣になる。続ける力はお金を育てる力。" },
   cshi_mature: { id:"cshi_mature", name:"つぶらのシー", rarity:3, line:"cat", stage:3, branch:["cshi_perfA","cshi_perfB"],
           desc:"成熟期のシー。育て方で2つの道に分かれる。",
-          edu:"ここで分岐！れんぞく7日で『森の力』、もくひょう達成で『星の力』へ。" },
+          edu:"ここで分岐！連続7日で『森の力』、目標達成で『星の力』へ。" },
   cshi_perfA:  { id:"cshi_perfA",  name:"森導士シー", rarity:4, line:"cat", stage:4, evolveTo:"cshi_ultA",
-          branchHint:"まいにちつづけて さいこう7日れんぞくで こっちに進化！",
+          branchHint:"まいにちつづけてさいこう7日連続でこっちに進化！",
           desc:"森の力にめざめた完全体のシー。剣と盾の騎士。", edu:"続ける力が大きな実りを生む。" },
   cshi_perfB:  { id:"cshi_perfB",  name:"星見導師シー", rarity:4, line:"cat", stage:4, evolveTo:"cshi_ultB",
-          branchHint:"もくひょうを たっせいすると こっちに進化！",
+          branchHint:"目標をたっせいするとこっちに進化！",
           desc:"星の力にめざめた完全体のシー。", edu:"目標をやりとげる力は夢への第一歩。" },
   cshi_ultA:   { id:"cshi_ultA",   name:"聖天使シーエル", rarity:5, line:"cat", stage:5, evolveTo:null,
-          desc:"究極体・天使のシー。", edu:"コツコツ続けた先に、いちばん輝くすがたが待っている。" },
+          desc:"究極体・天使のシー。", edu:"コツコツ続けた先に、一番輝くすがたが待っている。" },
   cshi_ultB:   { id:"cshi_ultB",   name:"星界神シーゾーン", rarity:5, line:"cat", stage:5, evolveTo:null,
           desc:"究極体・星界の神シー。", edu:"目標をかなえ続けた者だけが届く伝説のすがた。" },
-  // ── ✨ひみつ系統「スラリル」(隠し・保護者がプレゼントで配布。表には出さない特別枠) ──
+  // ── ✨秘密系統「スラリル」(隠し・保護者がプレゼントで配布。表には出さない特別枠) ──
   // 異世界転生スライム風: しずく→転生スライム→名付け→嵐竜の友→あおの魔人→竜魔王。直線進化(yami式)。
   srimu_egg: { id:"srimu_egg", name:"ひかるしずく", rarity:5, line:"srimu", stage:0, evolveTo:"srimu1",
-          desc:"どこかから ころんと あらわれた、ふしぎに ひかる しずくの タマゴ。なかで なにかが ねむっている。",
-          edu:"小さな 一しずくも、たいせつに 育てれば 大きくなる。お金も 育成も、はじまりは いつも ちいさい。" },
+          desc:"どこかからころんとあらわれた、ふしぎにひかるしずくのタマゴ。中で何かがねむっている。",
+          edu:"小さな一しずくも、大切に育てれば大きくなる。お金も育成も、はじまりはいつも小さい。" },
   srimu1:    { id:"srimu1", name:"スラっこ", rarity:5, line:"srimu", stage:1, evolveTo:"srimu2",
-          desc:"べつの せかいから 生まれかわった ちいさな スライム。よわいけど、だれより げんきで すなお。",
-          edu:"いちばん よわい スタートでも、まいにちの つみ重ねで だれでも 強くなれる。コツコツが 才能だよ。" },
+          desc:"べつの世界から生まれかわった小さなスライム。よわいけど、だれよりげんきですなお。",
+          edu:"一番よわいスタートでも、毎日のつみ重ねでだれでも強くなれる。コツコツが才能だよ。" },
   srimu2:    { id:"srimu2", name:"うつしスライム", rarity:5, line:"srimu", stage:2, evolveTo:"srimu3",
-          desc:"見たものの かたちや わざを 「うつして」 おぼえる スライム。まねっこ 名人。",
-          edu:"上手な人の まねから 学ぶのが いちばんの 近道。お金の つかい方も、上手な人を まねしてみよう。" },
-  srimu3:    { id:"srimu3", name:"なまえスライム", rarity:5, line:"srimu", stage:3, evolveTo:"srimu4",
-          desc:"友だちに 「名前」を もらって ぐんと 成長した すがた。名前は こころの きずな。",
-          edu:"だいじに されると 力が わく。お金も「なんの ための お金か」名前(目的)を つけると 大切にできる。" },
+          desc:"見たもののかたちやわざを「うつして」おぼえるスライム。まねっこ名人。",
+          edu:"上手な人のまねから学ぶのが一番の近道。お金の使い方も、上手な人をまねしてみよう。" },
+  srimu3:    { id:"srimu3", name:"名前スライム", rarity:5, line:"srimu", stage:3, evolveTo:"srimu4",
+          desc:"友だちに「名前」をもらってぐんと成長したすがた。名前はこころのきずな。",
+          edu:"だいじにされると力がわく。お金も「何のためのお金か」名前(目的)をつけると大切にできる。" },
   srimu4:    { id:"srimu4", name:"あらし竜の友", rarity:5, line:"srimu", stage:4, evolveTo:"srimu5",
-          desc:"ちいさな 嵐の子竜と 仲よくなり、ツノと 風の翼を 手に入れた。竜の力が めばえはじめた。",
-          edu:"いい 仲間と つながると、ひとりでは できない 力が 出る。たすけ合いも 大きな『たから』。" },
+          desc:"小さな嵐の子竜と仲よくなり、ツノと風の翼を手に入れた。竜の力がめばえはじめた。",
+          edu:"いい仲間とつながると、一人ではできない力が出る。たすけ合いも大きな『たから』。" },
   srimu5:    { id:"srimu5", name:"あおの魔人", rarity:5, line:"srimu", stage:5, evolveTo:"srimu_u",
-          desc:"人の すがたも とれるようになった、あおく かがやく 魔人。やさしくて たよれる リーダー。",
-          edu:"強くなるほど、まわりを たすける 力にも なる。お金も 同じで、ふやした力で 人を しあわせにできる。" },
+          desc:"人のすがたもとれるようになった、あおくかがやく魔人。やさしくてたよれるリーダー。",
+          edu:"強くなるほど、まわりをたすける力にもなる。お金も同じで、増やした力で人をしあわせにできる。" },
   srimu_u:   { id:"srimu_u", name:"竜魔王スラリル", rarity:5, line:"srimu", stage:6, evolveTo:null,
-          desc:"竜と 魔の 力を あわせもつ やさしき 王・究極体。みんなの 国を まもる、せかいに ひとつの あいぼう。",
-          edu:"いちばん つよい 王は、ちからを みんなの ために つかう。育てる力・まもる力こそ 本物の つよさ。" },
+          desc:"竜と魔の力をあわせもつやさしき王・究極体。みんなの国を守る、世界に一つのあいぼう。",
+          edu:"一番強い王は、力をみんなのために使う。育てる力・守る力こそ本物のつよさ。" },
 };
 
 // 6フレームアニメ素材を持つモンスター(IDLE/BOUNCE/WOBBLE等のコマをf0..f5で順送り)
 const MON_FRAMES6 = { egg:1, m01:1,m02:1,m03:1,m04:1,m05:1,m06:1,m07:1,m08:1,m09:1,m10:1 };
 
-// ✨ ひみつ系統「スラリル」: 進化系統(スラっこ以降)はまだ表に出さない＝卵だけ公開。
+// ✨ 秘密系統「スラリル」: 進化系統(スラっこ以降)はまだ表に出さない＝卵だけ公開。
 //   進化アートが揃ったら true にすると、srimu_egg→srimu1→…→srimu_u の全進化が解禁される。
 const SLIME_EVOLVE_ENABLED = false;
 
@@ -920,7 +920,7 @@ const BG_THEMES = [
   { id:"harumachi", name:"はるのまち", emoji:"🌸", need:0,  grad:"linear-gradient(180deg,#123a2a 0%,#1e5a3e 45%,#2a3a6a 100%)", stars:false, img:"/assets/bg_spring.jpg" },
   { id:"umibe",     name:"なつのうみ", emoji:"🏖", need:5,  grad:"linear-gradient(180deg,#083a5a 0%,#0e5a7a 45%,#0a6a5a 100%)", stars:false, img:"/assets/bg_summer.jpg" },
   { id:"akimori",   name:"あきのもり", emoji:"🍂", need:10, grad:"linear-gradient(180deg,#3a2410 0%,#5a3a1a 45%,#6a4a20 100%)", stars:false, img:"/assets/bg_autumn.jpg" },
-  { id:"yorumachi", name:"よるのまち", emoji:"🌙", need:18, grad:"linear-gradient(180deg,#040820 0%,#0a1440 45%,#101a4a 100%)", stars:true,  img:"/assets/bg_yorumachi.jpg" },
+  { id:"yorumachi", name:"夜のまち", emoji:"🌙", need:18, grad:"linear-gradient(180deg,#040820 0%,#0a1440 45%,#101a4a 100%)", stars:true,  img:"/assets/bg_yorumachi.jpg" },
   { id:"forest", name:"もり",       emoji:"🌲", need:8,   grad:"linear-gradient(180deg,#0a1a12 0%,#0e2b1a 45%,#103a22 100%)", stars:false, img:"/assets/bg_forest.jpg" },
   { id:"ocean",  name:"ふかい海",   emoji:"🌊", need:12,  grad:"linear-gradient(180deg,#04121f 0%,#06283d 40%,#063a4a 75%,#0a4a3a 100%)", stars:false, img:"/assets/bg_ocean.jpg" },
   { id:"sunset", name:"ゆうやけ",   emoji:"🌇", need:25,  grad:"linear-gradient(180deg,#1a0a1e 0%,#5a1530 35%,#a8442a 70%,#3a1a10 100%)", stars:false, img:"/assets/bg_sunset.jpg" },
@@ -994,15 +994,15 @@ function pdPeriodStart(kind){
   return new Date(n.getFullYear(),n.getMonth(),1).getTime();
 }
 function pdLimitMsg(data, cid, task){
-  const rules=[["day",task.dailyMax,"きょう"],["week",task.weeklyMax,"こんしゅう"],["month",task.monthlyMax,"こんげつ"]];
+  const rules=[["day",task.dailyMax,"今日"],["week",task.weeklyMax,"今週"],["month",task.monthlyMax,"今月"]];
   for(const [kind,max,word] of rules){
     if(!max) continue;
     const from=pdPeriodStart(kind);
     const gids=task.grp?(data.goodTasks||[]).filter(t=>t.grp===task.grp).map(t=>t.id):[task.id];   // grp=同じ家事の別項目(お風呂洗い等)は回数を合算
     if(!gids.includes(task.id)) gids.push(task.id);
-    const done=(data.logs||[]).filter(l=>(task.fam||l.cid===cid)&&gids.includes(l.rid)&&l.pts>0&&new Date(l.date).getTime()>=from).length   // fam=家族ぜんぶで1つ(2人あわせて)数える
+    const done=(data.logs||[]).filter(l=>(task.fam||l.cid===cid)&&gids.includes(l.rid)&&l.pts>0&&new Date(l.date).getTime()>=from).length   // fam=家族全部で1つ(2人合わせて)数える
       +(data.pendingApprovals||[]).filter(p=>(task.fam||p.cid===cid)&&gids.includes(p.taskId)&&new Date(p.date).getTime()>=from).length;
-    if(done>=max) return `${word}は ${max}回まで だよ（もう ${done}回 やったよ）`;
+    if(done>=max) return `${word}は ${max}回までだよ（もう ${done}回やったよ）`;
   }
   return "";
 }
@@ -1030,7 +1030,7 @@ const PD_NEW_TASKS = [
   {id:"g46",emoji:"🌙",label:"0時までに寝る",pts:20,dailyMax:1,over:{}},
   {id:"g47",emoji:"🧼",label:"週リセット(部屋の5点チェック)",pts:100,weeklyMax:1,approve:true,over:{}},
   {id:"g48",emoji:"🗂",label:"月1の不要物整理(10個か1袋)",pts:200,monthlyMax:1,approve:true,over:{}},
-  {id:"g49",emoji:"📬",label:"今週の宿題・提出物をすべて期限内に",pts:100,weeklyMax:1,approve:true,over:{}},
+  {id:"g49",emoji:"📬",label:"今週の宿題・提出物を全て期限内に",pts:100,weeklyMax:1,approve:true,over:{}},
   {id:"g50",emoji:"📈",label:"定期テスト 前回より+5点(教科ごと)",pts:100,approve:true,over:{}},
   {id:"g51",emoji:"🎯",label:"定期テスト 目標点を達成(教科ごと)",pts:200,approve:true,over:{}},
   {id:"g52",emoji:"📜",label:"検定を受験する(英検・テックス・ピアノ検定など)",pts:200,approve:true,over:{}},
@@ -1081,7 +1081,7 @@ function pdDailySets(sisId, broId){
   return [
     {id:"pd_wd", name:"平日用（新ポイント設計）", emoji:"🌱", bonus:0, startDate:"", endDate:"", active:true, tasks:[
       mk("pdw1","🍽","食洗機を回す(夕食のあと)",30,{who:S,noClubToo:true,ref:"g24"}),
-      mk("pdw2","🧻","テーブルを拭く か お風呂を洗う(どちらか)",30,{who:S,noClubToo:true}),
+      mk("pdw2","🧻","テーブルを拭くかお風呂を洗う(どちらか)",30,{who:S,noClubToo:true}),
       mk("pdw3","👔","洗濯物を干す",50,{who:S,noClubToo:true,ref:"g20"}),
       mk("pdw4","🍽","食洗機を回す(帰ってから)",30,{who:B,clubOnly:true,ref:"g24"}),
       mk("pdw5","🐱","猫のうんち取り(夜)",60,{who:B,ref:"g10"}),
@@ -1153,13 +1153,13 @@ function pdApply(d, sisId, broId){
 }
 // ── 自動復元(2026-11-27): 古い端末の保存でお手伝い項目だけ元に戻っても、割当(myTaskIds)に新しい項目があれば、新ポイント設計を入れ直す ──
 // 原因の想定: 長く開いていない端末が古いデータを書き戻す。「適用前に戻す」を押した場合は割当も戻るので、この処理は働かない
-// 下の子(アプリを使わない2〜3歳)のお世話と、猫のご飯(2026-11-28)。fam=きょうだい2人あわせて回数を数える
+// 下の子(アプリを使わない2〜3歳)のお世話と、猫のご飯(2026-11-28)。fam=兄妹2人合わせて回数を数える
 const PD_FAMILY_CHORES = [
   {id:"g67",emoji:"🧸",label:"下の子のおもちゃを全部しまう",pts:20,dailyMax:2,fam:true,over:{}},
   {id:"g68",emoji:"🤝",label:"下の子といっしょに片付けた",pts:10,dailyMax:1,approve:true,over:{}},
   {id:"g69",emoji:"🐈",label:"猫にご飯をあげる(朝・夜)",pts:20,dailyMax:2,fam:true,over:{}},
 ];
-// 既存データにも1回だけ足す(あとで親が消した項目をよみがえらせないよう、フラグで1回きり)。個人リストがある子には足す
+// 既存データにも1回だけ足す(後で親が消した項目をよみがえらせないよう、フラグで1回きり)。個人リストがある子には足す
 function pdAddFamilyChores(d){
   if(d.familyChores2026) return d;
   if(!Array.isArray(d.goodTasks)||d.goodTasks.length===0) return d;   // データ読み込み前は何もしない
@@ -1172,73 +1172,73 @@ function pdAddFamilyChores(d){
 // 先生を巻き込む項目(ダンス/ピアノの合格)は廃止(2026-11-28)。端末に残っていても migrate のたびに外す。外した項目は retiredTasks に控える
 // お手伝いボタン長押しで出す「もらえる条件」。項目に note があればそちらを優先
 const PD_NOTES = {
-  g67:"下の子(2〜3歳)が出したおもちゃを、ぜんぶ元の場所にしまったとき。夕方と寝る前の1日2回まで。きょうだい2人あわせて数えます。",
-  g68:"下の子に声をかけて、いっしょに片付けたとき(下の子にも1個もたせる)。おうちの人の確認がいります。",
-  g69:"猫に、決まった量のご飯をあげたとき。朝と夜の1日2回まで。きょうだい2人あわせて数えます(ポイント目当てで何回もあげない)。",
-  g01:"テストで100点を取ったとき。答案を見せて、親が確認してから。",
-  g02:"大きいゴミ袋を、いっぱいになった所から出して捨てたとき。出した数だけ何回でも。",
-  g03:"小さいゴミ袋を捨てたとき。出した数だけ何回でも。",
-  g04:"お米をといで、炊飯器をセットして、スイッチを入れたとき。",
-  g05:"玄関の靴ぜんぶを、そろえて並べたとき。",
-  g06:"ルンバのゴミを捨てて、元の場所にもどしたとき。",
-  g07:"水のボトルに水を入れて、冷蔵庫(または決まった場所)に置いたとき。",
-  g08:"猫が吐いたものを、きれいに片付けて、床も拭いたとき。",
-  g09:"お風呂の浴槽と床をこすって洗い、流したとき。",
-  g10:"猫のトイレのうんちを取って、ゴミに捨てたとき。",
-  g11:"猫のトイレを、親といっしょに丸ごと洗ったとき。",
-  g12:"23時までにベッドに入って寝たとき。",
-  g13:"22時までにベッドに入って寝たとき。",
-  g14:"自分の乾いた洗濯物を、自分の場所にしまったとき。",
+  g67:"下の子(2〜3歳)が出したおもちゃを、全部元の場所にしまった時。夕方と寝る前の1日2回まで。兄妹2人合わせて数えます。",
+  g68:"下の子に声をかけて、いっしょに片付けたとき(下の子にも1個もたせる)。お家の人の確認がいります。",
+  g69:"猫に、決まった量のご飯をあげた時。朝と夜の1日2回まで。兄妹2人合わせて数えます(ポイント目当てで何回もあげない)。",
+  g01:"テストで100点を取った時。答案を見せて、親が確認してから。",
+  g02:"大きいゴミ袋を、いっぱいになった所から出して捨てた時。出した数だけ何回でも。",
+  g03:"小さいゴミ袋を捨てた時。出した数だけ何回でも。",
+  g04:"お米をといで、炊飯器をセットして、スイッチを入れた時。",
+  g05:"玄関の靴全部を、そろえて並べた時。",
+  g06:"ルンバのゴミを捨てて、元の場所にもどした時。",
+  g07:"水のボトルに水を入れて、冷蔵庫(または決まった場所)に置いた時。",
+  g08:"猫が吐いたものを、きれいに片付けて、床も拭いた時。",
+  g09:"お風呂の浴槽と床をこすって洗い、流した時。",
+  g10:"猫のトイレのうんちを取って、ゴミに捨てた時。",
+  g11:"猫のトイレを、親といっしょに丸ごと洗った時。",
+  g12:"23時までにベッドに入って寝た時。",
+  g13:"22時までにベッドに入って寝た時。",
+  g14:"自分の乾いた洗濯物を、自分の場所にしまった時。",
   g15:"朝6時35分までに、自分で起きたとき(起こされたらなし)。",
-  g16:"1部屋ぜんぶに掃除機をかけたとき。",
-  g17:"お菓子コーナーを整理して、期限切れがないか見たとき。",
-  g18:"朝10時までに布団を干して、夕方に取り込んだとき。",
-  g19:"机の上と下のものを、あるべき場所にもどしたとき。",
-  g20:"洗濯物を洗濯機から出して、ぜんぶ干したとき。",
-  g21:"クローゼットの中を、種類ごとにそろえて整えたとき。",
-  g22:"家族の布団を、きれいに整えたとき。",
-  g23:"乾いた洗濯物をたたんだとき。",
+  g16:"1部屋全部に掃除機をかけた時。",
+  g17:"お菓子コーナーを整理して、期限切れがないか見た時。",
+  g18:"朝10時までに布団を干して、夕方に取り込んだ時。",
+  g19:"机の上と下のものを、あるべき場所にもどした時。",
+  g20:"洗濯物を洗濯機から出して、全部干した時。",
+  g21:"クローゼットの中を、種類ごとにそろえて整えた時。",
+  g22:"家族の布団を、きれいに整えた時。",
+  g23:"乾いた洗濯物をたたんだ時。",
   g24:"食器を食洗機に入れて回し、終わった食器を片付けたとき(入れる〜片付けまでで1回)。",
-  g25:"換気扇のフィルターを、新しいものに替えたとき。",
-  g26:"ゴミの日に、家じゅうのゴミを集めて出したとき。",
-  g27:"3分以内に、テーブルをきれいに拭いたとき。",
-  g28:"朝、ベッドを整えたとき。",
-  g29:"タオルを1枚、畳んで所定の場所にしまったとき。",
-  g30:"シューズを、忘れずに持って帰ってきたとき。",
-  g31:"朝、パジャマを片付けたとき。",
-  g32:"テーブルの周りに、何も置いていない状態にしたとき。",
-  g33:"ゴミ箱に、新しいゴミ袋をセットしたとき。",
-  g34:"落ちているゴミを2個ひろって、捨てたとき。",
-  g35:"使ったおむつを、決まった所に捨てたとき。",
-  g36:"テストで満点を取ったとき。答案を見せて、親が確認してから。",
-  g37:"床・机・服・制服・カバンの5つがぜんぶ片付いた状態にしたとき。",
-  g38:"床だけ片付いたとき。部屋セットと同じ日は、どちらか1つだけ。",
-  g39:"明日の準備を終えて、忘れ物の連絡が来なかったとき。",
+  g25:"換気扇のフィルターを、新しいものに替えた時。",
+  g26:"ゴミの日に、家じゅうのゴミを集めて出した時。",
+  g27:"3分以内に、テーブルをきれいに拭いた時。",
+  g28:"朝、ベッドを整えた時。",
+  g29:"タオルを1枚、畳んで所定の場所にしまった時。",
+  g30:"シューズを、忘れずに持って帰ってきた時。",
+  g31:"朝、パジャマを片付けた時。",
+  g32:"テーブルの周りに、何も置いていない状態にした時。",
+  g33:"ゴミ箱に、新しいゴミ袋をセットした時。",
+  g34:"落ちているゴミを2個ひろって、捨てた時。",
+  g35:"使ったおむつを、決まった所に捨てた時。",
+  g36:"テストで満点を取った時。答案を見せて、親が確認してから。",
+  g37:"床・机・服・制服・カバンの5つが全部片付いた状態にした時。",
+  g38:"床だけ片付いた時。部屋セットと同じ日は、どちらか1つだけ。",
+  g39:"明日の準備を終えて、忘れ物の連絡が来なかった時。",
   g40:"ダンスを15分、集中して練習したとき(タイマーで15分)。",
   g41:"ピアノを15分、集中して練習したとき(タイマーで15分)。",
   g42:"英語を15分、練習したとき(タイマーで15分)。",
   g43:"家族の前で、練習の成果を見せたとき(週に1回)。",
   g44:"英語レッスンの宿題を、期限までに出したとき(週に1回)。",
-  g45:"休日に、自分で決めた勉強を30分したとき。",
-  g46:"0時までに寝たとき。",
-  g47:"部屋の5か所をチェックして、ぜんぶOKだったとき(週に1回)。",
-  g48:"いらないものを10個、または1袋ぶん整理したとき(月に1回)。",
-  g49:"その週の宿題・提出物を、ぜんぶ期限内に出したとき(週に1回)。",
+  g45:"休日に、自分で決めた勉強を30分した時。",
+  g46:"0時までに寝た時。",
+  g47:"部屋の5か所をチェックして、全部OKだったとき(週に1回)。",
+  g48:"いらないものを10個、または1袋分整理したとき(月に1回)。",
+  g49:"その週の宿題・提出物を、全部期限内に出したとき(週に1回)。",
   g50:"定期テストで、前の点より5点以上上がった教科ごと。",
   g51:"定期テストで、自分で決めた目標の点を取った教科ごと。",
-  g52:"検定(英検・テックス・ピアノ検定など)を受けたとき。",
-  g53:"検定に合格したとき。合格の紙を見せて、親が確認してから。",
-  g56:"発表会に出たとき。",
-  g57:"コンクールに出場したとき。",
-  g58:"コンクールで入賞したとき。",
+  g52:"検定(英検・テックス・ピアノ検定など)を受けた時。",
+  g53:"検定に合格した時。合格の紙を見せて、親が確認してから。",
+  g56:"発表会に出た時。",
+  g57:"コンクールに出場した時。",
+  g58:"コンクールで入賞した時。",
   g59:"通知表の「◎」1個ごと。通知表を見せて、親が確認してから。",
   g60:"通知表の「○」1個ごと。通知表を見せて、親が確認してから。",
   g61:"前の通知表より、◎が増えた・△が減った1個ごと。",
   g62:"県大会で勝った1試合ごと。",
   g63:"小さい大会で勝った1試合ごと。",
-  g64:"大会に出場したとき。負けても もらえる。",
-  g65:"レギュラーに入ったとき。",
-  g66:"ランキング戦・校内の順位が、前より上がったとき。"
+  g64:"大会に出場した時。負けてももらえる。",
+  g65:"レギュラーに入った時。",
+  g66:"ランキング戦・校内の順位が、前より上がった時。"
 };
 const PD_RETIRED_IDS = ["g54","g55"];
 function pdDropRetired(d){
@@ -1372,7 +1372,7 @@ const INIT = {
   gachaDate: {}, // {[cid]: "YYYY-M-D"}
   streak: {},    // {[cid]: {cur,max,last}}
   taneChokin: {enabled:{},accounts:{},threshold:{},srev:0},   // 🌱タネ貯金 accounts[cid]={principal,mode,paidThrough,rev}
-  yakusokuStreak: {},   // ⭐やくそくが全部できた日の連続日数 {[cid]: {cur,max,last(YYYY-MM-DD)}}。7日ごとに100pt
+  yakusokuStreak: {},   // ⭐約束が全部できた日の連続日数 {[cid]: {cur,max,last(YYYY-MM-DD)}}。7日ごとに100pt
   // daily tasks: checklist or count, reset each day
   dailyTasks: [
     { id: "d1", emoji: "🧹", label: "部屋の片付け",       type: "check", pts: 30, target: 1 },
@@ -1493,7 +1493,7 @@ const INIT = {
     gameMode: "full",   // full=全部 / light=バトル・旅オフ / money=お小遣い帳中心(ゲーム要素オフ)
     dailyBattleLimit: 0,   // 1日のバトル回数上限(0=無制限・周回しすぎ防止)
     vacationMode: false,   // 🏖 長期休みモード(ONで vacation:true のセットを優先表示)
-    privileges: [          // 🎁 やくそくのごほうび(⭐やくそく全達成で翌日つかえる。ポイントとは別)
+    privileges: [          // 🎁 約束のごほうび(⭐約束全達成で翌日使える。ポイントとは別)
       {id:"pv1",emoji:"📱",label:"スマホ"},
       {id:"pv2",emoji:"🎮",label:"スイッチ"},
       {id:"pv3",emoji:"📺",label:"どうが"},
@@ -1501,7 +1501,7 @@ const INIT = {
   },
   pendingApprovals: [],
   pendingRedemptions: [],
-  yakusokuDone: {},   // {childId:['YYYY-M-D',...]} ⭐やくそく全達成した日(直近2日・翌日にごほうび解放)。旧形式は文字列1つ
+  yakusokuDone: {},   // {childId:['YYYY-M-D',...]} ⭐約束全達成した日(直近2日・翌日にごほうび解放)。旧形式は文字列1つ
 };
 
 function migrate(d) {
@@ -1514,7 +1514,7 @@ function migrate(d) {
   if (!d.gachaDate)    d.gachaDate={};
   if (!d.streak)       d.streak={};
   if (!d.yakusokuStreak) d.yakusokuStreak={};
-  // 現金交換(500円交換)は 3pt=1円 に固定。古い端末の保存・「適用前に戻す」で 2000pt に戻っても、読み込み時に 1500pt へそろえる
+  // 現金交換(500円交換)は 3pt=1円に固定。古い端末の保存・「適用前に戻す」で 2000pt に戻っても、読み込み時に 1500pt へそろえる
   if (Array.isArray(d.rewards)) d.rewards = d.rewards.map(r=>{ const yen=(r&&r.cashYen)||(r&&r.id==="r07"?500:0); if(!yen) return r; const want=yen*3; return (r.cost===want&&r.cashYen===yen)?r:{...r,cost:want,cashYen:yen}; });
   if (!d.taneChokin) d.taneChokin={enabled:{},accounts:{},threshold:{},srev:0};
   if (!d.dailyTasks)   d.dailyTasks=INIT.dailyTasks;
@@ -1603,7 +1603,7 @@ function migrate(d) {
   if(!d.parentLogs)    d.parentLogs={};
   if(!d.violations)    d.violations=[];
   if(!d.tutorialSeen)  d.tutorialSeen={};
-  if(!d.secretCompanion) d.secretCompanion={};   // {childId:true} ひみつコードで解放した隠しキャラ（相棒とは別枠）
+  if(!d.secretCompanion) d.secretCompanion={};   // {childId:true} 秘密コードで解放した隠しキャラ（相棒とは別枠）
   if(!d.pinChanged)    d.pinChanged={};
   if(!d.lockEnabled)   d.lockEnabled={};
   if(!d.parents)       d.parents=INIT.parents;
@@ -1668,11 +1668,11 @@ function migrate(d) {
 // ═══════════════════════════════════════════════════════
 // HELPERS
 // ═══════════════════════════════════════════════════════
-// まいにちのタネ: 連続1日目=1pt、1日ふえて最大5pt。1日1回(同期で gachaDate が巻き戻っても、今日の記録(logs)があれば受け取り済み)
+// 毎日のタネ: 連続1日目=1pt、1日増えて最大5pt。1日1回(同期で gachaDate が巻き戻っても、今日の記録(logs)があれば受け取り済み)
 const gachaPtsFor = n => Math.min(5, Math.max(1, n|0));
 const gachaDoneToday = (d,cid) => !!(d&&((d.gachaDate||{})[cid]===todayKey() || (d.logs||[]).some(l=>l&&l.cid===cid&&l.type==="gacha"&&l.tierId==="daily"&&isTodayLocal(l.date))));
-// 同じ日に2回入った「まいにちのタネ」を自動で直す: 各(子,日)の最初の1回だけ残し、2回目以降は取り消し記録(rev_元id・idが決まっているので端末が重なっても1件)で差し引く。
-//   ログは追記だけの設計なので「削除」ではなく取り消しで消す(履歴に残り、あとで確認できる)。取り消し済みは何度走っても増えない。
+// 同じ日に2回入った「毎日のタネ」を自動で直す: 各(子,日)の最初の1回だけ残し、2回目以降は取り消し記録(rev_元id・idが決まっているので端末が重なっても1件)で差し引く。
+//   ログは追記だけの設計なので「削除」ではなく取り消しで消す(履歴に残り、後で確認できる)。取り消し済みは何度走っても増えない。
 function pdDedupeGacha(d){
   const logs=d.logs||[]; const have=new Set(); logs.forEach(l=>{ if(l&&l.revOf) have.add(l.revOf); if(l&&l.id) have.add(l.id); });
   const lk=l=>{ const t=new Date(l.date); return isNaN(t)?null:`${l.cid}|${t.getFullYear()}-${t.getMonth()+1}-${t.getDate()}`; };
@@ -1685,12 +1685,12 @@ function pdDedupeGacha(d){
   revs.forEach(r=>addLogToFirestore(r));
   return {...d,logs:[...revs,...logs]};
 }
-// ── 💴 現金に交換するときのルール(今まで暗黙の了解だったもの) ──
+// ── 💴 現金に交換する時のルール(今まで暗黙の了解だったもの) ──
 //   ①床に物が落ちていない ②机の上で勉強ができる(この2つは自己申告・日曜の抜き打ち確認) ③毎日の家事(洗濯物・食洗機・猫のうんち)が「昨日と今日」の両方で記録されている(兄妹どちらの記録でもOK・記録から自動判定)
 const PD_CASH_ROOM=[{k:"floor",emoji:"🧹",label:"床に物が落ちていない"},{k:"desk",emoji:"📚",label:"机の上で勉強ができる状態"}];
 const PD_CASH_CHORES=[{k:"laundry",emoji:"👔",label:"洗濯物（干す・たたむ）",rids:["g20","g23"]},{k:"dish",emoji:"🍽",label:"食洗機（入れて回す・片付け）",rids:["g24"]},{k:"cat",emoji:"🐈",label:"猫のうんち取り",rids:["g10"]}];
 const pdDayKey = dt => `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,"0")}-${String(dt.getDate()).padStart(2,"0")}`;
-// 家事ごとに 昨日・今日 の記録があるか(取り消された記録は数えない)
+// 家事ごとに昨日・今日の記録があるか(取り消された記録は数えない)
 function pdCashChores(d,now){
   const t=now||new Date(), y=new Date(t); y.setDate(y.getDate()-1);
   const tk=pdDayKey(t), yk=pdDayKey(y);
@@ -1725,10 +1725,10 @@ function taneHaptic(kind){
 }
 // タネモンの励まし一言(compassionate)。結果より「続けたこと・自分のペース」を肯定する＝Finch流のやさしさ。
 const _TANE_CHEERS=[
-  "えらい！つづけるの、さいこう🌱","ナイス！コツコツが ちからに なるよ","やったね！きみの ペースで いいんだよ",
-  "グッジョブ！タネモンも よろこんでる🌿","いい かんじ！すこしずつで だいじょうぶ","おつかれさま！がんばったね",
-  "まいにちの 一歩が、大きな めに なるよ","うれしい！きみが つづけてくれて","その ちょうし！むりせず いこうね",
-  "ありがとう！タネモンが げんきに なったよ"
+  "えらい！続けるの、さいこう🌱","ナイス！コツコツが力になるよ","やったね！きみのペースでいいんだよ",
+  "グッジョブ！タネモンもよろこんでる🌿","いいかんじ！少しずつでだいじょうぶ","おつかれさま！がんばったね",
+  "毎日の一歩が、大きなめになるよ","うれしい！きみが続けてくれて","そのちょうし！むりせずいこうね",
+  "ありがとう！タネモンがげんきになったよ"
 ];
 function taneCheer(){ return _TANE_CHEERS[Math.floor(Math.random()*_TANE_CHEERS.length)]; }
 // 押し心地(マイクロインタラクション): 全ボタンに「スプリングの押下」＋「タップ・リップル」を一括付与。
@@ -1922,7 +1922,7 @@ const SyncBadge = ({status}) => {
   const map = { saving:"💾 同期中…", saved:"☁ 同期済み", error:"⚠ オフライン" };
   const col  = { saving:B, saved:G, error:R };
   // ※ファミリーコードの常時表示は廃止（全画面で内容に重なる・招待コードを子の画面に露出するため）。
-  //   コードは ⚙設定→メンバー・PIN / 引き継ぎ で確認できる。
+  //   コードは ⚙設定→メンバー・PIN / 引き継ぎで確認できる。
   return (
     <span style={{fontSize:11, color:col[status]||MUTED, fontWeight:700, background:`${col[status]||MUTED}15`, padding:"2px 7px", borderRadius:10, fontFamily:F}}>{map[status]||status}</span>
   );
@@ -2024,7 +2024,7 @@ const GACHA_THEMES = [
   {name:"バレンタイン",emoji:"💝",color:"#ec4899",bg:"#fce7f3"},
   {name:"はる",   emoji:"🌸", color:"#e879a0", bg:"#fce7f3"},
   {name:"はな",   emoji:"🌺", color:"#f97316", bg:"#ffedd5"},
-  {name:"こどもの日",emoji:"🎏",color:"#3478D4", bg:"#E5F0FF"},
+  {name:"子どもの日",emoji:"🎏",color:"#3478D4", bg:"#E5F0FF"},
   {name:"あめ",   emoji:"☔", color:"#3478D4", bg:"#E5F0FF"},
   {name:"なつ",   emoji:"🌊", color:"#06b6d4", bg:"#cffafe"},
   {name:"なつまつり",emoji:"🎆",color:"#f97316",bg:"#ffedd5"},
@@ -2036,34 +2036,34 @@ const GACHA_THEMES = [
 function getMonthTheme(){ return GACHA_THEMES[new Date().getMonth()]; }
 
 const GACHA_ITEMS = [
-  // ── 第0弾「はじめてのタネ図鑑」(setId:s00) 各カードにedu=お金/努力の学び ──
-  {id:"gi_n1",tierId:"gc1",setId:"s00",emoji:"🌱",name:"タネっち",  desc:"まいにちのタネ",   edu:"おかねは タネみたい。少しずつ ためると 大きく そだつよ"},
-  {id:"gi_n2",tierId:"gc1",setId:"s00",emoji:"🌿",name:"わかば",    desc:"みどりのわかば",   edu:"まいにち コツコツ つづけると ちからが ついてくる"},
-  {id:"gi_n3",tierId:"gc1",setId:"s00",emoji:"🍀",name:"よつば",    desc:"しあわせのよつば", edu:"ラッキーも うれしいけど、コツコツが いちばん つよい"},
-  {id:"gi_n4",tierId:"gc1",setId:"s00",emoji:"🌾",name:"こむぎ",    desc:"ゆたかなみのり",   edu:"むかしは こくもつが おかねの かわりだった ことも"},
-  {id:"gi_n5",tierId:"gc1",setId:"s00",emoji:"🍂",name:"おちば",    desc:"あきのきおく",     edu:"おかねは つかうと へる。たいせつに つかおう"},
-  {id:"gi_n6",tierId:"gc1",setId:"s00",emoji:"🌻",name:"ひまわり",  desc:"たいようのちから", edu:"たいようの ように、おかねも はたらくと そだつ"},
-  {id:"gi_r1",tierId:"gc2",setId:"s00",emoji:"⭐",name:"スター",     desc:"かがやくほし",     edu:"もくひょうを きめると ゆめに ちかづくよ"},
-  {id:"gi_r2",tierId:"gc2",setId:"s00",emoji:"🦋",name:"ちょうちょ",desc:"はねのかがやき",   edu:"コツコツが おおきな へんかに なる(さなぎ→ちょう)"},
-  {id:"gi_r3",tierId:"gc2",setId:"s00",emoji:"🐠",name:"さかな",    desc:"うみのたから",     edu:"うみの めぐみも しげん。とりすぎないのが たいせつ"},
-  {id:"gi_r4",tierId:"gc2",setId:"s00",emoji:"🌙",name:"みかづき",  desc:"よるのひかり",     edu:"ねている あいだに 利子で おかねが ふえる ことも"},
-  {id:"gi_r5",tierId:"gc2",setId:"s00",emoji:"🎵",name:"おんぷ",    desc:"こころのメロディ", edu:"すきな ことに つかうと こころが ゆたかに なる"},
-  {id:"gi_r6",tierId:"gc2",setId:"s00",emoji:"🔮",name:"まほうだま",desc:"ふしぎなちから",   edu:"おかねの まほうは『ふくり』。利子に 利子が つく"},
-  {id:"gi_sr1",tierId:"gc3",setId:"s00",emoji:"🌈",name:"にじ",     desc:"そらにかかるにじ", edu:"あめの あとに にじ。がまんの あとに ごほうび"},
-  {id:"gi_sr2",tierId:"gc3",setId:"s00",emoji:"💎",name:"ダイヤ",   desc:"しんぴのほうせき", edu:"みんなが ほしがるほど ねだんが 上がる=きしょうせい"},
-  {id:"gi_sr3",tierId:"gc3",setId:"s00",emoji:"🦄",name:"ユニコーン",desc:"まほうのいきもの",edu:"めずらしい ものは かちが 高い。でも 本当の たからは けいけん"},
-  {id:"gi_sr4",tierId:"gc3",setId:"s00",emoji:"🐉",name:"ドラゴン", desc:"でんせつのりゅう", edu:"むかしの ものがたりでは りゅうが たからを まもった"},
-  {id:"gi_ur1",tierId:"gc4",setId:"s00",emoji:"👑",name:"おうかん",  desc:"さいこうのしるし", edu:"むかし 王さまが おかねを つくった。いまは くにが かんり"},
-  {id:"gi_ur2",tierId:"gc4",setId:"s00",emoji:"🌟",name:"ゴールドスター",desc:"きょくちょうのかがやき",edu:"きんは さびずに かがやく。だから せかいじゅうで たからもの"},
+  // ── 第0弾「初めてのタネ図鑑」(setId:s00) 各カードにedu=お金/努力の学び ──
+  {id:"gi_n1",tierId:"gc1",setId:"s00",emoji:"🌱",name:"タネっち",  desc:"毎日のタネ",   edu:"お金はタネみたい。少しずつ貯めると大きく育つよ"},
+  {id:"gi_n2",tierId:"gc1",setId:"s00",emoji:"🌿",name:"わかば",    desc:"みどりのわかば",   edu:"毎日コツコツ続けると力がついてくる"},
+  {id:"gi_n3",tierId:"gc1",setId:"s00",emoji:"🍀",name:"よつば",    desc:"しあわせのよつば", edu:"ラッキーもうれしいけど、コツコツが一番強い"},
+  {id:"gi_n4",tierId:"gc1",setId:"s00",emoji:"🌾",name:"こむぎ",    desc:"ゆたかなみのり",   edu:"昔はこくもつがお金の変わりだったことも"},
+  {id:"gi_n5",tierId:"gc1",setId:"s00",emoji:"🍂",name:"おちば",    desc:"あきのきおく",     edu:"お金は使うとへる。大切につかおう"},
+  {id:"gi_n6",tierId:"gc1",setId:"s00",emoji:"🌻",name:"ひまわり",  desc:"たいようの力", edu:"たいようのように、お金もはたらくと育つ"},
+  {id:"gi_r1",tierId:"gc2",setId:"s00",emoji:"⭐",name:"スター",     desc:"かがやくほし",     edu:"目標を決めるとゆめにちかづくよ"},
+  {id:"gi_r2",tierId:"gc2",setId:"s00",emoji:"🦋",name:"ちょうちょ",desc:"はねのかがやき",   edu:"コツコツが大きなへんかになる(さなぎ→ちょう)"},
+  {id:"gi_r3",tierId:"gc2",setId:"s00",emoji:"🐠",name:"さかな",    desc:"うみのたから",     edu:"うみのめぐみもしげん。とりすぎないのが大切"},
+  {id:"gi_r4",tierId:"gc2",setId:"s00",emoji:"🌙",name:"みかづき",  desc:"夜のひかり",     edu:"ねているあいだに利子でお金が増えることも"},
+  {id:"gi_r5",tierId:"gc2",setId:"s00",emoji:"🎵",name:"おんぷ",    desc:"こころのメロディ", edu:"すきなことに使うとこころがゆたかになる"},
+  {id:"gi_r6",tierId:"gc2",setId:"s00",emoji:"🔮",name:"まほうだま",desc:"ふしぎなちから",   edu:"お金のまほうは『ふくり』。利子に利子がつく"},
+  {id:"gi_sr1",tierId:"gc3",setId:"s00",emoji:"🌈",name:"にじ",     desc:"そらにかかるにじ", edu:"あめの後ににじ。がまんの後にごほうび"},
+  {id:"gi_sr2",tierId:"gc3",setId:"s00",emoji:"💎",name:"ダイヤ",   desc:"しんぴのほうせき", edu:"みんながほしがるほど値段が上がる=きしょうせい"},
+  {id:"gi_sr3",tierId:"gc3",setId:"s00",emoji:"🦄",name:"ユニコーン",desc:"まほうの生き物",edu:"めずらしいものはかちが高い。でも本当のたからはけいけん"},
+  {id:"gi_sr4",tierId:"gc3",setId:"s00",emoji:"🐉",name:"ドラゴン", desc:"でんせつのりゅう", edu:"昔のものがたりではりゅうがたからを守った"},
+  {id:"gi_ur1",tierId:"gc4",setId:"s00",emoji:"👑",name:"おうかん",  desc:"さいこうのしるし", edu:"昔王さまがお金を作った。今はくにがかんり"},
+  {id:"gi_ur2",tierId:"gc4",setId:"s00",emoji:"🌟",name:"ゴールドスター",desc:"きょくちょうのかがやき",edu:"きんはさびずにかがやく。だからせかいじゅうでたからもの"},
   // ── 第1弾「世界のお金 図鑑」(setId:s01) お金の知識カード ──
-  {id:"gm_y1",  tierId:"gc1",setId:"s01",emoji:"🪙",name:"1円玉",  desc:"いちばん かるいコイン", edu:"1円玉は アルミ。とても かるくて 水に うくことも あるよ"},
-  {id:"gm_y10", tierId:"gc1",setId:"s01",emoji:"🪙",name:"10円玉", desc:"どうの コイン",       edu:"10円玉は どう(銅)。つかうほど 色が かわっていく"},
-  {id:"gm_y100",tierId:"gc1",setId:"s01",emoji:"🪙",name:"100円玉",desc:"ぎざぎざコイン",     edu:"ふちの ギザギザは けずって ズルするのを ふせぐ くふう"},
-  {id:"gm_bill",tierId:"gc1",setId:"s01",emoji:"💴",name:"おさつ", desc:"かみのお金",         edu:"おさつは とくべつな かみと インク。にせもの ぼうしの ため"},
-  {id:"gm_usd", tierId:"gc2",setId:"s01",emoji:"💵",name:"ドル",   desc:"アメリカのお金",     edu:"ドルは せかいで いちばん つかわれる お金。りょうがえで 円と こうかん"},
-  {id:"gm_eur", tierId:"gc2",setId:"s01",emoji:"💶",name:"ユーロ", desc:"ヨーロッパのお金",   edu:"ヨーロッパの たくさんの くにが おなじ ユーロを つかう"},
-  {id:"gm_koban",tierId:"gc3",setId:"s01",emoji:"🟡",name:"小判",  desc:"江戸のきんか",       edu:"小判は 江戸じだいの きんか。おさむらいが つかった お金"},
-  {id:"gm_oban", tierId:"gc4",setId:"s01",emoji:"🟡",name:"大判",  desc:"でっかいきんか",     edu:"大判は とても 大きな きんか。むかしの さいこうきゅうの お金"},
+  {id:"gm_y1",  tierId:"gc1",setId:"s01",emoji:"🪙",name:"1円玉",  desc:"一番かるいコイン", edu:"1円玉はアルミ。とてもかるくて水にうくこともあるよ"},
+  {id:"gm_y10", tierId:"gc1",setId:"s01",emoji:"🪙",name:"10円玉", desc:"どうのコイン",       edu:"10円玉はどう(銅)。使うほど色が変わっていく"},
+  {id:"gm_y100",tierId:"gc1",setId:"s01",emoji:"🪙",name:"100円玉",desc:"ぎざぎざコイン",     edu:"ふちのギザギザはけずってズルするのをふせぐくふう"},
+  {id:"gm_bill",tierId:"gc1",setId:"s01",emoji:"💴",name:"おさつ", desc:"かみのお金",         edu:"おさつはとくべつなかみとインク。にせものぼうしのため"},
+  {id:"gm_usd", tierId:"gc2",setId:"s01",emoji:"💵",name:"ドル",   desc:"アメリカのお金",     edu:"ドルは世界で一番使われるお金。りょうがえで円と交換"},
+  {id:"gm_eur", tierId:"gc2",setId:"s01",emoji:"💶",name:"ユーロ", desc:"ヨーロッパのお金",   edu:"ヨーロッパのたくさんのくにが同じユーロを使う"},
+  {id:"gm_koban",tierId:"gc3",setId:"s01",emoji:"🟡",name:"小判",  desc:"江戸のきんか",       edu:"小判は江戸じだいのきんか。おさむらいが使ったお金"},
+  {id:"gm_oban", tierId:"gc4",setId:"s01",emoji:"🟡",name:"大判",  desc:"でっかいきんか",     edu:"大判はとても大きなきんか。昔のさいこうきゅうのお金"},
 ];
 
 // ═══════════════════════════════════════════════════════
@@ -2158,9 +2158,9 @@ function GachaAnim({ result, onClose }) {
     l:Math.round(Math.random()*100), dx:Math.round(Math.random()*70-35), s:7+Math.round(Math.random()*9),
     d:(Math.random()*1.8).toFixed(2), dur:(2.2+Math.random()*1.7).toFixed(2),
     c:["#bff0c8","#ffe9a8","#bfe6ff","#ffd1ec"][Math.floor(Math.random()*4)] })));
-  const premoTxt = premo==="coin" ? "コインが ふってきた…！？ 水を！🪙"
-                 : premo==="firefly" ? "ひかりが あつまってる…！？ 水を！✨"
-                 : premo==="star" ? "ながれ星が…！？ いそいで水を！🌠" : "タップして水をあげよう！💧";
+  const premoTxt = premo==="coin" ? "コインがふってきた…！？ 水を！🪙"
+                 : premo==="firefly" ? "ひかりがあつまってる…！？ 水を！✨"
+                 : premo==="star" ? "ながれ星が…！？いそいで水を！🌠" : "タップして水をあげよう！💧";
 
   return (
     <div onClick={(phase==="grow"||phase==="burst")?skip:undefined}
@@ -2257,7 +2257,7 @@ function GachaAnim({ result, onClose }) {
           <div style={{position:"absolute",left:"50%",top:"47%",transform:"translate(-50%,-50%)",width:60,height:60,borderRadius:"50%",
             background: isSuper?"conic-gradient(from 0deg,#ff3b3b,#ffb02e,#ffe53b,#3bd16f,#3b9eff,#9b5bff,#ff3b3b)":"radial-gradient(circle,#ffffff,#f5c842)",
             filter:"blur(7px)",animation:`gCharge ${isSuper?1.45:0.95}s ease-in forwards`}}/>
-          <div style={{position:"relative",color:"#fff",fontSize:30,fontWeight:900,letterSpacing:5,textShadow:"0 0 22px #fff",animation:"gHushBeat .42s ease-in-out infinite"}}>なにか 来る…！</div>
+          <div style={{position:"relative",color:"#fff",fontSize:30,fontWeight:900,letterSpacing:5,textShadow:"0 0 22px #fff",animation:"gHushBeat .42s ease-in-out infinite"}}>何か来る…！</div>
         </div>
       )}
       {phase==="burst" && <div style={{position:"absolute",inset:0,background: hasHush?"radial-gradient(circle at 50% 46%,#ffffff 0%,#fff0c2 28%,#ffd97a66 52%,#ffd97a00 80%)":"radial-gradient(circle at 50% 46%,#fff 0%,#fff8 45%,#fff0 75%)",animation:hasHush?"gFlash .6s ease-out":"gFlash .45s ease-out",pointerEvents:"none",zIndex:8}}/>}
@@ -2272,14 +2272,14 @@ function GachaAnim({ result, onClose }) {
       {(phase==="charge"||phase==="tap"||phase==="grow") && (
         <div style={{position:"absolute",top:"9%",left:0,right:0,textAlign:"center",pointerEvents:"none"}}>
           <div style={{fontSize:15,color:"rgba(255,255,255,0.75)",letterSpacing:1,marginBottom:6,textShadow:"0 2px 8px #000"}}>{theme.emoji} {theme.name}ガチャ</div>
-          {(phase==="charge"||phase==="tap") && result.todayTasks>0 && <div style={{fontSize:13,color:"#bff0c8",fontWeight:800,marginBottom:8,textShadow:"0 2px 8px #000"}}>きょう {result.todayTasks}こ おてつだいしたから タネが げんき！🌱</div>}
+          {(phase==="charge"||phase==="tap") && result.todayTasks>0 && <div style={{fontSize:13,color:"#bff0c8",fontWeight:800,marginBottom:8,textShadow:"0 2px 8px #000"}}>今日 {result.todayTasks}こおてつだいしたからタネがげんき！🌱</div>}
           <div style={{fontSize:phase==="grow"&&isSuper?24:19,fontWeight:900,color:rainbow?"#fff":phase==="grow"?AURA:"#fff",textShadow:rainbow?"0 0 16px #fff,0 2px 8px #000":"0 2px 8px #000",animation:"fadePulse .8s ease-in-out infinite"}}>
             {phase==="charge" ? "タネを植えるよ…"
-             : phase==="tap" ? (isSuper ? "そらが にじいろに…！？ 水をあげて！🌈" : premoTxt)
+             : phase==="tap" ? (isSuper ? "そらがにじいろに…！？ 水をあげて！🌈" : premoTxt)
              : rainbow ? "にじいろの大樹だ‼"
-             : curTier==="sr" ? "金の花が さいた…⁉"
+             : curTier==="sr" ? "金の花がさいた…⁉"
              : curTier==="r" ? "ニョキッ！まだ育つ…！？"
-             : "なにが育つかな…？"}
+             : "何が育つかな…？"}
           </div>
           {(phase==="grow"||phase==="hush") && <div onClick={(e)=>{e.stopPropagation();skip();}} style={{display:"inline-block",marginTop:16,background:"rgba(255,255,255,.16)",border:"1.5px solid rgba(255,255,255,.55)",borderRadius:999,padding:"7px 20px",color:"#fff",fontSize:15,fontWeight:800,pointerEvents:"auto",cursor:"pointer"}}>スキップ ⏭</div>}
         </div>
@@ -2346,27 +2346,27 @@ function GachaAnim({ result, onClose }) {
 // そうび(アイテム): ぶき＋たての2スロット。レア度(rarity)と強さは別。premium=貯金/目標達成で解放する最強クラス
 const EQUIPMENT = [
   // ── ぶき(weapon)＝こうげき系 ──
-  {id:"eq_w_basic", slot:"weapon", rarity:1, name:"きほんのつるぎ", e:"🗡", atk:4, def:0, hp:0,  need:{k:"lv",v:1},     hint:"さいしょから"},
-  {id:"eq_w_fire",  slot:"weapon", rarity:2, name:"ほのおのつるぎ", e:"🔥", atk:7, def:0, hp:0,  need:{k:"streak",v:7}, hint:"7日れんぞくで"},
+  {id:"eq_w_basic", slot:"weapon", rarity:1, name:"きほんのつるぎ", e:"🗡", atk:4, def:0, hp:0,  need:{k:"lv",v:1},     hint:"最初から"},
+  {id:"eq_w_fire",  slot:"weapon", rarity:2, name:"ほのおのつるぎ", e:"🔥", atk:7, def:0, hp:0,  need:{k:"streak",v:7}, hint:"7日連続で"},
   {id:"eq_w_brave", slot:"weapon", rarity:3, name:"ゆうきのつるぎ", e:"⚔", atk:11,def:0, hp:0,  need:{k:"wins",v:5},   hint:"バトル5勝で"},
   {id:"eq_w_star",  slot:"weapon", rarity:3, name:"スターロッド",   e:"🌟", atk:8, def:0, hp:12, need:{k:"lv",v:12},    hint:"レベル12で"},
   {id:"eq_w_thunder",slot:"weapon",rarity:4, name:"いかずちの剣",   e:"⚡", atk:17,def:0, hp:0,  need:{k:"bal",v:500},  premium:true, hint:"貯金500ptで"},
   {id:"eq_w_dragon", slot:"weapon",rarity:5, name:"りゅうおうの剣", e:"🐉", atk:23,def:0, hp:12, need:{k:"goals",v:3}, premium:true, hint:"目標を3回 達成で"},
   // ── たて(shield)＝ぼうぎょ系 ──
-  {id:"eq_s_basic", slot:"shield", rarity:1, name:"きほんのたて",   e:"🔰", atk:0, def:4, hp:0,  need:{k:"tasks",v:10}, hint:"おてつだい10回で"},
-  {id:"eq_s_guard", slot:"shield", rarity:2, name:"まもりのたて",   e:"🛡", atk:0, def:9, hp:0,  need:{k:"tasks",v:40}, hint:"おてつだい40回で"},
+  {id:"eq_s_basic", slot:"shield", rarity:1, name:"きほんのたて",   e:"🔰", atk:0, def:4, hp:0,  need:{k:"tasks",v:10}, hint:"お手伝い10回で"},
+  {id:"eq_s_guard", slot:"shield", rarity:2, name:"守りのたて",   e:"🛡", atk:0, def:9, hp:0,  need:{k:"tasks",v:40}, hint:"お手伝い40回で"},
   {id:"eq_s_ribbon",slot:"shield", rarity:2, name:"げんきリボン",   e:"🎀", atk:0, def:2, hp:32, need:{k:"care",v:5},   hint:"なでなで5日で"},
   {id:"eq_s_crown", slot:"shield", rarity:3, name:"おうじゃのかんむり",e:"👑",atk:0, def:7, hp:26, need:{k:"lv",v:15},    hint:"レベル15で"},
   {id:"eq_s_diamond",slot:"shield",rarity:4, name:"ダイヤのよろい", e:"💎", atk:0, def:17,hp:22, need:{k:"bal",v:1000}, premium:true, hint:"貯金1000ptで"},
   {id:"eq_s_rainbow",slot:"shield",rarity:5, name:"にじのオーラ",   e:"🌈", atk:0, def:13,hp:42, need:{k:"goals",v:5}, premium:true, hint:"目標を5回 達成で"},
   // ── モンスター固有ドロップ武器(そのモンスターを倒すと低確率で入手・図鑑対応)。need:dropは条件解放されず、ドロップ限定 ──
-  {id:"eq_w_slime", slot:"weapon", rarity:2, name:"スライムソード", e:"🟢", atk:6, def:0, hp:4,  need:{k:"drop",v:1}, dropFrom:"wild_slime",  hint:"スライムンを 倒すと"},
-  {id:"eq_w_bat",   slot:"weapon", rarity:2, name:"ナイトファング", e:"🦇", atk:9, def:0, hp:0,  need:{k:"drop",v:1}, dropFrom:"wild_bat",    hint:"コウモリンを 倒すと"},
-  {id:"eq_w_spike", slot:"weapon", rarity:3, name:"トゲのやり",     e:"📌", atk:12,def:3, hp:0,  need:{k:"drop",v:1}, dropFrom:"wild_spike",  hint:"トゲちゃんを 倒すと"},
-  {id:"eq_w_bone",  slot:"weapon", rarity:3, name:"ボーンブレード", e:"🦴", atk:15,def:0, hp:0,  need:{k:"drop",v:1}, dropFrom:"wild_bone",   hint:"ガイコツンを 倒すと"},
-  {id:"eq_w_flame", slot:"weapon", rarity:4, name:"フレイムランス", e:"🔥", atk:18,def:0, hp:6,  need:{k:"drop",v:1}, dropFrom:"wild_fire",   hint:"オニビを 倒すと"},
-  {id:"eq_w_drago", slot:"weapon", rarity:4, name:"ドラゴンクロー", e:"🐲", atk:22,def:0, hp:8,  need:{k:"drop",v:1}, dropFrom:"wild_dragon", hint:"ヌシ・ドラゴを 倒すと"},
-  {id:"eq_w_yami",  slot:"weapon", rarity:5, name:"ヤミノツルギ",   e:"🌑", atk:28,def:0, hp:14, need:{k:"drop",v:1}, dropFrom:"wild_boss",   hint:"ヤミノオウを 倒すと"},
+  {id:"eq_w_slime", slot:"weapon", rarity:2, name:"スライムソード", e:"🟢", atk:6, def:0, hp:4,  need:{k:"drop",v:1}, dropFrom:"wild_slime",  hint:"スライムンを倒すと"},
+  {id:"eq_w_bat",   slot:"weapon", rarity:2, name:"ナイトファング", e:"🦇", atk:9, def:0, hp:0,  need:{k:"drop",v:1}, dropFrom:"wild_bat",    hint:"コウモリンを倒すと"},
+  {id:"eq_w_spike", slot:"weapon", rarity:3, name:"トゲのやり",     e:"📌", atk:12,def:3, hp:0,  need:{k:"drop",v:1}, dropFrom:"wild_spike",  hint:"トゲちゃんを倒すと"},
+  {id:"eq_w_bone",  slot:"weapon", rarity:3, name:"ボーンブレード", e:"🦴", atk:15,def:0, hp:0,  need:{k:"drop",v:1}, dropFrom:"wild_bone",   hint:"ガイコツンを倒すと"},
+  {id:"eq_w_flame", slot:"weapon", rarity:4, name:"フレイムランス", e:"🔥", atk:18,def:0, hp:6,  need:{k:"drop",v:1}, dropFrom:"wild_fire",   hint:"オニビを倒すと"},
+  {id:"eq_w_drago", slot:"weapon", rarity:4, name:"ドラゴンクロー", e:"🐲", atk:22,def:0, hp:8,  need:{k:"drop",v:1}, dropFrom:"wild_dragon", hint:"ヌシ・ドラゴを倒すと"},
+  {id:"eq_w_yami",  slot:"weapon", rarity:5, name:"ヤミノツルギ",   e:"🌑", atk:28,def:0, hp:14, need:{k:"drop",v:1}, dropFrom:"wild_boss",   hint:"ヤミノオウを倒すと"},
 ];
 // 自分のモンスターの技(進化先=curIdごとに固定で割り当て→姿が変わると技も変わる)
 const PLAYER_MOVES = [
@@ -2391,7 +2391,7 @@ function battleStats(data, child){
   const eqIds=(eqRaw&&typeof eqRaw==="object")?[eqRaw.weapon,eqRaw.shield]:(eqRaw?[eqRaw]:[]);
   const eqItems=eqIds.map(id=>EQUIPMENT.find(e=>e.id===id)).filter(Boolean);
   const eb=(k)=>eqItems.reduce((s,e)=>s+(e[k]||0),0);
-  // 基礎倍率: B=全体+5%底上げ / A=ヤミノタマゴのドロップ毎+1%(累積・永続)。装備ぶん(eb)は倍率外で加算
+  // 基礎倍率: B=全体+5%底上げ / A=ヤミノタマゴのドロップ毎+1%(累積・永続)。装備分(eb)は倍率外で加算
   const eggDrops=(data.eggDrops||{})[child.id]||0;
   const reincPower=(data.reincPower||{})[child.id]||0;   // 転生プレステージ(到達Lvの累計)。0.5%/Lv
   const baseMul=1.05*(1+0.01*eggDrops+0.005*reincPower);
@@ -2405,13 +2405,13 @@ function battleStats(data, child){
     move:pickMove(m.curId), img:m.def?.gs?`/assets/gacha_gs_${m.def.gs}_a.png`:`/assets/monster_${m.curId}_f0.png`,
   };
 }
-// HP自然回復: 1分で1回復(時間経過ぶんを保存値に加算)
+// HP自然回復: 1分で1回復(時間経過分を保存値に加算)
 const HP_REGEN_MS=60000;
 function regenHP(stored, ts, max){
   const regen = ts ? Math.floor((Date.now()-ts)/HP_REGEN_MS) : 0;
   return Math.max(0, Math.min(max, stored + Math.max(0,regen)));
 }
-// お世話で回復(ratio=最大HPの割合ぶん回復)。満タンなら何もしない
+// お世話で回復(ratio=最大HPの割合分回復)。満タンなら何もしない
 function healMon(d, cid, ratio){
   const max=battleStats(d,{id:cid}).hp;
   const sameDay=(d.monsterHPDate||{})[cid]===todayKey();
@@ -2431,34 +2431,34 @@ function careCap(d, cid, ratio, rawExp){
 }
 
 // ═══════════════════════════════════════════════════════
-// お知らせ(新機能のおしらせ)。先頭が最新。idは重複しない文字列に
+// お知らせ(新機能のお知らせ)。先頭が最新。idは重複しない文字列に
 // ═══════════════════════════════════════════════════════
 const NEWS = [
-   {id:"n40", e:"🌱", t:"「まいにちのタネ」のポイントが変わりました（1pt〜5pt）", b:"【何が変わった？】\n「まいにちのタネ」でもらえるポイントを、1ptから始まって、毎日増えて5ptまでにしました。\n\n【例】\n・1日目：+1pt\n・2日目（続けた）：+2pt\n・3日目：+3pt\n・4日目：+4pt\n・5日目から：ずっと +5pt\n・1日休むと、次はまた1日目（+1pt）から\n\n【1日に1回だけ】\n同じ日に2回はもらえません。別の端末で開いても、1日1回です。\n\n【何のために？】\n・毎日開くほど少しずつ増える、「続ける楽しさ」をつくるため。\n・前の「3日・7日・14日・30日」のボーナスは、なくなりました。\n\n【おうちの人へ】\n・これまでのポイントはそのまま残ります。\n・端末どうしの同期のずれで、同じ日に2回入っていた記録は、アプリが自動で取り消します（2回目以降の分だけ。履歴に「取り消し」と残ります）。"},
-   {id:"n41", e:"💴", t:"現金に交換するときのルールを決めました", b:"【何が変わった？】\n今までは「当たり前」だった約束を、アプリのルールにしました。現金（500円交換）をするときは、次の3つを守っている必要があります。\n\n【ルール】\n① 床に物が落ちていない\n② 机の上で勉強ができる状態\n③ 毎日の家事（洗濯物・食洗機・猫のうんち取り）が、昨日と今日の両方で記録されている\n\n【「きれいな部屋」とは？】\n①と②の2つです。「床に物が落ちていない」と「机の上で勉強ができる」。この2つがそろって、はじめて「きれい」と考えます。\n\n【例】\n・今日が12月10日 → 12月9日と10日に、3つの家事の記録がある → 交換できる\n・昨日、食洗機の記録がない → 今日は交換できない（今日と明日の記録がそろえば、明日は交換できる）\n・机の上にノートが散らかっている → ②にチェックできない → 片付けてから交換\n\n【使い方】\n・「ごほうび」の現金の交換ボタンを押すと、ルールが出ます。部屋の2つは、自分でチェックを入れます。\n・交換ボタンを長押しすると、ルールと今の状態（昨日・今日の記録）が見られます。\n・洗濯物・食洗機・猫のうんち取りは、記録から自動で判定します。兄妹のどちらが記録してもOKです。\n\n【何のために？】\n・部屋と家の仕事を、毎日そろえる習慣にするため。\n・お金を使うときほど、まず自分の周りを整える。それを当たり前にするため。\n\n【おうちの人へ】\n・部屋の2つは自己申告です。日曜の朝9時の抜き打ち確認で、うそがあれば −500pt です。\n・洗濯物＝「洗濯機から出す＆干す」か「たたむ」、食洗機＝「食洗機に食器を入れて回す＆片付け」、猫＝「猫のうんち取り」の記録で判定します。\n・期間（昨日と今日）や、条件の家事は、変えられます。"},
-   {id:"n39", e:"🌱", t:"タネ貯金の「あずける・出す」が、月はじめの 1週間 できるように なりました", b:"【なにが かわった？】\nタネ貯金に ポイントを あずけたり、出したり できる 期間を、「毎月 1日〜3日」から「毎月 1日〜7日（月はじめの 1週間）」に のばしました。\n\n【れい】\n・前：12月 1日〜3日 だけ\n・いま：12月 1日〜7日 まで OK\n・12月 5日に 10,000pt を あずける → できる（前は できなかった）\n・12月 8日に あずける → まだ できない（来月 1日から）\n\n【なんのために？】\n・3日だと、旅行や 習いごとで 開けない 子が 間に合わなかったため。\n・1週間 あれば、おちついて「いま つかう」か「あとで ふやす」かを えらべるため。\n\n【かわらないこと】\n・あずける 金額（1,000pt ずつ・ぜんぶで 10,000pt〜30,000pt）と、利息（月4%・がんばると 5%）は そのままです。\n・利息は、月が かわった 最初の日に 先月ぶんが 入ります。"},
-   {id:"n38", e:"🧸", t:"「下の子のおもちゃを しまう」と「猫のご飯」の おてつだいが ふえました", b:"【なにが ふえた？】\n・🧸 下の子のおもちゃを 全部しまう：20pt（1日2回まで）\n・🤝 下の子といっしょに 片付けた：10pt（1日1回・おうちの人が 確認）\n・🐈 猫にご飯をあげる（朝・夜）：20pt（1日2回まで）\n\n【きまり】\n・「おもちゃを しまう」と「猫のご飯」は、きょうだい 2人 あわせて 1日2回までです。先に おした人が もらえます。\n・おもちゃは 1個ずつ ではなく、「出ている おもちゃを ぜんぶ しまう」で 1回です。\n・「いっしょに 片付けた」は、下の子にも 1個 もたせて 声をかけたときです。\n\n【れい】\n・夕方に れいかが おもちゃを ぜんぶ しまう → +20pt。寝る前に かなとが しまう → +20pt。そのあとは きょうは もう おせません。\n・朝に 猫のご飯を あげた人が +20pt。夜に あげた人が +20pt。ほかの人が 朝に もう一回 おしても もらえません。\n\n【なんのために？】\n・下の子が 片付けを おぼえるのを、上の子が 手伝う きっかけに するため。\n・猫に ごはんを あげすぎないように、回数を 朝・夜の 2回に そろえるため。\n\n【おうちの人へ】\n・長押しで 「もらえる条件」を 見られます。\n・設定の お手伝い項目から、ポイントや 回数を 変えられます。"},
-   {id:"n37", e:"👆", t:"おてつだいボタンを 長押しすると「もらえる条件」が 見られます", b:"【なにが できるように なった？】\n「おてつだい」の ボタンを 0.5秒ほど ながく おすと、そのボタンの くわしい せつめいが 出ます。\n\n【出てくること】\n・どうなったら ポイントが もらえるか（もらえる条件）\n・ポイントと 円ぶん\n・1日に なんかい おせるか\n・おうちの人の 確認が いるか\n\n【れい】\n・「ゴミ袋大」を 長押し → 「大きいゴミ袋を、いっぱいに なった所から 出して 捨てたとき。出した数だけ 何回でも」\n・「ピアノの練習15分」を 長押し → 「タイマーで 15分、集中して 練習したとき」\n\n【なんのために？】\n・どこまで やったら おしていいのか、まよわないように するため。\n・おうちの人に きかなくても、じぶんで たしかめられるように するため。\n\n【きをつけて】\n・みじかく タップすると、いままでどおり 記録されます（長押しでは 記録されません）。\n\n【おうちの人へ】\n・先生に OK をもらう 項目（ダンス「先生OK」・ピアノ「先生の合格まで」）は なくしました。\n・外した 項目は データの中に 控えが 残ります。"},
-   {id:"n36", e:"💹", t:"毎週つく「週次利子」は おしまいに なりました", b:"【なにが かわった？】\n毎週、ぜんぶの ポイントに 1% ふえていた「週次利子」を なくしました。\n\n【れい】\n・前：1,000pt あると、1週間で +10pt\n・いま：なにも ふえません\n\n【ふやしたい ときは？】\n「ためる」の「🌱 タネ貯金」に あずけると、月末に 4% ふえます（毎日の がんばりで +1%）。\n\n【なんのために？】\n・なにもしなくても ふえる しくみは、おてつだいの やる気に つながりにくいため。\n・タネ貯金に まとめて、「あずけて まつ」と「がんばる」の 2つで ふえる かたちに しました。\n\n【きをつけて】\n・これまでの 利子で ふえた ぶんは、そのまま のこります。"},
-  {id:"n35", e:"🔁", t:"おなじ おてつだいは 1日に なんども おせません", b:"【なにが かわった？】\n同じ おてつだいを、1日に なんども おせない ように しました。\n\n【れい】\n・学校へ行く・お風呂を洗う・朝 起きる・ベッドメイク・パジャマ・ゴミの日…：1日 1回\n・洗濯物ほし・お米を炊く：1日 2回（休日は 洗濯物ほしを ふたりとも 2回ずつ）\n・テーブルふき・ゴミ袋セット：1日 3回まで\n・一部屋 掃除機：1日 5回まで\n・ルンバのゴミ・自分で 起きる：1日 1回\n・ゴミ袋（大・小）・ゴミひろい・猫の うんち取り と はいたものの 片づけ・靴ならべ・皿あらい（食洗機）・自分の かわいた 洗濯物の かたづけ は、やった 回数だけ 何回でも OK（体を 動かした ぶんだけ おして ください）\n・お風呂洗い と お風呂を洗う は「同じ お風呂」なので 2つ あわせて 1日 1回\n・日課と、同じ 家事の おてつだい項目は、あわせて 数えます（上限が ある 項目だけ）。\n・おしすぎると「きょうは ○回まで だよ」と 出ます。\n\n【なんのために？】\n・毎日 その日の うちに 1回ずつ つける 習慣を つけるため（タイムカードと おなじ です）。\n・おしすぎて ポイントが ふえすぎたり、「前の日の ぶん」を あとから まとめて 入れたり する ことを ふせぐため。\n・じっさいの 記録では、「学校へ行く」を 1日に 20回、「お風呂を洗う」を 1日に 20回 おしている 日が ありました。\n\n【おうちの人へ】\n・設定「お手伝い項目」の新ポイント設計カードの「1日の回数の上限をそろえる」で 反映します。表で 項目ごとの 上限を 確認できます。「上限を元に戻す」で 戻せます。\n・自分で 決めた 上限が ある 項目は 変えません。上限は 項目の ✏ 編集 からも 変えられます。"},
-  {id:"n34", e:"🎁", t:"ごほうびの ねだんが 3pt＝1円に そろいました", b:"【なにが かわった？】\nごほうびの ねだん（ポイント）が、3pt＝1円に あわせて かわりました。\n\n【れい】\n・スマホ 30分：200pt → 150pt\n・Netflix 30分・YouTube 30分・ゲーム 30分：200pt → 150pt\n・好きなお菓子 いっこ：200pt → 150pt\n・スイッチオンライン代：200pt → 150pt\n・送迎（片道）：100pt → 75pt\n・500円こうかん：2,000pt → 1,500pt（さきに かわっています）\n\n【なんのために？】\n・前は 4pt＝1円 でした。3pt＝1円に かわって、ポイントの 価値が 上がったので、ごほうびの ねだんも おなじ「円ぶん」に そろえました。\n・そろえないと、お金に かえる ほうが とくに なってしまい、ごほうびを えらびにくく なるからです。\n\n【おうちの人へ】\n・設定「お手伝い項目」の新ポイント設計カードの「ごほうびの値段を 3pt＝1円に そろえる」で 反映します。「値段を元に戻す」で 戻せます。500円交換は 変わりません。"},
-  {id:"n33", e:"💬", t:"画面が LINE のような 見た目に なりました", b:"【なにが かわった？】\nアプリの 見た目を、LINEのように 明るくて さわりやすい 形に しました。\n・いちばん 上に、じぶんの 名前と ポイントと「≒○円」が 大きく 出ます。\n・その下の まるい ボタンで、「やくそく（あと ○こ）」「おてつだい」「こうかん」「タネ貯金（もくひょう）」に すぐ 行けます。まいにち つかうものを、いちばん 近くに おきました。\n・「おしらせ」は 上の 🔔（あたらしい おしらせが あると 赤い点）に 引っこしました。\n・「おくる」は ふだん 使わないので、ふだんは かくしています（おうちの人が ⚙ →「見た目」で 出せます）。\n・ページを かえる ボタンは、画面の いちばん下に 固定されました（毎日・活動・ためる・記録）。\n・ページの なまえは、上の まんなかに 出ます。\n\n【なんのために？】\n・毎日 ひらく アプリは、ふだん つかう LINEと おなじ ような 形の ほうが まよいません。\n・ポイントと お金（円）を、いちばん 目に 入る ところに おいて、いくら あるか すぐ わかるように するため です。\n\n【おうちの人へ】\n・内容（ポイント・日課・タネ貯金など）は 何も かわりません。見た目だけの 変更です。\n・もとの 暗い ゲーム風の 見た目に 戻したい ときは、⚙ →「見た目」で 切りかえられます（家族みんなに 反映）。"},
-  {id:"n32", e:"🌟", t:"「推し株」は おしまい（買った分は ポイントに もどりました）", b:"【なにが かわった？】\n「ためる」の中の「🌟 推し株」は、おしまいに なりました。\n\n【もっていた 株は どうなった？】\n・もっていた 株は、買った ときの ねだん で、アプリを ひらいた ときに 自動で ポイントに もどりました。\n　れい：100pt で 2かぶ ＋ 55pt で 1かぶ 買っていた → 255pt（約85円）が もどる\n・ねあがり・ねさがりは 出していません。「買った ぶん」だけ ぜんぶ かえってきます。\n・もどった ポイントは、そのまま ごほうびや タネ貯金に つかえます。\n\n【なんのために？】\n・タネ貯金の ほうが、ふえるしくみが かんたんで、わかりやすいから。\n・ねさがりで ポイントが へって、ガッカリする ことを なくすため。\n\n【おうちの人へ】\n・払い戻しは、このアップデート後に 最初に 子どもの画面を ひらいた ときに、1回だけ 自動で 行われます（二重には 戻りません）。\n・内容は 設定「お手伝い項目」の新ポイント設計カードの「推し株」の欄で 確認できます。"},
-  {id:"n31", e:"🕒", t:"きょうの ぶんは きょう（タイムカードの ルール）", b:"【ルール】\nきょうの ぶんの ポイントは、きょう の うちに つけます。きのうの ぶんを きょう つける ことは できません。\n（「まいにち」の ページの 上に「きょうの ぶんは きょうの 24時まで」と 出ます）\n\n【れい】\n・月曜に おてつだいを したのに 記録を わすれた → 火曜に なったら、月曜ぶんは つけられません。\n・100pt以上の おてつだいを 月曜の 夜に おして「しんせい中」に した → おうちの人が 火曜に OKしても、記録は「月曜」の ぶんに なります。\n\n【なんのために？】\n・タイムカードと おなじです。しゃかいに 出ると、会社では タイムカードを その日の うちに おさないと、はたらいた ことに ならない ことが あります。その日の うちに おす くせを つけます。\n・「1週間 前の ぶんを あとから いれる」を はじめると、きりが ありません。何が ほんとうか わからなくなり、うそも まぎれこみやすく なります。\n・毎日 すこしずつ つづける ことが、いちばん 大切 だからです。わすれた 日が あっても、つぎの日 また がんばれば だいじょうぶ（わすれた 日の ばつは ありません）。\n\n【おうちの人へ】\n・どうしても 特別な ときだけ、おうちの人が ⚙ →「ポイント付与」で わたせます（ふつうの 記録とは わけて 考えてください）。\n・承認が 翌日に なっても、記録の 日付は 子どもが 押した 日に なります。"},
-  {id:"n30", fig:"streak", e:"🔥", t:"やくそく 7日れんぞくで +100pt！", b:"【なにが できるように なった？】\nその日の「⭐やくそく」を ぜんぶ できた日が 7日つづくと、ごほうびに +100pt もらえます！\n\n【れい】\n・月曜〜日曜の 7日間、まいにち やくそくを ぜんぶ できた → 7日目に +100pt\n・そのまま つづけて 14日目にも +100pt、21日目にも +100pt…（7日ごとに もらえる）\n・水曜に できなかった日が あると、つぎの日は「1日目」から やりなおし\n\n【どこで見られる？】\n「まいにち」の ページに「🔥 やくそく 3日れんぞく ・ あと4日で +100pt」のように 出ます。きのうまで つづいている ときだけ 出ます。\n\n【なんのために？】\n1日だけ がんばるより、毎日 すこしずつ つづける ほうが、自分のためになるからです。つづける力を おうえんする ボーナスです。\n\n【おうちの人へ】\n・「やくそく」は、日課の中の ⭐やくそく に なっている 項目です（日課セットを入れると、食洗機などが ⭐に なります）。\n・ボーナスは 7日ごとに 100pt（1か月で 約400pt＝約133円）。他の端末で開いても 二重には 付きません。"},
-  {id:"n29", fig:"chokin", e:"🌱", t:"「タネ貯金」ができました（あずけて、ふやす）", b:"【なにが できる？】\nポイントを「タネ貯金」に あずけておくと、毎月、ふえた分（利息）が もらえます。ぎんこうの ちょきんと おなじ ですね。「ためる」タブの「🌱 タネ貯金」から つかいます（おうちの人が はじめると 出ます）。\n\n【れい（10,000pt を あずけた とき）】\n・12月1日に 10,000pt を あずける\n・1月1日に、12月ぶんの 利息が 入る → 4%なら +400pt、5%なら +500pt\n・「ふやす」を えらんだら、あずけた分が 10,400pt（5%なら 10,500pt）に なる → つぎの月は、その ふえた分にも 利息が つく\n・「手元に うけとる」を えらんだら、400pt が すぐ つかえる ポイントに 入る\n・1年 つづけると、「ふやす」で 約 +7,952pt（5%の とき）。「手元」だと +6,000pt（5%の とき）。\n\n【ルール】\n・あずけられるのは、ぜんぶで 10,000pt 〜 30,000pt。1,000pt ずつ えらびます。\n・あずける・出すのは、毎月 1日〜7日（はじめの 1週間）だけ。思いつきで 出し入れしないための ルールです。\n・利息は、月が かわった 最初の日に、先月ぶんが 入ります。いつもは 月4%。\n・その月の「おてつだいポイント」が 目標に とどくと、+1% で 月5%！ 目標は、妹 10,000pt／兄 8,000pt です。\n　（れい：妹が その月 おてつだいで 10,000pt ためた → 利息が 5%）\n・おてつだいポイントに 数えるのは、1つが 100pt みまんの おてつだい・日課だけ。大会・テスト・検定などの 大きいポイントは 数えません。\n・利息が つくのは、あずけた額（ふやした分も ふくめて）3万pt まで。3万pt あずけると、5%で 毎月 1,500pt（1年で 18,000pt）です。\n・あずけた ポイントは「手元」から へります。出すまで、ごほうびや げんきん交換には つかえません。\n\n【なんのために？】\n・ためると ふえる、を 体験して ほしいから。すこしの ポイントでも、じっと 待つと 大きく そだちます（タネと おなじ！）。\n・毎日の おてつだいが、利息の 5% にも つながるように するため。\n・つかいすぎを ふせぐため。月の はじめの 1週間（1日〜7日）だけ 出し入れ できるので、「いま つかう」か「あとで ふやす」かを おちついて えらべます。\n\n【画面の見かた】\n・あずけた ポイント／今日までに 育った分／今月末に もらえる分 の 3つが 見られます。\n・「みらいシミュレーター」で、あずける額を うごかして、3か月後・6か月後・1年後に どれくらい ふえるか 見られます。\n\n【おうちの人へ】\n・設定「お手伝い項目」の 新ポイント設計カードの「タネ貯金を始める」を押すと、妹と兄で使えるようになり、これまでの「週次利子（残高×1%）」はOFFになります（元の設定は保存。設定の「利子」から戻せます）。\n・預けているポイントがある子は、画面からタネ貯金を外せません。\n・利息は 月に1回だけ付き、複数の端末で開いても二重には付きません。アプリを開かない月があっても、次に開いたときに順に付きます。"},
-  {id:"n28", fig:"bunntan", e:"🏓", t:"日課の担当・部活なしボタン・祝日が休日に", b:"【なにが かわった？】\n・🗓 祝日も「休日」に なりました：土日だけでなく、祝日（2027年まで）も「休日用」の おてつだいが 自動で 出ます。（れい：11月23日 勤労感謝の日は 休日用）\n・👤 おてつだいに「担当」が できました：「これは だれの おてつだいか」を 決められます。決めて いないものは、これまで どおり 全員に 出ます。\n・🏓「今日は 部活なし」ボタン（兄）：部活が ない日に おすと、妹と おなじ ぶんたんの おてつだいが 出ます。おした日だけ 有効で、つぎの日は もとに もどります。まちがえて おしても その日は もどせないので、おす前に かくにんが 出ます。\n・🌱 平日用／休日用の セット：おうちの人が「日課セットを入れる」を おすと、下の ように なります。\n\n【れい】\n＜平日＞\n　妹：食洗機（夕食のあと）・テーブルを ふくか お風呂を あらう・洗濯物を ほす\n　兄（部活の日）：食洗機（帰ってから）・猫の うんち取り\n　兄（部活なしボタンを おした日）：妹と おなじ ぶん ＋ 猫の うんち取り\n＜休日・祝日＞\n　ふたり：食洗機と 洗濯物ほしを 1人 2回ずつ（どちらも 2回）\n　兄：お風呂あらい・そうじき（1部屋）・猫の うんち（2回）　妹：テーブルふき\n\n【なんのために？】\n・「担当だけ やる」で なく、おたがいが たすけ あえるように。担当は「さいていライン」です。\n・兄は 平日、部活で 帰りが おそい日が 多いので、部活が ない日に ぶんたんが ずれて「それは 担当じゃない」と ならないよう、ボタン1つで かわるように しました。\n・休日は 人手が 多いので、重い 家事を 兄が 受けもち、平日は 妹の ふたんを かるく します。\n\n【おうちの人へ】\n・入れる前に「いまの内容を書き出す」で 控えを とってください（適用後も 使えます）。「日課を元に戻す」で いつでも 戻せます（いまの セットは 消えません）。\n・日課の点数は、いまの お手伝い項目と そろえて あります。同じ家事を 日課と お手伝い項目の 両方で おすと 二重に ポイントが 付くので、どちらで おすか 家族で 決めてください。\n・担当や 点数は 設定の「毎日タスク管理」で 自由に 変えられます。"},
-  {id:"n27", fig:"points", e:"🌱", t:"ポイントのしくみを見直しました（3pt＝1円・新しい項目・上限）", b:"2026年11月26日、ポイントの しくみを 大きく 見なおしました。\n\n【1. 3ポイント ＝ 1円 に なりました】\n・500円こうかんは 1,500pt。\n・れい：30pt の おてつだいを すると、10円ぶん。100pt なら 約33円ぶん。\n・げんきん交換は、月ごとの 上限が あります：妹 5,000円（15,000pt）／兄 10,000円（30,000pt）。上限を こえた ぶんは きえません。ポイントは 来月に つかえます。\n\n【2. あたらしい おてつだいが 約30こ ふえました】\nふたり：朝の部屋セット(60pt)・床だけOK(20pt)・明日の準備(10pt)・週リセット(100pt)・月1の整理(200pt)・提出物(100pt)・定期テスト（前回より+5点で100pt／目標点で200pt）・検定（受験200pt／合格1000pt）\n妹：ダンス／ピアノ／英語の練習15分(各20pt)・週1の見せる日(50pt)・英語レッスンの宿題(30pt)・振付(100pt)・ピアノ1曲(200pt)・発表会(300pt)・コンクール（出場300pt／入賞500pt）・通知表（◎40pt／○15pt／成長50pt）\n兄：0時までに寝る(20pt)・部活の大会（出場100pt／1勝500pt・県大会は1勝1000pt）・レギュラー入り(500pt)・順位アップ(300pt)\n\n【3. 猫と お風呂の 点数を 見なおし】\n猫の うんち取り 60pt（なんかいでも OK）／お風呂洗い 50pt／猫の はいたものの 片づけ 30pt／猫の トイレ丸洗い 150pt（親と いっしょ・週1回）。\n\n【4. 「やりすぎ」を ふせぐ しくみ】\n・同じ おてつだいを 何回でも おせないように、1日・1週間・1か月ごとの 上限が あります。\n　れい：学校へ行くは 1日 1回まで。2回目を おすと「きょうは 1回まで だよ」と 出ます。\n・100pt以上の 大きな ポイントは、おうちの人が OKして から もらえます。\n　れい：検定に 合格(1000pt)→ おうちの人が OKを おすと もらえる。\n\n【5. 机まわりの へらす点を かるく しました】\n「勉強机の まわりに 不要な ものが 落ちている」は -200pt から -50pt に。きびしすぎて アプリを 見なくなるのを ふせぐため です。\n\n【なんのために？】\n・自分の ためになる ことで、ポイントが たまるように：へやの かたづけ、家事、勉強、習いごと、部活、テスト。それぞれの がんばりが、ちゃんと ポイントに なります。\n・毎日 アプリを ひらく 理由を つくるため：すこしずつ たまる 項目を ふやしました。\n・おうちの人の かくにんを ふやさないため：毎日は かくにんせず、じぶんで 記録（自己申告）＋ 日曜の朝9時に ぬきうち チェック（夫婦で こうたい）。うそを つくと -500pt です。\n・もらいすぎ・やらなく なるのを ふせぐため：月の上限と、回数の上限で、ポイントが きりなく ふえるのを とめます。\n\n【これから】\n・🌱 タネ貯金：できました（おしらせ「タネ貯金」を 見てね）。\n・🔥 やくそく 7日れんぞくボーナス：できました（おしらせ「やくそく 7日れんぞく」を 見てね）。\n・🌟 担当より 多く やった ときの「自主ボーナス」（1.5倍）は、じゅんびちゅう です。\n\n【おうちの人へ】\n・設定の「お手伝い項目」の「新ポイント設計の適用」から、いつでも「適用前に戻す」で 元の 内容に もどせます（適用後に付いた ポイントの記録は消えません）。\n・承認の しきい値と、月の 現金上限は、設定の 承認の タブで 変えられます。"},
-  {id:"n26", e:"🌟", t:"タネマネーが 新しくなりました！", b:"アプリを「ためる・推し株」中心に シンプルにリニューアル！✨\n・🌟推し株：すきな会社を「推し」にえらんで おうえんできる（ためるタブから）\n・🌱まいにちのタネ：毎日ひらくと かならずボーナスpt。連続でちょっとずつ増えるよ（ランダムのガチャは卒業！）\n・🏠ホームもスッキリ：タネモンが 大きく主役に\n・お手伝いの ならびかえ（親の設定で ≡ をドラッグ）や、履歴の左スワイプ取り消しも できるように！\nモンスター育成とバトルは おやすみに入りました。これまで育ててくれて ありがとう🌱"},
+   {id:"n40", e:"🌱", t:"「毎日のタネ」のポイントが変わりました（1pt〜5pt）", b:"【何が変わった？】\n「毎日のタネ」でもらえるポイントを、1ptから始まって、毎日増えて5ptまでにしました。\n\n【例】\n・1日目：+1pt\n・2日目（続けた）：+2pt\n・3日目：+3pt\n・4日目：+4pt\n・5日目から：ずっと +5pt\n・1日休むと、次はまた1日目（+1pt）から\n\n【1日に1回だけ】\n同じ日に2回はもらえません。別の端末で開いても、1日1回です。\n\n【何のために？】\n・毎日開くほど少しずつ増える、「続ける楽しさ」を作るため。\n・前の「3日・7日・14日・30日」のボーナスは、なくなりました。\n\n【お家の人へ】\n・これまでのポイントはそのまま残ります。\n・端末どうしの同期のずれで、同じ日に2回入っていた記録は、アプリが自動で取り消します（2回目以降の分だけ。履歴に「取り消し」と残ります）。"},
+   {id:"n41", e:"💴", t:"現金に交換する時のルールを決めました", b:"【何が変わった？】\n今までは「当たり前」だった約束を、アプリのルールにしました。現金（500円交換）をする時は、次の3つを守っている必要があります。\n\n【ルール】\n① 床に物が落ちていない\n② 机の上で勉強ができる状態\n③ 毎日の家事（洗濯物・食洗機・猫のうんち取り）が、昨日と今日の両方で記録されている\n\n【「きれいな部屋」とは？】\n①と②の2つです。「床に物が落ちていない」と「机の上で勉強ができる」。この2つがそろって、初めて「きれい」と考えます。\n\n【例】\n・今日が12月10日 → 12月9日と10日に、3つの家事の記録がある → 交換できる\n・昨日、食洗機の記録がない → 今日は交換できない（今日と明日の記録がそろえば、明日は交換できる）\n・机の上にノートが散らかっている → ②にチェックできない → 片付けてから交換\n\n【使い方】\n・「ごほうび」の現金の交換ボタンを押すと、ルールが出ます。部屋の2つは、自分でチェックを入れます。\n・交換ボタンを長押しすると、ルールと今の状態（昨日・今日の記録）が見られます。\n・洗濯物・食洗機・猫のうんち取りは、記録から自動で判定します。兄妹のどちらが記録してもOKです。\n\n【何のために？】\n・部屋と家の仕事を、毎日そろえる習慣にするため。\n・お金を使うときほど、まず自分の周りを整える。それを当たり前にするため。\n\n【お家の人へ】\n・部屋の2つは自己申告です。日曜の朝9時の抜き打ち確認で、うそがあれば −500pt です。\n・洗濯物＝「洗濯機から出す＆干す」か「たたむ」、食洗機＝「食洗機に食器を入れて回す＆片付け」、猫＝「猫のうんち取り」の記録で判定します。\n・期間（昨日と今日）や、条件の家事は、変えられます。"},
+   {id:"n39", e:"🌱", t:"タネ貯金の「預ける・出す」が、月はじめの 1週間できるようになりました", b:"【何が変わった？】\nタネ貯金にポイントを預けたり、出したりできる期間を、「毎月 1日〜3日」から「毎月 1日〜7日（月はじめの 1週間）」にのばしました。\n\n【例】\n・前：12月 1日〜3日だけ\n・今：12月 1日〜7日まで OK\n・12月 5日に 10,000pt を預ける → できる（前はできなかった）\n・12月 8日に預ける → まだできない（来月 1日から）\n\n【何のために？】\n・3日だと、旅行や習いごとで開けない子が間に合わなかったため。\n・1週間あれば、おちついて「今使う」か「後で増やす」かをえらべるため。\n\n【変わらないこと】\n・預ける金額（1,000pt ずつ・全部で 10,000pt〜30,000pt）と、利息（月4%・がんばると 5%）はそのままです。\n・利息は、月が変わった最初の日に先月分が入ります。"},
+   {id:"n38", e:"🧸", t:"「下の子のおもちゃをしまう」と「猫のご飯」のお手伝いが増えました", b:"【何が増えた？】\n・🧸 下の子のおもちゃを全部しまう：20pt（1日2回まで）\n・🤝 下の子といっしょに片付けた：10pt（1日1回・お家の人が確認）\n・🐈 猫にご飯をあげる（朝・夜）：20pt（1日2回まで）\n\n【決まり】\n・「おもちゃをしまう」と「猫のご飯」は、兄妹 2人合わせて 1日2回までです。先におした人がもらえます。\n・おもちゃは 1個ずつではなく、「出ているおもちゃを全部しまう」で 1回です。\n・「いっしょに片付けた」は、下の子にも 1個もたせて声をかけたときです。\n\n【例】\n・夕方にれいかがおもちゃを全部しまう → +20pt。寝る前にかなとがしまう → +20pt。その後は今日はもうおせません。\n・朝に猫のご飯をあげた人が +20pt。夜にあげた人が +20pt。他の人が朝にもう一回おしてももらえません。\n\n【何のために？】\n・下の子が片付けをおぼえるのを、上の子が手伝うきっかけにするため。\n・猫にごはんをあげすぎないように、回数を朝・夜の 2回にそろえるため。\n\n【お家の人へ】\n・長押しで「もらえる条件」を見られます。\n・設定のお手伝い項目から、ポイントや回数を変えられます。"},
+   {id:"n37", e:"👆", t:"お手伝いボタンを長押しすると「もらえる条件」が見られます", b:"【何ができるようになった？】\n「お手伝い」のボタンを 0.5秒ほどながくおすと、そのボタンのくわしい説明が出ます。\n\n【出てくること】\n・どうなったらポイントがもらえるか（もらえる条件）\n・ポイントと円分\n・1日に何回おせるか\n・お家の人の確認がいるか\n\n【例】\n・「ゴミ袋大」を長押し → 「大きいゴミ袋を、いっぱいになった所から出して捨てた時。出した数だけ何回でも」\n・「ピアノの練習15分」を長押し → 「タイマーで 15分、集中して練習した時」\n\n【何のために？】\n・どこまでやったらおしていいのか、まよわないようにするため。\n・お家の人にきかなくても、自分でたしかめられるようにするため。\n\n【きをつけて】\n・みじかくタップすると、今までどおり記録されます（長押しでは記録されません）。\n\n【お家の人へ】\n・先生に OK をもらう項目（ダンス「先生OK」・ピアノ「先生の合格まで」）はなくしました。\n・外した項目はデータの中に控えが残ります。"},
+   {id:"n36", e:"💹", t:"毎週つく「週次利子」はおしまいになりました", b:"【何が変わった？】\n毎週、全部のポイントに 1% 増えていた「週次利子」をなくしました。\n\n【例】\n・前：1,000pt あると、1週間で +10pt\n・今：何も増えません\n\n【増やしたい時は？】\n「貯める」の「🌱 タネ貯金」に預けると、月末に 4% 増えます（毎日のがんばりで +1%）。\n\n【何のために？】\n・何もしなくても増えるしくみは、お手伝いのやる気につながりにくいため。\n・タネ貯金にまとめて、「預けてまつ」と「がんばる」の 2つで増えるかたちにしました。\n\n【きをつけて】\n・これまでの利子で増えた分は、そのまま残ります。"},
+  {id:"n35", e:"🔁", t:"同じお手伝いは 1日に何度もおせません", b:"【何が変わった？】\n同じお手伝いを、1日に何度もおせないようにしました。\n\n【例】\n・学校へ行く・お風呂を洗う・朝 起きる・ベッドメイク・パジャマ・ゴミの日…：1日 1回\n・洗濯物ほし・お米を炊く：1日 2回（休日は洗濯物ほしを二人とも 2回ずつ）\n・テーブルふき・ゴミ袋セット：1日 3回まで\n・一部屋 掃除機：1日 5回まで\n・ルンバのゴミ・自分で起きる：1日 1回\n・ゴミ袋（大・小）・ゴミひろい・猫のうんち取りとはいたものの片づけ・靴ならべ・皿あらい（食洗機）・自分のかわいた洗濯物の片付けは、やった回数だけ何回でも OK（体を動かした分だけおしてください）\n・お風呂洗いとお風呂を洗うは「同じお風呂」なので 2つあわせて 1日 1回\n・日課と、同じ家事のお手伝い項目は、合わせて数えます（上限がある項目だけ）。\n・おしすぎると「今日は ○回までだよ」と出ます。\n\n【何のために？】\n・毎日その日のうちに 1回ずつつける習慣をつけるため（タイムカードと同じです）。\n・おしすぎてポイントがふえすぎたり、「前の日の分」をあとからまとめて入れたりすることをふせぐため。\n・実際の記録では、「学校へ行く」を 1日に 20回、「お風呂を洗う」を 1日に 20回おしている日がありました。\n\n【お家の人へ】\n・設定「お手伝い項目」の新ポイント設計カードの「1日の回数の上限をそろえる」で反映します。表で項目ごとの上限を確認できます。「上限を元に戻す」で戻せます。\n・自分で決めた上限がある項目は変えません。上限は項目の ✏ 編集からも変えられます。"},
+  {id:"n34", e:"🎁", t:"ごほうびの値段が 3pt＝1円にそろいました", b:"【何が変わった？】\nごほうびの値段（ポイント）が、3pt＝1円に合わせて変わりました。\n\n【例】\n・スマホ 30分：200pt → 150pt\n・Netflix 30分・YouTube 30分・ゲーム 30分：200pt → 150pt\n・好きなお菓子いっこ：200pt → 150pt\n・スイッチオンライン代：200pt → 150pt\n・送迎（片道）：100pt → 75pt\n・500円交換：2,000pt → 1,500pt（さきに変わっています）\n\n【何のために？】\n・前は 4pt＝1円でした。3pt＝1円に変わって、ポイントの価値が上がったので、ごほうびの値段も同じ「円分」にそろえました。\n・そろえないと、お金にかえるほうがとくになってしまい、ごほうびを選びにくくなるからです。\n\n【お家の人へ】\n・設定「お手伝い項目」の新ポイント設計カードの「ごほうびの値段を 3pt＝1円にそろえる」で反映します。「値段を元に戻す」で戻せます。500円交換は変わりません。"},
+  {id:"n33", e:"💬", t:"画面が LINE のような見た目になりました", b:"【何が変わった？】\nアプリの見た目を、LINEのように明るくてさわりやすい形にしました。\n・一番上に、自分の名前とポイントと「≒○円」が大きく出ます。\n・その下のまるいボタンで、「約束（あと ○こ）」「お手伝い」「交換」「タネ貯金（目標）」にすぐ行けます。毎日使うものを、一番近くに起きました。\n・「お知らせ」は上の 🔔（新しいお知らせがあると赤い点）に引っこしました。\n・「送る」はふだん使わないので、ふだんはかくしています（お家の人が ⚙ →「見た目」で出せます）。\n・ページをかえるボタンは、画面の一番下に固定されました（毎日・活動・貯める・記録）。\n・ページの名前は、上の真ん中に出ます。\n\n【何のために？】\n・毎日開くアプリは、ふだん使う LINEと同じような形のほうがまよいません。\n・ポイントとお金（円）を、一番目に入るところにおいて、いくらあるかすぐ分かるようにするためです。\n\n【お家の人へ】\n・内容（ポイント・日課・タネ貯金など）は何も変わりません。見た目だけの変更です。\n・もとの暗いゲーム風の見た目に戻したい時は、⚙ →「見た目」で切りかえられます（家族みんなに反映）。"},
+  {id:"n32", e:"🌟", t:"「推し株」はおしまい（買った分はポイントにもどりました）", b:"【何が変わった？】\n「貯める」の中の「🌟 推し株」は、おしまいになりました。\n\n【もっていた株はどうなった？】\n・もっていた株は、買った時の値段で、アプリを開いた時に自動でポイントにもどりました。\n　例：100pt で 2かぶ ＋ 55pt で 1かぶ買っていた → 255pt（約85円）がもどる\n・ねあがり・ねさがりは出していません。「買った分」だけ全部返ってきます。\n・もどったポイントは、そのままごほうびやタネ貯金に使えます。\n\n【何のために？】\n・タネ貯金のほうが、増えるしくみが簡単で、分かりやすいから。\n・ねさがりでポイントがへって、ガッカリすることをなくすため。\n\n【お家の人へ】\n・払い戻しは、このアップデート後に最初に子どもの画面を開いた時に、1回だけ自動で行われます（二重には戻りません）。\n・内容は設定「お手伝い項目」の新ポイント設計カードの「推し株」の欄で確認できます。"},
+  {id:"n31", e:"🕒", t:"今日の分は今日（タイムカードのルール）", b:"【ルール】\n今日の分のポイントは、今日のうちにつけます。昨日の分を今日つけることはできません。\n（「毎日」のページの上に「今日の分は今日の 24時まで」と出ます）\n\n【例】\n・月曜にお手伝いをしたのに記録をわすれた → 火曜になったら、月曜分はつけられません。\n・100pt以上のお手伝いを月曜の夜におして「申請中」にした → お家の人が火曜に OKしても、記録は「月曜」の分になります。\n\n【何のために？】\n・タイムカードと同じです。しゃかいに出ると、会社ではタイムカードをその日のうちにおさないと、はたらいたことにならないことがあります。その日のうちにおすくせをつけます。\n・「1週間 前の分をあとから入れる」をはじめると、きりがありません。何がほんとうか分からなくなり、うそもまぎれこみやすくなります。\n・毎日少しずつ続けることが、一番大切だからです。わすれた日があっても、次の日またがんばればだいじょうぶ（わすれた日のばつはありません）。\n\n【お家の人へ】\n・どうしても特別なときだけ、お家の人が ⚙ →「ポイント付与」でわたせます（普通の記録とは分けて考えてください）。\n・承認が翌日になっても、記録の日付は子どもが押した日になります。"},
+  {id:"n30", fig:"streak", e:"🔥", t:"約束 7日連続で +100pt！", b:"【何ができるようになった？】\nその日の「⭐約束」を全部できた日が 7日続くと、ごほうびに +100pt もらえます！\n\n【例】\n・月曜〜日曜の 7日間、毎日約束を全部できた → 7日目に +100pt\n・そのまま続けて 14日目にも +100pt、21日目にも +100pt…（7日ごとにもらえる）\n・水曜にできなかった日があると、次の日は「1日目」からやりなおし\n\n【どこで見られる？】\n「毎日」のページに「🔥 約束 3日連続 ・ あと4日で +100pt」のように出ます。昨日まで続いているときだけ出ます。\n\n【何のために？】\n1日だけがんばるより、毎日少しずつ続けるほうが、自分のためになるからです。続ける力をおうえんするボーナスです。\n\n【お家の人へ】\n・「約束」は、日課の中の ⭐約束になっている項目です（日課セットを入れると、食洗機などが ⭐になります）。\n・ボーナスは 7日ごとに 100pt（1か月で約400pt＝約133円）。他の端末で開いても二重には付きません。"},
+  {id:"n29", fig:"chokin", e:"🌱", t:"「タネ貯金」ができました（預けて、増やす）", b:"【何ができる？】\nポイントを「タネ貯金」に預けておくと、毎月、増えた分（利息）がもらえます。銀行のちょきんと同じですね。「貯める」タブの「🌱 タネ貯金」から使います（お家の人がはじめると出ます）。\n\n【例（10,000pt を預けた時）】\n・12月1日に 10,000pt を預ける\n・1月1日に、12月分の利息が入る → 4%なら +400pt、5%なら +500pt\n・「増やす」を選んだら、預けた分が 10,400pt（5%なら 10,500pt）になる → 次の月は、その増えた分にも利息がつく\n・「手元に受け取る」を選んだら、400pt がすぐ使えるポイントに入る\n・1年続けると、「増やす」で約 +7,952pt（5%の時）。「手元」だと +6,000pt（5%の時）。\n\n【ルール】\n・預けられるのは、全部で 10,000pt 〜 30,000pt。1,000pt ずつ選びます。\n・預ける・出すのは、毎月 1日〜7日（はじめの 1週間）だけ。思いつきで出し入れしないためのルールです。\n・利息は、月が変わった最初の日に、先月分が入ります。いつもは月4%。\n・その月の「お手伝いポイント」が目標にとどくと、+1% で月5%！ 目標は、妹 10,000pt／兄 8,000pt です。\n　（例：妹がその月お手伝いで 10,000pt 貯めた → 利息が 5%）\n・お手伝いポイントに数えるのは、1つが 100pt みまんのお手伝い・日課だけ。大会・テスト・検定などの大きいポイントは数えません。\n・利息がつくのは、預けた額（増やした分もふくめて）3万pt まで。3万pt 預けると、5%で毎月 1,500pt（1年で 18,000pt）です。\n・預けたポイントは「手元」からへります。出すまで、ごほうびや現金交換には使えません。\n\n【何のために？】\n・貯めると増える、を体験してほしいから。少しのポイントでも、じっと待つと大きく育ちます（タネと同じ！）。\n・毎日のお手伝いが、利息の 5% にもつながるようにするため。\n・使いすぎをふせぐため。月のはじめの 1週間（1日〜7日）だけ出し入れできるので、「今使う」か「後で増やす」かをおちついてえらべます。\n\n【画面の見かた】\n・預けたポイント／今日までに育った分／今月末にもらえる分の 3つが見られます。\n・「未来シミュレーター」で、預ける額をうごかして、3か月後・6か月後・1年後にどれくらい増えるか見られます。\n\n【お家の人へ】\n・設定「お手伝い項目」の新ポイント設計カードの「タネ貯金を始める」を押すと、妹と兄で使えるようになり、これまでの「週次利子（残高×1%）」はOFFになります（元の設定は保存。設定の「利子」から戻せます）。\n・預けているポイントがある子は、画面からタネ貯金を外せません。\n・利息は月に1回だけ付き、複数の端末で開いても二重には付きません。アプリを開かない月があっても、次に開いた時に順に付きます。"},
+  {id:"n28", fig:"bunntan", e:"🏓", t:"日課の担当・部活なしボタン・祝日が休日に", b:"【何が変わった？】\n・🗓 祝日も「休日」になりました：土日だけでなく、祝日（2027年まで）も「休日用」のお手伝いが自動で出ます。（例：11月23日 勤労感謝の日は休日用）\n・👤 お手伝いに「担当」ができました：「これはだれのおてつだいか」を決められます。決めていないものは、これまでどおり全員に出ます。\n・🏓「今日は部活なし」ボタン（兄）：部活がない日におすと、妹と同じぶんたんのお手伝いが出ます。おした日だけ有効で、次の日はもとにもどります。まちがえておしてもその日はもどせないので、おす前に確認が出ます。\n・🌱 平日用／休日用のセット：お家の人が「日課セットを入れる」をおすと、下のようになります。\n\n【例】\n＜平日＞\n　妹：食洗機（夕食のあと）・テーブルをふくかお風呂をあらう・洗濯物をほす\n　兄（部活の日）：食洗機（帰ってから）・猫のうんち取り\n　兄（部活なしボタンをおした日）：妹と同じ分 ＋ 猫のうんち取り\n＜休日・祝日＞\n　二人：食洗機と洗濯物ほしを 1人 2回ずつ（どちらも 2回）\n　兄：お風呂あらい・そうじき（1部屋）・猫のうんち（2回）　妹：テーブルふき\n\n【何のために？】\n・「担当だけやる」でなく、おたがいがたすけあえるように。担当は「さいていライン」です。\n・兄は平日、部活で帰りがおそい日が多いので、部活がない日にぶんたんがずれて「それは担当じゃない」とならないよう、ボタン1つで変わるようにしました。\n・休日は人手が多いので、重い家事を兄が受けもち、平日は妹のふたんをかるくします。\n\n【お家の人へ】\n・入れる前に「今の内容を書き出す」で控えをとってください（適用後も使えます）。「日課を元に戻す」でいつでも戻せます（今のセットは消えません）。\n・日課の点数は、今のお手伝い項目とそろえてあります。同じ家事を日課とお手伝い項目の両方でおすと二重にポイントが付くので、どちらでおすか家族で決めてください。\n・担当や点数は設定の「毎日タスク管理」で自由に変えられます。"},
+  {id:"n27", fig:"points", e:"🌱", t:"ポイントのしくみを見直しました（3pt＝1円・新しい項目・上限）", b:"2026年11月26日、ポイントのしくみを大きく見なおしました。\n\n【1. 3ポイント ＝ 1円になりました】\n・500円交換は 1,500pt。\n・例：30pt のお手伝いをすると、10円分。100pt なら約33円分。\n・現金交換は、月ごとの上限があります：妹 5,000円（15,000pt）／兄 10,000円（30,000pt）。上限をこえた分はきえません。ポイントは来月に使えます。\n\n【2. 新しいお手伝いが約30こ増えました】\n二人：朝の部屋セット(60pt)・床だけOK(20pt)・明日の準備(10pt)・週リセット(100pt)・月1の整理(200pt)・提出物(100pt)・定期テスト（前回より+5点で100pt／目標点で200pt）・検定（受験200pt／合格1000pt）\n妹：ダンス／ピアノ／英語の練習15分(各20pt)・週1の見せる日(50pt)・英語レッスンの宿題(30pt)・振付(100pt)・ピアノ1曲(200pt)・発表会(300pt)・コンクール（出場300pt／入賞500pt）・通知表（◎40pt／○15pt／成長50pt）\n兄：0時までに寝る(20pt)・部活の大会（出場100pt／1勝500pt・県大会は1勝1000pt）・レギュラー入り(500pt)・順位アップ(300pt)\n\n【3. 猫とお風呂の点数を見なおし】\n猫のうんち取り 60pt（何回でも OK）／お風呂洗い 50pt／猫のはいたものの片づけ 30pt／猫のトイレ丸洗い 150pt（親といっしょ・週1回）。\n\n【4. 「やりすぎ」をふせぐしくみ】\n・同じお手伝いを何回でもおせないように、1日・1週間・1か月ごとの上限があります。\n　例：学校へ行くは 1日 1回まで。2回目をおすと「今日は 1回までだよ」と出ます。\n・100pt以上の大きなポイントは、お家の人が OKしてからもらえます。\n　例：検定に合格(1000pt)→ お家の人が OKをおすともらえる。\n\n【5. 机まわりの減らす点をかるくしました】\n「勉強机のまわりに不要なものが落ちている」は -200pt から -50pt に。きびしすぎてアプリを見なくなるのをふせぐためです。\n\n【何のために？】\n・自分のためになることで、ポイントが貯まるように：部屋の片付け、家事、勉強、習いごと、部活、テスト。それぞれのがんばりが、ちゃんとポイントになります。\n・毎日 アプリを開く理由を作るため：少しずつ貯まる項目を増やしました。\n・お家の人の確認を増やさないため：毎日はかくにんせず、自分で記録（自己申告）＋ 日曜の朝9時にぬきうちチェック（夫婦でこうたい）。うそをつくと -500pt です。\n・もらいすぎ・やらなくなるのをふせぐため：月の上限と、回数の上限で、ポイントがきりなく増えるのをとめます。\n\n【これから】\n・🌱 タネ貯金：できました（お知らせ「タネ貯金」を見てね）。\n・🔥 約束 7日連続ボーナス：できました（お知らせ「約束 7日連続」を見てね）。\n・🌟 担当より多くやった時の「自主ボーナス」（1.5倍）は、じゅんびちゅうです。\n\n【お家の人へ】\n・設定の「お手伝い項目」の「新ポイント設計の適用」から、いつでも「適用前に戻す」で元の内容にもどせます（適用後に付いたポイントの記録は消えません）。\n・承認のしきい値と、月の現金上限は、設定の承認のタブで変えられます。"},
+  {id:"n26", e:"🌟", t:"タネマネーが新しくなりました！", b:"アプリを「貯める・推し株」中心にシンプルにリニューアル！✨\n・🌟推し株：すきな会社を「推し」に選んで応援できる（貯めるタブから）\n・🌱毎日のタネ：毎日開くと必ずボーナスpt。連続でちょっとずつ増えるよ（ランダムのガチャは卒業！）\n・🏠ホームもスッキリ：タネモンが大きく主役に\n・お手伝いのならびかえ（親の設定で ≡ をドラッグ）や、履歴の左スワイプ取り消しもできるように！\nモンスター育成とバトルはお休みに入りました。これまで育ててくれてありがとう🌱"},
   {id:"n04", e:"🎨", t:"アプリのアイコンがドット絵に", b:"ホームの統計や見出しのアイコンを、オリジナルのドット絵に変更中。メンバー編集から“ドット絵アバター”も選べます。"},
-  {id:"n03", e:"📅", t:"おてつだいが 平日/休日タブに", b:"毎日のおてつだいを、平日／休日のタブで切り替えられるようになりました。今日に合うタブが自動で開きます。"},
+  {id:"n03", e:"📅", t:"お手伝いが平日/休日タブに", b:"毎日のお手伝いを、平日／休日のタブで切り替えられるようになりました。今日に合うタブが自動で開きます。"},
 ];
 // デイリーミッション(毎日リセット)。クリアでEXP、全クリアで🧩かけら
 const MISSIONS = [
   {id:"m_task",   e:"✅", label:"お手伝いを 3かい", goal:3, metric:"tasks",  exp:10},
-  {id:"m_care",   e:"🤚", label:"モンスターを なでなで", goal:1, metric:"care", exp:8},
-  {id:"m_learn",  e:"💡", label:"まめちしきを 読む", goal:1, metric:"learn", exp:8},
-  {id:"m_battle", e:"⚔", label:"バトルに 1かい かつ", goal:1, metric:"battle", exp:12},
+  {id:"m_care",   e:"🤚", label:"モンスターをなでなで", goal:1, metric:"care", exp:8},
+  {id:"m_learn",  e:"💡", label:"豆知識を読む", goal:1, metric:"learn", exp:8},
+  {id:"m_battle", e:"⚔", label:"バトルに 1かいかつ", goal:1, metric:"battle", exp:12},
 ];
 // お知らせの図解(画像ではなくアプリ内で描く＝文字より先に見て分かる)。NEWSの fig:"キー" で指定
 function NewsFig({k}){
@@ -2467,13 +2467,13 @@ function NewsFig({k}){
   const wrap=(title,children)=>(<div style={{background:CARDS,border:`1px solid ${BORDER}`,borderRadius:14,padding:"10px 10px 12px",margin:"8px 0 10px"}}>
     <div style={{fontWeight:900,fontSize:12,color:TEXT,marginBottom:8}}>{title}</div>{children}</div>);
   if(k==="streak"){
-    return wrap("🔥 やくそくを ぜんぶ できた日が つづくと…",
+    return wrap("🔥 約束を全部できた日が続くと…",
       <div>
         <div style={{display:"flex",gap:4,justifyContent:"space-between"}}>
           {[1,2,3,4,5,6].map(i=>(<div key={i} style={{width:28,height:28,flexShrink:0,borderRadius:"50%",background:G,color:"#fff",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:900,fontSize:13}}>{i}</div>))}
           <div style={{flex:1,minWidth:0,height:28,borderRadius:99,background:GOLD,color:"#fff",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:900,fontSize:11,whiteSpace:"nowrap"}}>7日🎁+100</div>
         </div>
-        <div style={{fontSize:10.5,color:MUTED,textAlign:"center",margin:"4px 0 8px"}}>1日ずつ ✅ が ふえていく → 7日目に ごほうび！（14日目・21日目も +100pt）</div>
+        <div style={{fontSize:10.5,color:MUTED,textAlign:"center",margin:"4px 0 8px"}}>1日ずつ ✅ が増えていく → 7日目にごほうび！（14日目・21日目も +100pt）</div>
         <div style={{display:"flex",gap:4,alignItems:"center",justifyContent:"center",fontSize:12,fontWeight:800}}>
           <span style={{background:G,color:"#fff",borderRadius:99,padding:"2px 8px"}}>1</span><span style={{background:G,color:"#fff",borderRadius:99,padding:"2px 8px"}}>2</span><span style={{background:G,color:"#fff",borderRadius:99,padding:"2px 8px"}}>3</span>
           <span style={{background:R,color:"#fff",borderRadius:99,padding:"2px 8px",whiteSpace:"nowrap"}}>✕ できない日</span>
@@ -2483,60 +2483,60 @@ function NewsFig({k}){
   }
   if(k==="chokin"){
     return (<div>
-      {wrap("📅 1か月の ながれ",
+      {wrap("📅 1か月のながれ",
         <div>
           <div style={{display:"flex",flexDirection:"column",gap:5}}>
-            <div style={{display:"flex",gap:6,alignItems:"center"}}><span style={{width:92,flexShrink:0,background:G,color:"#fff",borderRadius:8,padding:"5px 0",textAlign:"center",fontWeight:900,fontSize:11}}>1〜3日 🔓</span><span style={{fontSize:11,fontWeight:700,color:TEXT}}>あずける・出す ができる</span></div>
-            <div style={{display:"flex",gap:6,alignItems:"center"}}><span style={{width:92,flexShrink:0,background:BORDER,color:TEXTS,borderRadius:8,padding:"5px 0",textAlign:"center",fontWeight:900,fontSize:11}}>4日〜月末 🔒</span><span style={{fontSize:11,fontWeight:700,color:TEXT}}>あずけたまま。おてつだいを がんばる</span></div>
-            <div style={{display:"flex",gap:6,alignItems:"center"}}><span style={{width:92,flexShrink:0,background:GOLD,color:"#fff",borderRadius:8,padding:"5px 0",textAlign:"center",fontWeight:900,fontSize:11}}>つぎの月1日 🌱</span><span style={{fontSize:11,fontWeight:700,color:TEXT}}>先月ぶんの 利息が 入る</span></div>
+            <div style={{display:"flex",gap:6,alignItems:"center"}}><span style={{width:92,flexShrink:0,background:G,color:"#fff",borderRadius:8,padding:"5px 0",textAlign:"center",fontWeight:900,fontSize:11}}>1〜3日 🔓</span><span style={{fontSize:11,fontWeight:700,color:TEXT}}>預ける・出すができる</span></div>
+            <div style={{display:"flex",gap:6,alignItems:"center"}}><span style={{width:92,flexShrink:0,background:BORDER,color:TEXTS,borderRadius:8,padding:"5px 0",textAlign:"center",fontWeight:900,fontSize:11}}>4日〜月末 🔒</span><span style={{fontSize:11,fontWeight:700,color:TEXT}}>預けたまま。お手伝いをがんばる</span></div>
+            <div style={{display:"flex",gap:6,alignItems:"center"}}><span style={{width:92,flexShrink:0,background:GOLD,color:"#fff",borderRadius:8,padding:"5px 0",textAlign:"center",fontWeight:900,fontSize:11}}>次の月1日 🌱</span><span style={{fontSize:11,fontWeight:700,color:TEXT}}>先月分の利息が入る</span></div>
           </div>
         </div>)}
-      {wrap("🌱 れい：10,000pt を あずけると",
+      {wrap("🌱 例：10,000pt を預けると",
         <div style={{display:"flex",flexDirection:"column",gap:5}}>
-          {box(G,<>12月1日に <b>10,000pt</b> を あずける</>)}
+          {box(G,<>12月1日に <b>10,000pt</b> を預ける</>)}
           {arrow}
           <div style={{display:"flex",gap:6}}>
-            {box(MUTED,<>おてつだいが 目標に<br/>とどかない<br/><b>利率 4%</b>＝+400pt</>,{flex:1})}
-            {box(GOLD,<>目標に とどいた！<br/>（妹10,000pt／兄8,000pt）<br/><b>利率 5%</b>＝+500pt</>,{flex:1})}
+            {box(MUTED,<>お手伝いが目標に<br/>とどかない<br/><b>利率 4%</b>＝+400pt</>,{flex:1})}
+            {box(GOLD,<>目標にとどいた！<br/>（妹10,000pt／兄8,000pt）<br/><b>利率 5%</b>＝+500pt</>,{flex:1})}
           </div>
           {arrow}
-          <div style={{fontSize:11,fontWeight:800,color:TEXT,textAlign:"center"}}>1月1日、利息を どうする？（じぶんで えらぶ）</div>
+          <div style={{fontSize:11,fontWeight:800,color:TEXT,textAlign:"center"}}>1月1日、利息をどうする？（自分で選ぶ）</div>
           <div style={{display:"flex",gap:6}}>
-            {box(GP,<>🌱 ふやす<br/>あずけが <b>10,500pt</b> に<br/><span style={{fontWeight:600,fontSize:10.5}}>→ 来月は 利息にも 利息！</span></>,{flex:1})}
-            {box(GOLD,<>💰 手元に うけとる<br/><b>+500pt</b> すぐ つかえる<br/><span style={{fontWeight:600,fontSize:10.5}}>あずけは 10,000pt のまま</span></>,{flex:1})}
+            {box(GP,<>🌱 増やす<br/>預けが <b>10,500pt</b> に<br/><span style={{fontWeight:600,fontSize:10.5}}>→ 来月は利息にも利息！</span></>,{flex:1})}
+            {box(GOLD,<>💰 手元に受け取る<br/><b>+500pt</b> すぐ使える<br/><span style={{fontWeight:600,fontSize:10.5}}>預けは 10,000pt のまま</span></>,{flex:1})}
           </div>
-          <div style={{fontSize:10.5,color:MUTED,textAlign:"center",marginTop:2}}>1年つづけると（5%）：ふやす 約 +7,952pt ／ 手元 +6,000pt</div>
+          <div style={{fontSize:10.5,color:MUTED,textAlign:"center",marginTop:2}}>1年続けると（5%）：増やす約 +7,952pt ／ 手元 +6,000pt</div>
         </div>)}
     </div>);
   }
   if(k==="bunntan"){
     const cell=(c,t)=>(<div style={{flex:1,background:`${c}18`,border:`1.5px solid ${c}`,borderRadius:10,padding:"6px 6px",fontSize:10.5,fontWeight:700,color:TEXT,lineHeight:1.5}}>{t}</div>);
     const row=(label,cs)=>(<div style={{display:"flex",gap:5,alignItems:"stretch"}}><div style={{width:64,flexShrink:0,fontSize:11,fontWeight:900,color:TEXT,display:"flex",alignItems:"center"}}>{label}</div>{cs}</div>);
-    return wrap("👥 だれが 何を する？",
+    return wrap("👥 だれが何をする？",
       <div style={{display:"flex",flexDirection:"column",gap:5}}>
         <div style={{fontSize:10.5,fontWeight:900,color:GP}}>平日</div>
-        {row("🌸 妹",cell(G,<>🍽 食洗機（夕食のあと）<br/>🧻 テーブルか お風呂<br/>👔 洗濯物を ほす</>))}
-        {row(<>🏓 兄<br/>部活の日</>,cell(B,<>🍽 食洗機（帰ってから）<br/>🐱 猫の うんち取り</>))}
-        {row(<>🏓 兄<br/>部活なし</>,cell(GOLD,<>「今日は部活なし」を おすと<br/>妹と おなじ ぶん ＋ 🐱 猫の うんち取り</>))}
+        {row("🌸 妹",cell(G,<>🍽 食洗機（夕食のあと）<br/>🧻 テーブルかお風呂<br/>👔 洗濯物をほす</>))}
+        {row(<>🏓 兄<br/>部活の日</>,cell(B,<>🍽 食洗機（帰ってから）<br/>🐱 猫のうんち取り</>))}
+        {row(<>🏓 兄<br/>部活なし</>,cell(GOLD,<>「今日は部活なし」をおすと<br/>妹と同じ分 ＋ 🐱 猫のうんち取り</>))}
         <div style={{fontSize:10.5,fontWeight:900,color:P,marginTop:4}}>休日・祝日</div>
-        {row("ふたり",cell(P,<>🍽 食洗機 1人2回　👔 洗濯物ほし 1人2回</>))}
-        {row("🏓 兄",cell(B,<>🛁 お風呂あらい　🧹 そうじき（1部屋）　🐱 猫の うんち（2回）</>))}
+        {row("二人",cell(P,<>🍽 食洗機 1人2回　👔 洗濯物ほし 1人2回</>))}
+        {row("🏓 兄",cell(B,<>🛁 お風呂あらい　🧹 そうじき（1部屋）　🐱 猫のうんち（2回）</>))}
         {row("🌸 妹",cell(G,<>🧻 テーブルふき</>))}
       </div>);
   }
   if(k==="points"){
-    return wrap("💴 ポイントと お金",
+    return wrap("💴 ポイントとお金",
       <div style={{display:"flex",flexDirection:"column",gap:6}}>
         <div style={{display:"flex",gap:6,alignItems:"center",justifyContent:"center"}}>
           {box(GOLD,<span style={{fontSize:15}}>3pt</span>)}<span style={{fontWeight:900}}>＝</span>{box(G,<span style={{fontSize:15}}>1円</span>)}
-          <span style={{color:MUTED,fontSize:11}}>→</span>{box(P,<>500円 こうかん<br/><b>1,500pt</b></>)}
+          <span style={{color:MUTED,fontSize:11}}>→</span>{box(P,<>500円交換<br/><b>1,500pt</b></>)}
         </div>
-        <div style={{fontSize:10.5,fontWeight:900,color:TEXT,marginTop:4}}>🔒 げんきん交換は 月に ここまで（超えた分は 来月に）</div>
+        <div style={{fontSize:10.5,fontWeight:900,color:TEXT,marginTop:4}}>🔒 現金交換は月にここまで（超えた分は来月に）</div>
         <div style={{display:"flex",alignItems:"center",gap:6,fontSize:11,fontWeight:800}}><span style={{width:36,flexShrink:0}}>🌸 妹</span><div style={{width:80,height:16,background:G,borderRadius:99,flexShrink:0}}/><span style={{fontSize:10.5}}>5,000円</span></div>
         <div style={{display:"flex",alignItems:"center",gap:6,fontSize:11,fontWeight:800}}><span style={{width:36,flexShrink:0}}>🏓 兄</span><div style={{width:160,height:16,background:B,borderRadius:99,flexShrink:0}}/><span style={{fontSize:10.5}}>10,000円</span></div>
         <div style={{display:"flex",gap:6,marginTop:4}}>
           {box(R,<>🔁 回数の上限<br/><span style={{fontWeight:600,fontSize:10.5}}>学校へ行くは<br/>1日 1回まで</span></>,{flex:1})}
-          {box(P,<>✅ 100pt以上は<br/><span style={{fontWeight:600,fontSize:10.5}}>おうちの人が OK<br/>してから もらえる</span></>,{flex:1})}
+          {box(P,<>✅ 100pt以上は<br/><span style={{fontWeight:600,fontSize:10.5}}>お家の人が OK<br/>してからもらえる</span></>,{flex:1})}
         </div>
       </div>);
   }
@@ -2548,13 +2548,13 @@ function NewsModal({onClose}){
     <div onClick={onClose} style={{position:"fixed",inset:0,zIndex:1100,background:"rgba(8,6,18,.6)",backdropFilter:"blur(2px)",display:"flex",alignItems:"flex-end",justifyContent:"center",fontFamily:F}}>
       <div onClick={e=>e.stopPropagation()} style={{width:"100%",maxWidth:480,maxHeight:"82vh",background:BG,borderRadius:"22px 22px 0 0",display:"flex",flexDirection:"column",overflow:"hidden",boxShadow:"0 -8px 30px rgba(0,0,0,.3)"}}>
         <div style={{padding:"16px 18px 12px",display:"flex",alignItems:"center",justifyContent:"space-between",borderBottom:`1px solid ${BORDER}`}}>
-          <span style={{fontWeight:900,fontSize:17,color:TEXT}}>📢 おしらせ</span>
-          <button onClick={onClose} style={{background:CARDS,border:`1px solid ${BORDER}`,borderRadius:10,color:TEXT,padding:"6px 12px",fontWeight:800,cursor:"pointer",fontFamily:F}}>とじる</button>
+          <span style={{fontWeight:900,fontSize:17,color:TEXT}}>📢 お知らせ</span>
+          <button onClick={onClose} style={{background:CARDS,border:`1px solid ${BORDER}`,borderRadius:10,color:TEXT,padding:"6px 12px",fontWeight:800,cursor:"pointer",fontFamily:F}}>閉じる</button>
         </div>
         <div style={{flex:1,minHeight:0,overflowY:"auto",WebkitOverflowScrolling:"touch",overscrollBehavior:"contain",padding:"12px 16px calc(20px + env(safe-area-inset-bottom))"}}>
           <a href="/lp/manual.html" target="_blank" rel="noopener" style={{display:"flex",alignItems:"center",gap:10,textDecoration:"none",background:GS,border:`1.5px solid ${G}`,borderRadius:14,padding:"11px 14px",marginBottom:12,color:GP,fontFamily:F}}>
             <span style={{fontSize:24}}>📖</span>
-            <span style={{flex:1}}><span style={{display:"block",fontWeight:900,fontSize:14}}>あたらしいルールの マニュアル</span><span style={{display:"block",fontSize:11.5,fontWeight:600,color:TEXTS}}>図で わかる！ ポイント・日課・タネ貯金</span></span>
+            <span style={{flex:1}}><span style={{display:"block",fontWeight:900,fontSize:14}}>新しいルールのマニュアル</span><span style={{display:"block",fontSize:11.5,fontWeight:600,color:TEXTS}}>図で分かる！ ポイント・日課・タネ貯金</span></span>
             <span style={{fontWeight:900}}>›</span>
           </a>
           {NEWS.map((n,i)=>(
@@ -2570,7 +2570,7 @@ function NewsModal({onClose}){
               <div style={{fontSize:12.5,color:TEXTS,lineHeight:1.6,marginTop:6,whiteSpace:"pre-line"}}>{n.b}</div>
             </div>
           ))}
-          <div style={{textAlign:"center",color:MUTED,fontSize:11,marginTop:6}}>🌱 Tane Money は どんどん あたらしくなるよ</div>
+          <div style={{textAlign:"center",color:MUTED,fontSize:11,marginTop:6}}>🌱 Tane Money はどんどん新しくなるよ</div>
         </div>
       </div>
     </div>
@@ -2580,9 +2580,9 @@ function NewsModal({onClose}){
 // ═══════════════════════════════════════════════════════
 // DAILY TASKS
 // ═══════════════════════════════════════════════════════
-// ⭐やくそく: その日に表示される必須タスク(req:true)の達成状況を返す
+// ⭐約束: その日に表示される必須タスク(req:true)の達成状況を返す
 // (DailyTasksと同じセット自動選択＋曜日フィルタ。dateObj省略時は今日)
-// ⏰ あさスタート型(当日かいほう): 休みの日(土日 or 長期休みモード)に、しめきり時刻までに
+// ⏰ 朝スタート型(当日かいほう): 休みの日(土日 or 長期休みモード)に、しめきり時刻までに
 // 最初の「やること」(daily/good)を記録したら、その日のうちにごほうびOK（例:休みの日は8時に起きてやり始めたらスマホ・動画OK）
 // 顔写真の保護マージ: サーバ側メンバーにavatarキーが無い(＝まだ同期されていない/古い端末の上書き)場合は
 // ローカルの写真を保持する。明示削除は avatar:null で伝播し、nullなら削除を尊重する。
@@ -2782,7 +2782,7 @@ function DailyTasks({ child, data, update }) {
       update(d => {
         let nd = setDailyProg(d, {[bonusKey(s)]:true});
         if (givesPts) {
-          const bonusEntry = mkEntry(`🌟 ${s.name} ぜんぶ達成ボーナス！`, s.bonus);
+          const bonusEntry = mkEntry(`🌟 ${s.name} 全部達成ボーナス！`, s.bonus);
           addLogToFirestore(bonusEntry);
           nd = { ...nd, logs:[bonusEntry, ...nd.logs] };
         }
@@ -2796,14 +2796,14 @@ function DailyTasks({ child, data, update }) {
     }, 600);
   };
 
-  // ⭐やくそく: 完了直後、今日表示の必須タスクが全部できていたら達成日を記録(翌日のごほうび解放)
+  // ⭐約束: 完了直後、今日表示の必須タスクが全部できていたら達成日を記録(翌日のごほうび解放)
   const markYakusoku = d => {
     const info = getYakusokuInfo(d, child.id);
     if (!info.reqTasks.length || !info.allDone) return d;
     return { ...d, yakusokuDone: { ...(d.yakusokuDone||{}), [child.id]: (()=>{const pv=(d.yakusokuDone||{})[child.id];const arr=Array.isArray(pv)?pv:(pv?[pv]:[]);return [...arr.filter(x=>x!==today),today].slice(-2);})() } };
   };
 
-  // ⭐やくそくを全部できた日を数えて、7日ごとに100pt。1日抜けたら1からやり直し(その日の最初の達成で1回だけ判定)
+  // ⭐約束を全部できた日を数えて、7日ごとに100pt。1日抜けたら1からやり直し(その日の最初の達成で1回だけ判定)
   const _isoOf = dt => `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,"0")}-${String(dt.getDate()).padStart(2,"0")}`;
   const awardYakusokuStreak = (newProg) => {
     try{
@@ -2816,7 +2816,7 @@ function DailyTasks({ child, data, update }) {
       const yd = new Date(); yd.setDate(yd.getDate()-1);
       const cur = prevSt.last===_isoOf(yd) ? (prevSt.cur||0)+1 : 1;
       const bonus = cur%7===0 ? 100 : 0;
-      const entry = bonus ? mkEntry(`🔥 やくそく${cur}日れんぞく ボーナス！`, bonus) : null;
+      const entry = bonus ? mkEntry(`🔥 約束${cur}日連続ボーナス！`, bonus) : null;
       setTimeout(()=>{
         update(d=>{
           const p2 = (d.yakusokuStreak||{})[child.id] || {};
@@ -2861,7 +2861,7 @@ function DailyTasks({ child, data, update }) {
       {flash && (
         <div style={{position:"fixed",top:"28%",left:"50%",transform:"translate(-50%,-50%)",background:flash.yaku?GOLD:(flash.pts>=0?G:R),color:"#fff",borderRadius:20,padding:"13px 24px",zIndex:900,textAlign:"center",animation:"popIn .3s ease",pointerEvents:"none"}}>
           <div style={{fontSize:36}}>{flash.emoji}</div>
-          {flash.yaku?<div style={{fontSize:16,fontWeight:900}}>⭐やくそく クリア！</div>:<Yen v={flash.pts} sz={20}/>}
+          {flash.yaku?<div style={{fontSize:16,fontWeight:900}}>⭐約束クリア！</div>:<Yen v={flash.pts} sz={20}/>}
           {flash.pts>0&&<>
             <img src={`/assets/monster_${monStageId}_f0.png`} style={{width:48,height:48,objectFit:"contain",display:"block",margin:"5px auto 2px",imageRendering:"pixelated",animation:"heartbeat .6s ease-in-out"}} onError={e=>{e.target.style.display="none"}}/>
             <div style={{fontSize:11.5,fontWeight:800,color:"rgba(255,255,255,0.95)",maxWidth:210,lineHeight:1.45,margin:"0 auto"}}>{flash.cheer||"✨ なかまがよろこんだ！"}</div>
@@ -2907,10 +2907,10 @@ function DailyTasks({ child, data, update }) {
           const rw=viewSet.bonusReward||"pts";
           const showPts=(rw==="pts"||rw==="both")&&bonusTotal>0;
           const showYaku=(rw==="yaku"||rw==="both");
-          const rwTxt=`${showPts?`+${bonusTotal}pt`:""}${showPts&&showYaku?"＋":""}${showYaku?"あしたのごほうび🎁":""}`;
+          const rwTxt=`${showPts?`+${bonusTotal}pt`:""}${showPts&&showYaku?"＋":""}${showYaku?"明日のごほうび🎁":""}`;
           return (
           <p style={{color:allBonusGiven?G:MUTED,fontSize:12,fontWeight:700,margin:0}}>
-            {allBonusGiven ? `✅ ${rwTxt} ゲット！` : `🎁 ぜんぶやると ${rwTxt}！`}
+            {allBonusGiven ? `✅ ${rwTxt} ゲット！` : `🎁 全部やると ${rwTxt}！`}
           </p>
           );
         })()}
@@ -2921,27 +2921,27 @@ function DailyTasks({ child, data, update }) {
       {(()=>{
         const hid = (viewSet&&Array.isArray(viewSet.tasks)?viewSet.tasks:[]).some(t=>t.noClubToo&&Array.isArray(t.who)&&t.who.length>0&&!t.who.includes(child.id));
         if(!hid) return null;
-        return <button disabled={_noClub} onClick={()=>{ if(window.confirm("今日は部活がなかった、でいいですか？（おしたら、きょうは もどせません）")) update(d=>setDailyProg(d,{[PD_NOCLUB_KEY]:true})); }}
+        return <button disabled={_noClub} onClick={()=>{ if(window.confirm("今日は部活がなかった、でいいですか？（おしたら、今日はもどせません）")) update(d=>setDailyProg(d,{[PD_NOCLUB_KEY]:true})); }}
           style={{width:"100%",marginBottom:12,padding:"11px 14px",borderRadius:14,border:`2px solid ${_noClub?G:BORDER}`,background:_noClub?`${G}18`:CARD,color:_noClub?GP:TEXT,fontWeight:800,fontSize:13,cursor:_noClub?"default":"pointer",fontFamily:F}}>
           {_noClub?"✅ 今日は部活なし（妹と同じ分担）":"🏓 今日は部活なし（おしてね）"}
         </button>;
       })()}
-      {/* 🔥 やくそく れんぞく（きのうまで続いているときだけ） */}
+      {/* 🔥 約束連続（昨日まで続いているときだけ） */}
       {(()=>{
         const ys=(data.yakusokuStreak||{})[child.id]; if(!ys||!(ys.cur>0)) return null;
         const yd=new Date(); yd.setDate(yd.getDate()-1);
         if(ys.last!==_todayISO && ys.last!==_isoOf(yd)) return null;
         const rest=7-(ys.cur%7);
-        return <div style={{marginBottom:12,padding:"8px 12px",borderRadius:12,background:`${GOLD}22`,color:"#9a7000",fontWeight:800,fontSize:12.5,textAlign:"center"}}>🔥 やくそく {ys.cur}日れんぞく{ys.last===_todayISO?"（きょうも クリア！）":""} ・ あと{rest===7?7:rest}日で +100pt</div>;
+        return <div style={{marginBottom:12,padding:"8px 12px",borderRadius:12,background:`${GOLD}22`,color:"#9a7000",fontWeight:800,fontSize:12.5,textAlign:"center"}}>🔥 約束 {ys.cur}日連続{ys.last===_todayISO?"（今日もクリア！）":""} ・ あと{rest===7?7:rest}日で +100pt</div>;
       })()}
 
-      {/* 🕒 タイムカード: きょうの ぶんは きょうの うちに（あとから つけられない） */}
+      {/* 🕒 タイムカード: 今日の分は今日のうちに（あとからつけられない） */}
       {(()=>{
         const n=new Date(); const end=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1);
         const h=Math.max(0,Math.floor((end-n)/3600000)), m=Math.max(0,Math.floor(((end-n)%3600000)/60000));
         const late=h<3;
         return <div style={{marginBottom:12,padding:"7px 12px",borderRadius:12,background:late?`${R}12`:CARDS,border:`1px solid ${late?R:BORDER}`,color:late?R:TEXTS,fontWeight:700,fontSize:11.5,lineHeight:1.6,textAlign:"center"}}>
-          🕒 きょうの ぶんは <b>きょうの 24時まで</b>（あと {h}時間{m}分）。あしたに なると つけられません。
+          🕒 今日の分は <b>今日の 24時まで</b>（あと {h}時間{m}分）。明日になるとつけられません。
         </div>;
       })()}
 
@@ -2970,7 +2970,7 @@ function DailyTasks({ child, data, update }) {
               <div style={{fontWeight:800,fontSize:15,color:done?G:TEXT,textDecoration:done&&isCheck(t)?"line-through":"none"}}>{t.label}{t.req&&<span style={{color:GOLD,fontSize:12,marginLeft:4}}>⭐</span>}</div>
               <div style={{color:MUTED,fontSize:12,marginTop:2}}>
                 {(t.pts||0)===0
-                  ? <><span style={{color:GOLD,fontWeight:800}}>⭐やくそく</span>{!isCheck(t)&&`　目標: ${t.target||1}回`}</>
+                  ? <><span style={{color:GOLD,fontWeight:800}}>⭐約束</span>{!isCheck(t)&&`　目標: ${t.target||1}回`}</>
                   : (isCheck(t) ? `+${t.pts}pt` : `1回 +${t.pts}pt　目標: ${t.target||1}回`)}
               </div>
             </div>
@@ -3039,19 +3039,19 @@ function tcRoll(d,cid,now){
 }
 // 預け入れ(kind:"in")/引き出し(kind:"out")のチェック。問題があればメッセージ、なければ""
 function tcCheck(d,cid,kind,amt,now){
-  if(!tcOn(d,cid)) return "タネ貯金は まだ つかえないよ";
-  if(!tcInWindow(now)) return "預け入れと引き出しは 毎月1日〜7日だけ だよ";
+  if(!tcOn(d,cid)) return "タネ貯金はまだ使えないよ";
+  if(!tcInWindow(now)) return "預け入れと引き出しは毎月1日〜7日だけだよ";
   amt=Math.floor(+amt||0);
   const a=tcAcct(d,cid);
   if(kind==="in"){
-    if(amt<TC_UNIT||amt%TC_UNIT!==0) return `${TC_UNIT}ptずつ えらんでね`;
-    if(a.principal+amt<TC_MIN) return `はじめは ぜんぶで ${TC_MIN}pt以上 あずけてね`;
-    if(a.principal+amt>TC_CAP) return `あずけられるのは ${TC_CAP}ptまで だよ`;
-    if(bal(d.logs,cid)<amt) return "ポイントが たりないよ";
+    if(amt<TC_UNIT||amt%TC_UNIT!==0) return `${TC_UNIT}ptずつ選んでね`;
+    if(a.principal+amt<TC_MIN) return `はじめは全部で ${TC_MIN}pt以上預けてね`;
+    if(a.principal+amt>TC_CAP) return `預けられるのは ${TC_CAP}ptまでだよ`;
+    if(bal(d.logs,cid)<amt) return "ポイントがたりないよ";
     return "";
   }
-  if(amt<=0) return "ひきだす ポイントを えらんでね";
-  if(amt>a.principal) return "あずけている ポイントより おおいよ";
+  if(amt<=0) return "引き出すポイントを選んでね";
+  if(amt>a.principal) return "預けているポイントより多いよ";
   return "";
 }
 function tcMove(d,cid,kind,amt,eid,now){
@@ -3068,7 +3068,7 @@ function tcMove(d,cid,kind,amt,eid,now){
   return tcSave({...d,logs:[e,...(d.logs||[])]},cid,next);
 }
 const tcSetMode = (d,cid,mode) => { const a=tcAcct(d,cid); return a.mode===mode?d:tcSave(d,cid,{...a,mode}); };
-// ── 🌟推し株を おわりにして、いま持っている分を「買った値段」で払い戻す ──
+// ── 🌟推し株を終わりにして、今持っている分を「買った値段」で払い戻す ──
 function oshiHoldingsCost(d,cid){ return ((d.holdings||{})[cid]||[]).reduce((a,h)=>a+Math.round((+h.avgPrice||0)*(+h.qty||0)),0); }
 function oshiPending(d){ return (d.children||[]).some(c=>(((d.holdings||{})[c.id])||[]).length>0); }
 // 株が残っているとき: 「終了ずみ」の印があれば、払い戻しは済んでいる扱い(手動で払い戻した場合を含む)＝保有だけ空にして、二重に払い戻さない。
@@ -3088,7 +3088,7 @@ function oshiClose(d){
     if(had) prev[c.id]=holdings[c.id];
     if(amt>0 && !(d.logs||[]).some(l=>l&&l.id===`oshi_refund_${c.id}`)){
       refunds[c.id]=amt;
-      adds.push({id:`oshi_refund_${c.id}`,cid:c.id,type:"invest_sell",label:"🌟 推し株のおわり（買った ねだんで ポイントを もどします）",pts:amt,date:new Date().toISOString()});
+      adds.push({id:`oshi_refund_${c.id}`,cid:c.id,type:"invest_sell",label:"🌟 推し株の終わり（買った値段でポイントをもどします）",pts:amt,date:new Date().toISOString()});
     }
     if(had) holdings[c.id]=[];
   });
@@ -3097,7 +3097,7 @@ function oshiClose(d){
     familySettings:{...(d.familySettings||{}), investOff:true},
     oshiClosed:{...(d.oshiClosed||{}), at:(d.oshiClosed||{}).at||new Date().toISOString(), refunds:{...((d.oshiClosed||{}).refunds||{}),...refunds}, prevHoldings:{...((d.oshiClosed||{}).prevHoldings||{}),...prev}}};
 }
-// ── 1日の回数の上限(2026-11-27): 実記録で、学校へ行く・お風呂洗いなどが1日に20回押されていた(過去ぶんをまとめて入れる使い方)ため ──
+// ── 1日の回数の上限(2026-11-27): 実記録で、学校へ行く・お風呂洗いなどが1日に20回押されていた(過去分をまとめて入れる使い方)ため ──
 // 自然に「1日1回」の家事は1。実際に複数回ありうるもの(食洗機=休日は2回ずつ、ゴミ袋セット、おむつ等)は現実的な回数。grp=同じ家事の別項目は合算
 const PD_LIMITS = {
   g04:{dailyMax:2}, g06:{dailyMax:1}, g07:{dailyMax:2},
@@ -3153,7 +3153,7 @@ function pdCleanupRestore(d){
   const {pointDesign2026CleanupBackup,...rest}=d;
   return {...rest,goodTasks:b.goodTasks,myTaskIds:b.myTaskIds||{}};
 }
-// ── ごほうびの値段を3pt=1円にそろえる(2026-11-27): 前は4pt=1円(500円=2000pt)。同じ円ぶんを保つため×0.75(5pt単位) ──
+// ── ごほうびの値段を3pt=1円にそろえる(2026-11-27): 前は4pt=1円(500円=2000pt)。同じ円分を保つため×0.75(5pt単位) ──
 const PD_REWARD_RATIO = 0.75;
 const pdRewardNew = c => Math.max(5, Math.round(c*PD_REWARD_RATIO/5)*5);   // 200→150, 100→75
 function pdRewardRescale(d){
@@ -3203,13 +3203,13 @@ function TaneChokin({child,data,update}){
   const go=(kind,n)=>{
     const msg=tcCheck(data,child.id,kind,n);
     if(msg){ alert(msg); return; }
-    if(!window.confirm(kind==="in"?`${Number(n).toLocaleString()}pt を タネ貯金に あずけます。\n来月の1日〜7日まで 出せません。いいですか？`:`${Number(n).toLocaleString()}pt を 手元に もどします。いいですか？`)) return;
+    if(!window.confirm(kind==="in"?`${Number(n).toLocaleString()}pt をタネ貯金に預けます。\n来月の1日〜7日まで出せません。いいですか？`:`${Number(n).toLocaleString()}pt を手元にもどします。いいですか？`)) return;
     if(!eidRef.current) eidRef.current=`tc_${child.id}_${Date.now()}_${uid()}`;
     const eid=eidRef.current;
     update(d=>tcMove(d,child.id,kind,n,eid));
     eidRef.current=null; setOutAmt(0);
   };
-  // みらいシミュレーター
+  // 未来シミュレーター
   const sim=(p0,r,n,compound)=>{ let p=p0,cash=0; for(let i=0;i<n;i++){ const it=Math.floor(Math.min(p,TC_CAP)*r); if(compound) p+=it; else cash+=it; } return compound?p-p0:cash; };
   const simRow=(n)=>(<tr key={n}><td style={{padding:"4px 6px",fontWeight:700}}>{n}か月後</td>
     <td style={{padding:"4px 6px",textAlign:"right"}}>+{sim(simAmt,TC_BASE,n,true).toLocaleString()}</td>
@@ -3220,56 +3220,56 @@ function TaneChokin({child,data,update}){
       <div style={{...card,border:`2px solid ${GOLD}`}}>
         <p style={{margin:"0 0 8px",fontWeight:900,fontSize:14,color:TEXT}}>🌱 タネ貯金</p>
         <div style={{display:"flex",gap:6}}>
-          {num("あずけたポイント",a.principal)}
-          {num("今日までに 育った分",grown,`${now.getMonth()+1}月の見こみ`,GP)}
-          {num("今月末に もらえる",monthEnd,`利率 ${Math.round(rate*1000)/10}%`,GP)}
+          {num("預けたポイント",a.principal)}
+          {num("今日までに育った分",grown,`${now.getMonth()+1}月の見こみ`,GP)}
+          {num("今月末にもらえる",monthEnd,`利率 ${Math.round(rate*1000)/10}%`,GP)}
         </div>
         <div style={{marginTop:10,fontSize:11.5,color:TEXTS,lineHeight:1.7}}>
-          🌟 今月の おてつだいポイント <b>{daily.toLocaleString()}</b> / {thr.toLocaleString()}pt{daily>=thr?"　→ ボーナス +1% ゲット！":`　あと ${(thr-daily).toLocaleString()}pt で +1%（利率5%）`}
+          🌟 今月のお手伝いポイント <b>{daily.toLocaleString()}</b> / {thr.toLocaleString()}pt{daily>=thr?"　→ ボーナス +1% ゲット！":`　あと ${(thr-daily).toLocaleString()}pt で +1%（利率5%）`}
           <div style={{height:7,background:CARDS,borderRadius:99,marginTop:5,overflow:"hidden"}}><div style={{width:`${Math.min(100,Math.round(daily/thr*100))}%`,height:"100%",background:daily>=thr?G:GOLD}}/></div>
-          <div style={{marginTop:6,color:MUTED,fontSize:10.5}}>※ 100pt未満のおてつだい・日課だけ数えます（大会・テスト・検定などは数えません）／ 利息がつくのは3万ptまで</div>
+          <div style={{marginTop:6,color:MUTED,fontSize:10.5}}>※ 100pt未満のお手伝い・日課だけ数えます（大会・テスト・検定などは数えません）／ 利息がつくのは3万ptまで</div>
         </div>
       </div>
       <div style={card}>
-        <p style={{margin:"0 0 8px",fontWeight:900,fontSize:13,color:TEXT}}>{win?"✅ いま あずけたり 出したり できるよ（毎月1日〜7日）":`⏳ あずける・出すのは 毎月1日〜7日だけ（次は ${now.getMonth()+2>12?1:now.getMonth()+2}月1日）`}</p>
+        <p style={{margin:"0 0 8px",fontWeight:900,fontSize:13,color:TEXT}}>{win?"✅ 今預けたり出したりできるよ（毎月1日〜7日）":`⏳ 預ける・出すのは毎月1日〜7日だけ（次は ${now.getMonth()+2>12?1:now.getMonth()+2}月1日）`}</p>
         <div style={{opacity:win?1:0.45,pointerEvents:win?"auto":"none"}}>
-          <p style={{margin:"0 0 4px",fontSize:11.5,color:TEXTS}}>あずける（いまの手元 {myBal.toLocaleString()}pt {yenText(myBal)}）</p>
+          <p style={{margin:"0 0 4px",fontSize:11.5,color:TEXTS}}>預ける（今の手元 {myBal.toLocaleString()}pt {yenText(myBal)}）</p>
           <div style={{display:"flex",gap:6,alignItems:"center",marginBottom:8}}>
             <button onClick={()=>setAmt(v=>Math.max(TC_UNIT,v-TC_UNIT))} style={{width:36,height:36,borderRadius:10,border:`1.5px solid ${BORDER}`,background:CARD,fontWeight:900,fontSize:18,cursor:"pointer"}}>−</button>
             <div style={{flex:1,textAlign:"center",fontWeight:900,fontSize:18,color:TEXT}}>{amt.toLocaleString()}pt</div>
             <button onClick={()=>setAmt(v=>Math.min(TC_CAP,v+TC_UNIT))} style={{width:36,height:36,borderRadius:10,border:`1.5px solid ${BORDER}`,background:CARD,fontWeight:900,fontSize:18,cursor:"pointer"}}>＋</button>
           </div>
-          <button onClick={()=>go("in",amt)} style={{width:"100%",padding:"11px",borderRadius:12,border:"none",background:GP,color:"#fff",fontWeight:900,fontSize:14,cursor:"pointer",fontFamily:F,marginBottom:12}}>🌱 あずける</button>
+          <button onClick={()=>go("in",amt)} style={{width:"100%",padding:"11px",borderRadius:12,border:"none",background:GP,color:"#fff",fontWeight:900,fontSize:14,cursor:"pointer",fontFamily:F,marginBottom:12}}>🌱 預ける</button>
           {a.principal>0&&<>
-            <p style={{margin:"0 0 4px",fontSize:11.5,color:TEXTS}}>手元に もどす（あずけ中 {a.principal.toLocaleString()}pt）</p>
+            <p style={{margin:"0 0 4px",fontSize:11.5,color:TEXTS}}>手元にもどす（預け中 {a.principal.toLocaleString()}pt）</p>
             <div style={{display:"flex",gap:6,alignItems:"center"}}>
-              <input type="number" value={outAmt||""} placeholder="もどす ポイント" onChange={e=>setOutAmt(Math.max(0,Math.floor(+e.target.value||0)))} style={{flex:1,padding:"9px 10px",borderRadius:10,border:`1.5px solid ${BORDER}`,fontFamily:F,fontSize:14}}/>
-              <button onClick={()=>setOutAmt(a.principal)} style={{padding:"9px 10px",borderRadius:10,border:`1.5px solid ${BORDER}`,background:CARD,fontWeight:800,fontSize:12,cursor:"pointer",fontFamily:F}}>ぜんぶ</button>
+              <input type="number" value={outAmt||""} placeholder="もどすポイント" onChange={e=>setOutAmt(Math.max(0,Math.floor(+e.target.value||0)))} style={{flex:1,padding:"9px 10px",borderRadius:10,border:`1.5px solid ${BORDER}`,fontFamily:F,fontSize:14}}/>
+              <button onClick={()=>setOutAmt(a.principal)} style={{padding:"9px 10px",borderRadius:10,border:`1.5px solid ${BORDER}`,background:CARD,fontWeight:800,fontSize:12,cursor:"pointer",fontFamily:F}}>全部</button>
               <button onClick={()=>go("out",outAmt)} style={{padding:"9px 12px",borderRadius:10,border:"none",background:R,color:"#fff",fontWeight:900,fontSize:13,cursor:"pointer",fontFamily:F}}>出す</button>
             </div>
           </>}
         </div>
       </div>
       <div style={card}>
-        <p style={{margin:"0 0 8px",fontWeight:900,fontSize:13,color:TEXT}}>月末の利息を どうする？</p>
+        <p style={{margin:"0 0 8px",fontWeight:900,fontSize:13,color:TEXT}}>月末の利息をどうする？</p>
         <div style={{display:"flex",gap:8}}>
-          {chipBtn(a.mode!=="cash","🌱 ふやす（あずけに 足す）",()=>update(d=>tcSetMode(d,child.id,"compound")))}
-          {chipBtn(a.mode==="cash","💰 手元に うけとる",()=>update(d=>tcSetMode(d,child.id,"cash")),GOLD)}
+          {chipBtn(a.mode!=="cash","🌱 増やす（預けに足す）",()=>update(d=>tcSetMode(d,child.id,"compound")))}
+          {chipBtn(a.mode==="cash","💰 手元に受け取る",()=>update(d=>tcSetMode(d,child.id,"cash")),GOLD)}
         </div>
-        <p style={{margin:"8px 0 0",fontSize:10.5,color:MUTED,lineHeight:1.6}}>「ふやす」は 利息にも 利息が つく（複利）。「手元」は すぐ つかえるポイントに入ります（げんきん交換は 月の上限まで）。</p>
+        <p style={{margin:"8px 0 0",fontSize:10.5,color:MUTED,lineHeight:1.6}}>「増やす」は利息にも利息がつく（複利）。「手元」はすぐ使えるポイントに入ります（現金交換は月の上限まで）。</p>
       </div>
       <div style={card}>
-        <p style={{margin:"0 0 6px",fontWeight:900,fontSize:13,color:TEXT}}>🔮 みらいシミュレーター</p>
+        <p style={{margin:"0 0 6px",fontWeight:900,fontSize:13,color:TEXT}}>🔮 未来シミュレーター</p>
         <div style={{display:"flex",gap:6,alignItems:"center",marginBottom:8}}>
           <button onClick={()=>setSimAmt(v=>Math.max(TC_MIN,v-TC_UNIT))} style={{width:32,height:32,borderRadius:9,border:`1.5px solid ${BORDER}`,background:CARD,fontWeight:900,cursor:"pointer"}}>−</button>
-          <div style={{flex:1,textAlign:"center",fontWeight:900,color:TEXT}}>{simAmt.toLocaleString()}pt を あずけたら</div>
+          <div style={{flex:1,textAlign:"center",fontWeight:900,color:TEXT}}>{simAmt.toLocaleString()}pt を預けたら</div>
           <button onClick={()=>setSimAmt(v=>Math.min(TC_CAP,v+TC_UNIT))} style={{width:32,height:32,borderRadius:9,border:`1.5px solid ${BORDER}`,background:CARD,fontWeight:900,cursor:"pointer"}}>＋</button>
         </div>
         <table style={{width:"100%",fontSize:12,borderCollapse:"collapse"}}>
-          <thead><tr style={{color:MUTED,fontSize:10.5}}><th style={{textAlign:"left",padding:"2px 6px"}}></th><th style={{textAlign:"right",padding:"2px 6px"}}>ふやす 4%</th><th style={{textAlign:"right",padding:"2px 6px"}}>ふやす 5%</th><th style={{textAlign:"right",padding:"2px 6px"}}>手元 5%</th></tr></thead>
+          <thead><tr style={{color:MUTED,fontSize:10.5}}><th style={{textAlign:"left",padding:"2px 6px"}}></th><th style={{textAlign:"right",padding:"2px 6px"}}>増やす 4%</th><th style={{textAlign:"right",padding:"2px 6px"}}>増やす 5%</th><th style={{textAlign:"right",padding:"2px 6px"}}>手元 5%</th></tr></thead>
           <tbody>{[3,6,12].map(simRow)}</tbody>
         </table>
-        <p style={{margin:"6px 0 0",fontSize:10.5,color:MUTED}}>ふえる ポイントの見こみです（毎月 目標をクリアすると5%）。</p>
+        <p style={{margin:"6px 0 0",fontSize:10.5,color:MUTED}}>増えるポイントの見こみです（毎月 目標をクリアすると5%）。</p>
       </div>
     </div>
   );
@@ -3313,7 +3313,7 @@ function PointDesignSection({data, update}){
       <p style={{margin:"0 0 6px",fontWeight:900,fontSize:13,color:TEXT}}>🌱 新ポイント設計の適用（2026-11-26）</p>
       {(()=>{ const kb=Math.round((_saveHealth.bytes||0)/1024); const pct=Math.round((_saveHealth.bytes||0)/900000*100); const bad=!_saveHealth.ok||_saveHealth.failStreak>0; const ver=(()=>{try{return document.querySelector('meta[name="tane-version"]').content;}catch(e){return "?";}})(); return (
         <div style={{background:bad?RS:GS,border:`1.5px solid ${bad?R:G}`,borderRadius:12,padding:"8px 11px",margin:"0 0 10px",fontSize:11.5,lineHeight:1.7,color:TEXT}}>
-          <div style={{fontWeight:900}}>☁️ 保存の状態: {bad?"⚠️ 保存に失敗しています（設定が他の端末に届かない状態）":"ふつう"}</div>
+          <div style={{fontWeight:900}}>☁️ 保存の状態: {bad?"⚠️ 保存に失敗しています（設定が他の端末に届かない状態）":"普通"}</div>
           <div style={{color:TEXTS}}>データ量 {kb.toLocaleString()}KB（上限の約{pct}%）{_saveHealth.near&&!bad?" ⚠️ 上限に近づいています":""} ／ アプリの版 {ver}</div>
           <div style={{color:TEXTS}}>最後に保存した端末: {data._meta?`${data._meta.dev}・版 ${data._meta.ver}${data._meta.ver!==ver?"（この画面と違う版）":""}`:"（記録なし＝古い版が最後に保存した可能性）"}</div>
         </div>); })()}
@@ -3321,35 +3321,35 @@ function PointDesignSection({data, update}){
         <div>
           <p style={{margin:"0 0 8px",fontSize:12,color:TEXTS,lineHeight:1.7}}>適用ずみ（{String(applied.appliedAt||"").slice(0,10)}）。兄={nameOf(applied.broId)} / 妹={nameOf(applied.sisId)}</p>
           <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
-            {btn(B,"いまの内容を書き出す",download)}
+            {btn(B,"今の内容を書き出す",download)}
             {btn(R,"適用前に戻す",()=>{ if(window.confirm("項目・ポイント・割当を適用前の状態に戻します。\n適用後に付いたポイントの記録は消えません。戻しますか？")) update(pdRestore); })}
           </div>
           <div style={{marginTop:12,paddingTop:10,borderTop:`1px dashed ${BORDER}`}}>
             <p style={{margin:"0 0 4px",fontWeight:900,fontSize:12,color:TEXT}}>📅 毎日の日課に「平日用／休日用」を入れる</p>
-            <p style={{margin:"0 0 8px",fontSize:11,color:TEXTS,lineHeight:1.7}}>平日用は 妹: 食洗機(夕食後)・テーブルかお風呂・洗濯干し／兄: 食洗機(帰宅後)・猫のうんち。兄が「今日は部活なし」を押すと妹と同じ分担になります。休日用は 洗濯干しと食洗機を ふたりとも2回ずつ、お風呂・掃除機・猫のうんちは兄。祝日は休日用になります。いまの日課セットは保存され、あとで戻せます。</p>
+            <p style={{margin:"0 0 8px",fontSize:11,color:TEXTS,lineHeight:1.7}}>平日用は妹: 食洗機(夕食後)・テーブルかお風呂・洗濯干し／兄: 食洗機(帰宅後)・猫のうんち。兄が「今日は部活なし」を押すと妹と同じ分担になります。休日用は洗濯干しと食洗機を二人とも2回ずつ、お風呂・掃除機・猫のうんちは兄。祝日は休日用になります。今の日課セットは保存され、後で戻せます。</p>
             <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
-              {btn(GP,(data.pointDesign2026Daily||(data.dailyTaskSets||[]).some(x=>x.id==="pd_wd"))?"日課セットを入れ直す":"日課セットを入れる",()=>{ if(window.confirm("毎日の日課を「平日用／休日用」に切り替えます。いまのセットは残り、あとで戻せます。よろしいですか？")){ markLocalDefEdit(); update(pdDailyApply); } })}
+              {btn(GP,(data.pointDesign2026Daily||(data.dailyTaskSets||[]).some(x=>x.id==="pd_wd"))?"日課セットを入れ直す":"日課セットを入れる",()=>{ if(window.confirm("毎日の日課を「平日用／休日用」に切り替えます。今のセットは残り、後で戻せます。よろしいですか？")){ markLocalDefEdit(); update(pdDailyApply); } })}
               {data.pointDesign2026Daily&&btn(R,"日課を元に戻す",()=>{ if(window.confirm("日課を切り替え前に戻します。戻しますか？")){ markLocalDefEdit(); update(pdDailyRestore); } })}
             </div>
           </div>
           <div style={{marginTop:12,paddingTop:10,borderTop:`1px dashed ${BORDER}`}}>
             <p style={{margin:"0 0 4px",fontWeight:900,fontSize:12,color:TEXT}}>🌱 タネ貯金（妹・兄）</p>
-            <p style={{margin:"0 0 8px",fontSize:11,color:TEXTS,lineHeight:1.7}}>ポイントを預けると、月末に利息がつきます（基本4%、毎日のお手伝いが基準に届けば+1%で5%。利息がつくのは3万ptまで）。預け入れ・引き出しは毎月1日〜7日だけ。<b>始めると、いまの「週次利子」（残高×1%）はOFFになります。</b>元の設定は保存され、設定の「利子」から戻せます。</p>
+            <p style={{margin:"0 0 8px",fontSize:11,color:TEXTS,lineHeight:1.7}}>ポイントを預けると、月末に利息がつきます（基本4%、毎日のお手伝いが基準に届けば+1%で5%。利息がつくのは3万ptまで）。預け入れ・引き出しは毎月1日〜7日だけ。<b>始めると、今の「週次利子」（残高×1%）はOFFになります。</b>元の設定は保存され、設定の「利子」から戻せます。</p>
             {(data.taneChokin&&data.taneChokin.enabled&&Object.values(data.taneChokin.enabled).some(Boolean))?(
               <div style={{fontSize:12,color:TEXT,lineHeight:1.8}}>
-                {kids.filter(c=>tcOn(data,c.id)).map(c=>{ const ac=tcAcct(data,c.id); return <div key={c.id}>・{c.name}：預け {ac.principal.toLocaleString()}pt／利息は{ac.mode==="cash"?"手元":"ふやす"}／基準 {tcThr(data,c.id).toLocaleString()}pt</div>; })}
+                {kids.filter(c=>tcOn(data,c.id)).map(c=>{ const ac=tcAcct(data,c.id); return <div key={c.id}>・{c.name}：預け {ac.principal.toLocaleString()}pt／利息は{ac.mode==="cash"?"手元":"増やす"}／基準 {tcThr(data,c.id).toLocaleString()}pt</div>; })}
                 <p style={{margin:"6px 0 0",fontSize:10.5,color:MUTED}}>預けているポイントがあるため、子どもの画面からは外せません。</p>
               </div>
-            ):btn(GP,"タネ貯金を始める",()=>{ if(window.confirm("妹と兄でタネ貯金を始めます。いまの週次利子はOFFになります。よろしいですか？")){ update(tcStart); } })}
+            ):btn(GP,"タネ貯金を始める",()=>{ if(window.confirm("妹と兄でタネ貯金を始めます。今の週次利子はOFFになります。よろしいですか？")){ update(tcStart); } })}
           </div>
           <div style={{marginTop:12,paddingTop:10,borderTop:`1px dashed ${BORDER}`}}>
             <p style={{margin:"0 0 4px",fontWeight:900,fontSize:12,color:TEXT}}>🔁 1日の回数の上限をそろえる</p>
-            <p style={{margin:"0 0 6px",fontSize:11,color:TEXTS,lineHeight:1.7}}>実際の記録で、「学校へ行く」「お風呂を洗う」などが<b>1日に何回も</b>押されていました（過去ぶんをまとめて入れる使い方）。1日1回の家事は1回までにし、複数回ありうるものは現実的な回数にします。<b>ゴミ袋・ゴミ拾い・猫のうんち・吐いたものの片付け・靴・皿洗い・自分の洗濯物の片付けは、何回でもOK</b>です。自分で決めた上限があるものは変えません。</p>
+            <p style={{margin:"0 0 6px",fontSize:11,color:TEXTS,lineHeight:1.7}}>実際の記録で、「学校へ行く」「お風呂を洗う」などが<b>1日に何回も</b>押されていました（過去分をまとめて入れる使い方）。1日1回の家事は1回までにし、複数回ありうるものは現実的な回数にします。<b>ゴミ袋・ゴミ拾い・猫のうんち・吐いたものの片付け・靴・皿洗い・自分の洗濯物の片付けは、何回でもOK</b>です。自分で決めた上限があるものは変えません。</p>
             <ul style={{margin:"0 0 8px",paddingLeft:18,fontSize:11,color:TEXT,lineHeight:1.7,maxHeight:170,overflowY:"auto"}}>
               {(data.goodTasks||[]).filter(t=>PD_LIMITS[t.id]||PD_UNLIMITED.includes(t.id)).map(t=>{ const was=(data.pointDesign2026LimitsBackup||{})[t.id]; const before=was?pdLimitText(was):pdLimitText(t); const after=PD_UNLIMITED.includes(t.id)?"何回でもOK":pdLimitText(PD_LIMITS[t.id]); return <li key={t.id}>{t.label}: {before} → {after}{(PD_LIMITS[t.id]||{}).grp?"（同じ家事は合算）":""}</li>; })}
             </ul>
             <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
-              {btn(GP,data.pointDesign2026LimitsBackup?"上限を入れ直す":"上限をそろえる",()=>{ if(window.confirm("1日の回数の上限をそろえます（自分で決めた上限は変えません）。いまの設定は保存され、あとで戻せます。よろしいですか？")){ markLocalDefEdit(); update(pdLimitsApply); } })}
+              {btn(GP,data.pointDesign2026LimitsBackup?"上限を入れ直す":"上限をそろえる",()=>{ if(window.confirm("1日の回数の上限をそろえます（自分で決めた上限は変えません）。今の設定は保存され、後で戻せます。よろしいですか？")){ markLocalDefEdit(); update(pdLimitsApply); } })}
               {data.pointDesign2026LimitsBackup&&btn(R,"上限を元に戻す",()=>{ if(window.confirm("上限をそろえる前に戻します。戻しますか？")){ markLocalDefEdit(); update(pdLimitsRestore); } })}
             </div>
           </div>
@@ -3363,51 +3363,51 @@ function PointDesignSection({data, update}){
                   <li>{pv.orphans.length?`片づける番号: ${pv.orphans.join("、")}`:"片づける番号: なし"}</li>
                 </ul>
                 <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
-                  {btn(GP,"整理する",()=>{ if(window.confirm("古い項目を消し、存在しない番号を片づけます。いまの内容は保存され、あとで戻せます。よろしいですか？")){ markLocalDefEdit(); update(pdCleanup); } },(!pv.tasks.length&&!pv.orphans.length))}
+                  {btn(GP,"整理する",()=>{ if(window.confirm("古い項目を消し、存在しない番号を片づけます。今の内容は保存され、後で戻せます。よろしいですか？")){ markLocalDefEdit(); update(pdCleanup); } },(!pv.tasks.length&&!pv.orphans.length))}
                   {done&&btn(R,"整理を元に戻す",()=>{ if(window.confirm("整理の前の状態に戻します。戻しますか？")){ markLocalDefEdit(); update(pdCleanupRestore); } })}
                 </div>
               </div>); })()}
-            <p style={{margin:"0 0 4px",fontWeight:900,fontSize:12,color:TEXT}}>🎁 ごほうびの値段を 3pt＝1円に そろえる</p>
-            <p style={{margin:"0 0 4px",fontSize:11,color:TEXTS,lineHeight:1.7}}>前は4pt＝1円（500円＝2,000pt）でした。同じ「円ぶん」を保つため、現金以外のごほうびを×0.75にします（5pt単位）。500円交換は設定ずみ（1,500pt）です。</p>
+            <p style={{margin:"0 0 4px",fontWeight:900,fontSize:12,color:TEXT}}>🎁 ごほうびの値段を 3pt＝1円にそろえる</p>
+            <p style={{margin:"0 0 4px",fontSize:11,color:TEXTS,lineHeight:1.7}}>前は4pt＝1円（500円＝2,000pt）でした。同じ「円分」を保つため、現金以外のごほうびを×0.75にします（5pt単位）。500円交換は設定ずみ（1,500pt）です。</p>
             <ul style={{margin:"0 0 6px",paddingLeft:18,fontSize:11,color:TEXT,lineHeight:1.7}}>
               {(data.rewards||[]).filter(r=>!r.cashYen).map(r=>{ const base=(data.pointDesign2026RewardsBackup||{})[r.id]; const from=base!==undefined?base:r.cost; const to=pdRewardNew(from); return <li key={r.id}>{r.label}: {from}pt → {to}pt（{yenText(to)}）{r.cost===to&&base!==undefined?" ✓":""}</li>; })}
             </ul>
             <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
-              {btn(GP,data.pointDesign2026RewardsBackup?"値段を入れ直す":"値段をそろえる",()=>{ if(window.confirm("ごほうびの値段を×0.75にします（500円交換は変えません）。いまの値段は保存され、あとで戻せます。よろしいですか？")){ markLocalDefEdit(); update(pdRewardRescale); } })}
+              {btn(GP,data.pointDesign2026RewardsBackup?"値段を入れ直す":"値段をそろえる",()=>{ if(window.confirm("ごほうびの値段を×0.75にします（500円交換は変えません）。今の値段は保存され、後で戻せます。よろしいですか？")){ markLocalDefEdit(); update(pdRewardRescale); } })}
               {data.pointDesign2026RewardsBackup&&btn(R,"値段を元に戻す",()=>{ if(window.confirm("ごほうびの値段をそろえる前に戻します。戻しますか？")){ markLocalDefEdit(); update(pdRewardRestore); } })}
             </div>
           </div>
           <div style={{marginTop:12,paddingTop:10,borderTop:`1px dashed ${BORDER}`}}>
-            <p style={{margin:"0 0 4px",fontWeight:900,fontSize:12,color:TEXT}}>🌟 推し株を おわりにする</p>
+            <p style={{margin:"0 0 4px",fontWeight:900,fontSize:12,color:TEXT}}>🌟 推し株を終わりにする</p>
             {data.oshiClosed?(
-              <p style={{margin:0,fontSize:11,color:TEXTS,lineHeight:1.7}}>おわりになりました（{String(data.oshiClosed.at||"").slice(0,10)}・アプリを開いたときに自動で実行）。払い戻し: {Object.entries(data.oshiClosed.refunds||{}).map(([cid,v])=>`${nameOf(cid)} ${Number(v).toLocaleString()}pt（${yenText(v)}）`).join(" ／ ")||"なし"}</p>
+              <p style={{margin:0,fontSize:11,color:TEXTS,lineHeight:1.7}}>終わりになりました（{String(data.oshiClosed.at||"").slice(0,10)}・アプリを開いた時に自動で実行）。払い戻し: {Object.entries(data.oshiClosed.refunds||{}).map(([cid,v])=>`${nameOf(cid)} ${Number(v).toLocaleString()}pt（${yenText(v)}）`).join(" ／ ")||"なし"}</p>
             ):(
               <div>
-                <p style={{margin:"0 0 6px",fontSize:11,color:TEXTS,lineHeight:1.7}}>「ためる」の「🌟推し株」をなくします。いま持っている株は、<b>買ったときの値段</b>でポイントに戻します（値上がり・値下がりは出しません）。配当は今後つきません。</p>
+                <p style={{margin:"0 0 6px",fontSize:11,color:TEXTS,lineHeight:1.7}}>「貯める」の「🌟推し株」をなくします。今持っている株は、<b>買った時の値段</b>でポイントに戻します（値上がり・値下がりは出しません）。配当は今後つきません。</p>
                 <ul style={{margin:"0 0 8px",paddingLeft:18,fontSize:11,color:TEXT,lineHeight:1.7}}>
                   {kids.map(c=>{ const amt=oshiHoldingsCost(data,c.id); return <li key={c.id}>{c.name}: {amt>0?`${amt.toLocaleString()}pt（${yenText(amt)}）を払い戻し`:"持っている株なし"}</li>; })}
                 </ul>
-                {btn(R,"推し株をおわりにして払い戻す",()=>{ if(window.confirm("推し株を終了し、持っている株を買った値段でポイントに戻します。元には戻せません。よろしいですか？")){ markLocalUserDataEdit('holdings'); update(oshiClose); } })}
+                {btn(R,"推し株を終わりにして払い戻す",()=>{ if(window.confirm("推し株を終了し、持っている株を買った値段でポイントに戻します。元には戻せません。よろしいですか？")){ markLocalUserDataEdit('holdings'); update(oshiClose); } })}
               </div>
             )}
           </div>
         </div>
       ):(
         <div style={{display:"flex",flexDirection:"column",gap:8}}>
-          <p style={{margin:0,fontSize:11,color:TEXTS,lineHeight:1.7}}>変わること（いまの項目にあるものだけ）:</p>
+          <p style={{margin:0,fontSize:11,color:TEXTS,lineHeight:1.7}}>変わること（今の項目にあるものだけ）:</p>
           <ul style={{margin:0,paddingLeft:18,fontSize:11,color:TEXT,lineHeight:1.7}}>
             {lines.map((l,i)=><li key={i}>{l}</li>)}
             <li>新しい項目を{addCount}個追加（部屋セット・習い事・大会・検定・通知表など）</li>
             <li>100pt以上の項目は親の承認が必要に／同じ項目の回数上限（1日・週・月）</li>
-            <li>月の現金交換の上限: 妹5,000円・兄10,000円（あとで変更できます）</li>
+            <li>月の現金交換の上限: 妹5,000円・兄10,000円（後で変更できます）</li>
           </ul>
           {sel(sis,setSis,"妹")}
           {sel(bro,setBro,"兄")}
-          <p style={{margin:0,fontSize:10,color:MUTED,lineHeight:1.6}}>習い事の項目は妹だけ、0時就寝は兄だけに表示されます。いま「割り当て」が空の子は、いま見えている項目に新しい項目を足した専用リストになります（見え方は変わりません）。適用前の内容はこの家のデータ内に保存され、「適用前に戻す」で戻せます。</p>
+          <p style={{margin:0,fontSize:10,color:MUTED,lineHeight:1.6}}>習い事の項目は妹だけ、0時就寝は兄だけに表示されます。今「割り当て」が空の子は、今見えている項目に新しい項目を足した専用リストになります（見え方は変わりません）。適用前の内容はこの家のデータ内に保存され、「適用前に戻す」で戻せます。</p>
           <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
-            {btn(B,"いまの内容を書き出す",download)}
+            {btn(B,"今の内容を書き出す",download)}
             {needV2&&btn(R,"適用前に戻す",()=>{ if(window.confirm("項目・ポイント・割当・上限の設定を適用前の状態に戻します。戻しますか？")) update(pdRestore); })}
-            {btn(GP,needV2?"追加分を適用する":"適用する",()=>{ if(window.confirm("新ポイント設計を適用します。いまの内容は保存され、あとで戻せます。よろしいですか？")) { markLocalDefEdit(); update(d=>pdApply(d,sis,bro)); }; },!sis||!bro||sis===bro)}
+            {btn(GP,needV2?"追加分を適用する":"適用する",()=>{ if(window.confirm("新ポイント設計を適用します。今の内容は保存され、後で戻せます。よろしいですか？")) { markLocalDefEdit(); update(d=>pdApply(d,sis,bro)); }; },!sis||!bro||sis===bro)}
           </div>
         </div>
       )}
@@ -3810,23 +3810,23 @@ function SettingsModal({data, update, onClose, currentMemberId}) {
               <p style={{color:MUTED,fontSize:12,fontWeight:800,margin:"16px 0 8px"}}>子どもの画面のボタン</p>
               <button onClick={()=>update(d=>({...d,familySettings:{...(d.familySettings||{}),showTransfer:!(d.familySettings||{}).showTransfer}}))} style={{width:"100%",display:"flex",alignItems:"center",gap:10,padding:"12px 14px",borderRadius:14,border:`2px solid ${(data.familySettings||{}).showTransfer?G:BORDER}`,background:(data.familySettings||{}).showTransfer?GS:CARD,cursor:"pointer",fontFamily:F,textAlign:"left"}}>
                 <span style={{fontSize:20}}>💸</span>
-                <span style={{flex:1}}><span style={{display:"block",fontWeight:800,fontSize:13,color:TEXT}}>「おくる」ボタンを 出す</span><span style={{display:"block",fontSize:11,color:MUTED,lineHeight:1.5}}>きょうだいへ ポイントを おくる機能。ふだんは 使わないので 初期は かくしています。</span></span>
+                <span style={{flex:1}}><span style={{display:"block",fontWeight:800,fontSize:13,color:TEXT}}>「送る」ボタンを出す</span><span style={{display:"block",fontSize:11,color:MUTED,lineHeight:1.5}}>兄妹へポイントを送る機能。ふだんは使わないので初期はかくしています。</span></span>
                 <span style={{fontWeight:900,color:(data.familySettings||{}).showTransfer?GP:MUTED}}>{(data.familySettings||{}).showTransfer?"ON":"OFF"}</span>
               </button>
             </div>);
           })()}
           {settingsTab==="help"&&(
             <div>
-              <p style={{color:MUTED,fontSize:12,fontWeight:800,margin:"0 0 12px"}}>つかいかたの基本</p>
+              <p style={{color:MUTED,fontSize:12,fontWeight:800,margin:"0 0 12px"}}>使いかたの基本</p>
               <div style={{background:BG,border:`1.5px solid ${BORDER}`,borderRadius:14,padding:"13px 15px",marginBottom:14}}>
-                {[["1","お手伝いをやったら、子どもが自分のページでタップして記録"],["2","（承認がONのとき）ここの「承認まち」で親がOKを出すとポイントが入る"],["3","たまったポイントは「ためる」タブでごほうびと交換"]].map(([n,t])=>(
+                {[["1","お手伝いをやったら、子どもが自分のページでタップして記録"],["2","（承認がONの時）ここの「承認まち」で親がOKを出すとポイントが入る"],["3","貯まったポイントは「貯める」タブでごほうびと交換"]].map(([n,t])=>(
                   <div key={n} style={{display:"flex",gap:9,alignItems:"flex-start",marginBottom:7}}>
                     <div style={{width:20,height:20,borderRadius:"50%",background:GP,color:"#fff",fontSize:11,fontWeight:900,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>{n}</div>
                     <div style={{fontSize:12.5,color:TEXT,fontWeight:700,lineHeight:1.6}}>{t}</div>
                   </div>
                 ))}
               </div>
-              <p style={{color:MUTED,fontSize:12,lineHeight:1.7,margin:"0 0 12px"}}>下のボタンを押すと、はじめてのチュートリアルと各タブのヒント💡が、家族みんなの画面でもう一度表示されるようになります（記録やポイントは消えません）。</p>
+              <p style={{color:MUTED,fontSize:12,lineHeight:1.7,margin:"0 0 12px"}}>下のボタンを押すと、初めてのチュートリアルと各タブのヒント💡が、家族みんなの画面でもう一度表示されるようになります（記録やポイントは消えません）。</p>
               <button onClick={()=>{
                 // 空{}に戻すとmigrateが「既存家族は全員既読」と埋め戻すため、_replayマーカーを残して空にする
                 update(d=>({...d,tutorialSeen:{_replay:true},parentGuideDone:false}));
@@ -3888,7 +3888,7 @@ function SettingsModal({data, update, onClose, currentMemberId}) {
                           −減算
                         </button>
                       </div>
-                      {/* 育成タマゴ・ガチャチケットのプレゼントは、育成廃止＆ガチャ→まいにちのタネ化に伴い撤去 */}
+                      {/* 育成タマゴ・ガチャチケットのプレゼントは、育成廃止＆ガチャ→毎日のタネ化に伴い撤去 */}
                     </div>
                   )}
                 </div>
@@ -3911,7 +3911,7 @@ function SettingsModal({data, update, onClose, currentMemberId}) {
           {/* ── 個別タスク割り当てタブ ── */}
           {settingsTab==="assign"&&(
             <div>
-              {/* ── 作り置き（ストック）: 誰にも見せずに用意しておき、あとで個人に当てはめる ── */}
+              {/* ── 作り置き（ストック）: 誰にも見せずに用意しておき、後で個人に当てはめる ── */}
               {(()=>{
                 const stockIds=((data.myTaskIds||{})._stock)||[];
                 const stockTasks=(data.goodTasks||[]).filter(t=>stockIds.includes(t.id));
@@ -4055,7 +4055,7 @@ function SettingsModal({data, update, onClose, currentMemberId}) {
           {/* ── 特典管理タブ ── */}
           {settingsTab==="rewards"&&(
             <div>
-              <p style={{color:MUTED,fontSize:12,fontWeight:800,margin:"0 0 12px"}}>こうかんアイテムの管理</p>
+              <p style={{color:MUTED,fontSize:12,fontWeight:800,margin:"0 0 12px"}}>交換アイテムの管理</p>
               {(data.rewards||[]).map(r=>(
                 <div key={r.id}>
                   {smEditReward?.id===r.id ? (
@@ -4133,7 +4133,7 @@ function SettingsModal({data, update, onClose, currentMemberId}) {
                         <div style={{fontWeight:700,fontSize:13}}>{m.name}</div>
                         <div style={{color:MUTED,fontSize:11}}>PIN: {'*'.repeat(4)}</div>
                       </div>
-                      <PromptModalButton btnLabel="PIN変更" title={`${m.name}の あたらしい PIN`} desc="4けたの すうじを いれてね" type="number" maxLen={4} placeholder="0000"
+                      <PromptModalButton btnLabel="PIN変更" title={`${m.name}の新しい PIN`} desc="4けたのすうじを入れてね" type="number" maxLen={4} placeholder="0000"
                         btnStyle={{padding:"6px 12px",background:`${B}15`,border:`1.5px solid ${B}`,borderRadius:8,color:B,fontWeight:700,fontSize:11,cursor:"pointer",fontFamily:F}}
                         onSubmit={(np)=>{
                           if(!np||np.length!==4){alert("4桁の数字を入力してください");return;}
@@ -4188,7 +4188,7 @@ function SettingsModal({data, update, onClose, currentMemberId}) {
                           })); }}/>
                         {data.children.some(c=>c.id===m.id)&&data.children.length>1&&(
                           <button onClick={()=>{
-                            if(!confirm(`${m.name} を削除しますか？\n履歴・家計簿・目標もすべて消えます（元に戻せません）`))return;
+                            if(!confirm(`${m.name} を削除しますか？\n履歴・家計簿・目標も全て消えます（元に戻せません）`))return;
                             markLocalUserDataEdit();
                             update(d=>({...d,
                               children:d.children.filter(c=>c.id!==m.id),
@@ -4208,7 +4208,7 @@ function SettingsModal({data, update, onClose, currentMemberId}) {
                 <div style={{background:`${G}08`,border:`2px dashed ${G}`,borderRadius:12,padding:12,marginBottom:10}}>
                   <div style={{display:"flex",gap:8,marginBottom:8}}>
                     <input value={mEmoji} onChange={e=>setMEmoji(e.target.value)} style={{...INP,width:54}} placeholder="絵文字"/>
-                    <input value={mName} onChange={e=>setMName(e.target.value)} maxLength={10} style={INP} placeholder="なまえ（例：たろう）"/>
+                    <input value={mName} onChange={e=>setMName(e.target.value)} maxLength={10} style={INP} placeholder="名前（例：たろう）"/>
                   </div>
                   <div style={{display:"flex",gap:6,marginBottom:10}}>
                     {[["junior","小学生"],["teen","中高生"]].map(([k,l])=>(
@@ -4228,7 +4228,7 @@ function SettingsModal({data, update, onClose, currentMemberId}) {
                     }} style={{flex:1,background:G,border:"none",borderRadius:10,padding:"10px",color:"#fff",fontWeight:800,fontSize:13,cursor:"pointer",fontFamily:F}}>追加する</button>
                     <button onClick={()=>setMAddOpen(false)} style={{padding:"10px 14px",background:"none",border:`1.5px solid ${BORDER}`,borderRadius:10,color:MUTED,fontWeight:700,fontSize:13,cursor:"pointer",fontFamily:F}}>キャンセル</button>
                   </div>
-                  <p style={{color:MUTED,fontSize:10.5,margin:"8px 0 0"}}>暗証番号は、本人がはじめてページを開くときに設定します</p>
+                  <p style={{color:MUTED,fontSize:10.5,margin:"8px 0 0"}}>暗証番号は、本人が初めてページを開く時に設定します</p>
                 </div>
               ) : (
                 <button onClick={()=>setMAddOpen(true)} style={{width:"100%",background:`${G}12`,border:`1.5px solid ${G}`,borderRadius:10,padding:"10px 0",color:G,fontWeight:800,fontSize:13,cursor:"pointer",fontFamily:F,marginBottom:10}}>＋ 子どもを追加</button>
@@ -4316,14 +4316,14 @@ function SettingsModal({data, update, onClose, currentMemberId}) {
                       <span style={{fontWeight:900,fontSize:12,color:R}}>{r.ever?`${r.days}日 ログインなし`:"まだ未ログイン"}</span>
                     </div>
                   ))}
-                  <div style={{fontSize:10.5,color:TEXTS,fontWeight:700,marginTop:6,lineHeight:1.5}}>声かけのチャンスです。「今日のやくそく」を見に誘ってみましょう。学習の連続が途切れる前のひと声が継続のコツです。</div>
+                  <div style={{fontSize:10.5,color:TEXTS,fontWeight:700,marginTop:6,lineHeight:1.5}}>声かけのチャンスです。「今日の約束」を見に誘ってみましょう。学習の連続が途切れる前のひと声が継続のコツです。</div>
                 </div>);
               })()}
               {/* 承認モード切り替え */}
               <div style={{background:CARD,border:`1.5px solid ${BORDER}`,borderRadius:14,padding:"14px 16px",marginBottom:12,display:"flex",alignItems:"center",gap:12}}>
                 <div style={{flex:1}}>
                   <div style={{fontWeight:800,fontSize:14,color:TEXT}}>タスク承認が必要</div>
-                  <div style={{color:MUTED,fontSize:11,marginTop:2}}>ONにすると、子どものお手伝い記録を親が承認（※毎日タスクとまいにちのタネは対象外＝即時付与）</div>
+                  <div style={{color:MUTED,fontSize:11,marginTop:2}}>ONにすると、子どものお手伝い記録を親が承認（※毎日タスクと毎日のタネは対象外＝即時付与）</div>
                 </div>
                 <button onClick={()=>update(d=>({...d,familySettings:{...(d.familySettings||{}),requireApproval:!fs.requireApproval}}))}
                   style={{position:"relative",width:48,height:26,borderRadius:13,background:fs.requireApproval?G:BORDER,border:"none",cursor:"pointer",transition:"background .2s"}}>
@@ -4346,7 +4346,7 @@ function SettingsModal({data, update, onClose, currentMemberId}) {
                     <span style={{width:64,fontSize:12,fontWeight:700,color:TEXT}}>{c.name}</span>
                     <input type="number" min="0" step="500" value={((fs.monthlyCashCap||{})[c.id])||0} onChange={e=>{const v=Math.max(0,parseInt(e.target.value||"0",10)||0);update(d=>({...d,familySettings:{...(d.familySettings||{}),monthlyCashCap:{...((d.familySettings||{}).monthlyCashCap||{}),[c.id]:v}}}));}} style={{width:90,padding:"6px 8px",borderRadius:8,border:`1.5px solid ${BORDER}`,fontFamily:F,fontSize:13}}/>
                     <span style={{fontSize:12,color:TEXTS,fontWeight:700}}>円／月</span>
-                    {cl&&<span style={{fontSize:11,color:MUTED}}>今月のこり{cl.left}円</span>}
+                    {cl&&<span style={{fontSize:11,color:MUTED}}>今月残り{cl.left}円</span>}
                   </div>);
                 })}
               </div>
@@ -4477,7 +4477,7 @@ function SettingsModal({data, update, onClose, currentMemberId}) {
                 {inTrial?(<>
                   <div style={{fontSize:12,color:GP,fontWeight:800,marginBottom:4}}>🎉 無料体験中</div>
                   <div style={{fontSize:24,fontWeight:900,color:GP}}>あと {trialDaysLeft}日</div>
-                  <div style={{fontSize:11,color:MUTED,marginTop:6}}>体験中はすべての機能が使えます。体験が終わっても自動課金はされません。</div>
+                  <div style={{fontSize:11,color:MUTED,marginTop:6}}>体験中は全ての機能が使えます。体験が終わっても自動課金はされません。</div>
                 </>):trialStart?(<>
                   <div style={{fontSize:13,fontWeight:900,color:TEXT,marginBottom:4}}>無料体験は終了しました</div>
                   <div style={{fontSize:11,color:MUTED}}>下のプランから選んでご継続いただけます。</div>
@@ -4701,11 +4701,11 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
     onContextMenu:e=>e.preventDefault(),
     onClick:()=>{ if(lpFired.current){ lpFired.current=false; return; } run(); },
   });
-  const [showSecretCode, setShowSecretCode] = useState(false);   // 名前の長押しで開く、ひみつコード入力
-  const [showSecretMage, setShowSecretMage] = useState(false);   // ひみつの魔法使い 全画面ビュー
+  const [showSecretCode, setShowSecretCode] = useState(false);   // 名前の長押しで開く、秘密コード入力
+  const [showSecretMage, setShowSecretMage] = useState(false);   // 秘密の魔法使い全画面ビュー
   const secretLongPress = useLongPress(()=>{ taneHaptic("tap"); setShowSecretCode(true); }, 600);
   const [scrollY, setScrollY] = useState(0);   // iOS風 大きいタイトルのスクロール縮小用
-  const [showTips, setShowTips] = useState(false);   // まめちしき(旧・学ぶタブ)を毎日タブ内で開閉
+  const [showTips, setShowTips] = useState(false);   // 豆知識(旧・学ぶタブ)を毎日タブ内で開閉
   // スクロール縮小演出。rAFで1フレーム1回に間引き＋56pxでクランプ＋同値なら更新しない。
   // ※旧実装は毎スクロールイベントで巨大ChildScreen全体を再描画し、慣性スクロール中にログ全走査が多発してカクついた。
   useEffect(()=>{ let raf=0;
@@ -4755,10 +4755,10 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
   const showGacha   = gameMode !== "money";   // デイリーガチャ
   const showBattleF = false;    // モンスターバトルは撤去（別アプリ化のため docs/battle_system_spec.md に保存）。gameModeは他UIで使用
   const showExpedF  = false;    // とっくんの旅は撤去（純化）。gameModeは他UIで使用
-  const showMissions= gameMode !== "money";   // きょうのミッション
+  const showMissions= gameMode !== "money";   // 今日のミッション
   const thisMonth = new Date().toISOString().slice(0,7);
   const monthDelta = (data.logs||[]).filter(l=>l.cid===child.id&&(l.date||"").startsWith(thisMonth)).reduce((s,l)=>s+l.pts,0);
-  // 🌱 これまでにためた合計（累計・リセットしないのがうちの強み。競合の要望上位を先取り）
+  // 🌱 これまでに貯めた合計（累計・リセットしないのがうちの強み。競合の要望上位を先取り）
   const lifetimeEarned = (data.logs||[]).filter(l=>l.cid===child.id&&l.pts>0).reduce((s,l)=>s+l.pts,0);
   const myBal    = bal(data.logs, child.id);
   const myLogs   = (data.logs||[]).filter(l=>l.cid===child.id);
@@ -4846,12 +4846,12 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
     const _myPend=(data.pendingRedemptions||[]).filter(p=>p.cid===child.id);
     if(_myPend.some(p=>p.rewardId===r.id)){ setRewardPop(null); setFlash({pts:0,emoji:"⏳",pending:true}); setTimeout(()=>setFlash(null),1200); return; }
     const _pendSum=_myPend.reduce((sum,p)=>sum+(p.cost||0),0);
-    if(bal(data.logs,child.id)-_pendSum < r.cost){ setRewardPop(null); alert("しんせい中のぶんをあわせると ポイントがたりないよ"); return; }
+    if(bal(data.logs,child.id)-_pendSum < r.cost){ setRewardPop(null); alert("申請中の分を合わせるとポイントがたりないよ"); return; }
     if(r.cashYen){
       const _cr = pdCashRuleCheck(data, cashChk);
       if(!_cr.ok){ alert("現金に交換するには、ルールを全部守る必要があるよ。\n\n"+_cr.miss.map(m=>"・"+m).join("\n")); return; }
       const _cl = pdCashLeft(data, child.id, r.cashYen);
-      if(_cl && r.cashYen > _cl.left){ setRewardPop(null); alert(`今月の げんきん交換は ${_cl.cap}円まで だよ（のこり ${_cl.left}円）。ポイントは 来月に つかえるよ`); return; }
+      if(_cl && r.cashYen > _cl.left){ setRewardPop(null); alert(`今月の現金交換は ${_cl.cap}円までだよ（残り ${_cl.left}円）。ポイントは来月に使えるよ`); return; }
     }
     setRewardPop(null);
     const _rfs = data.familySettings || INIT.familySettings;
@@ -4867,8 +4867,8 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
   };
 
   const hasTicket = (data.battleTickets?.[child.id]||0) > 0;
-  // 🌱 まいにちのタネ（ログインボーナス）：ランダム・レア・チケットを廃止し射幸性カット。
-  //   毎日ひらく理由(開ける演出)は維持。ポイントは固定＋連続日数で少し増える。図鑑は順番に解放。
+  // 🌱 毎日のタネ（ログインボーナス）：ランダム・レア・チケットを廃止し射幸性カット。
+  //   毎日開く理由(開ける演出)は維持。ポイントは固定＋連続日数で少し増える。図鑑は順番に解放。
   const doGacha = () => {
     if (gachaBusyRef.current) return;   // 連打ガード
     if (todayDone) return;              // 1日1回のみ
@@ -4885,12 +4885,12 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
     const collItem = GACHA_ITEMS.find(i=>!owned[i.id]) || null;
     const isNewItem = !!collItem;
     const todayTasks = myLogs.filter(l=>(l.type==="good"||l.type==="daily")&&isTodayLocal(l.date)).length;
-    const finalRes = { id:"daily", label:"まいにちのタネ", rate:30, pts:dayPts, bonusPts:bonus, theme, collItem, isNewItem, todayTasks, streakDay:newCur, simpleAnim:!!(data.familySettings?.gachaSimple) };
+    const finalRes = { id:"daily", label:"毎日のタネ", rate:30, pts:dayPts, bonusPts:bonus, theme, collItem, isNewItem, todayTasks, streakDay:newCur, simpleAnim:!!(data.familySettings?.gachaSimple) };
     setGachaRes(finalRes);
     taneHaptic("success");
     update(d => gachaDoneToday(d,child.id) ? d : ({
       ...d,
-      logs: (()=>{ const _e={ id:`gacha_${child.id}_${today}`, cid:child.id, type:"gacha", label:`🌱 まいにちのタネ（+${dayPts}pt${newCur>=2?` ・連続${newCur}日`:""}）`, pts:dayPts, date:new Date().toISOString(), tierId:"daily", collItemId:collItem?.id }; addLogToFirestore(_e); return[_e,...d.logs]; })(),
+      logs: (()=>{ const _e={ id:`gacha_${child.id}_${today}`, cid:child.id, type:"gacha", label:`🌱 毎日のタネ（+${dayPts}pt${newCur>=2?` ・連続${newCur}日`:""}）`, pts:dayPts, date:new Date().toISOString(), tierId:"daily", collItemId:collItem?.id }; addLogToFirestore(_e); return[_e,...d.logs]; })(),
       gachaDate: {...(d.gachaDate||{}), [child.id]: today},
       streak: {...(d.streak||{}), [child.id]: { cur:newCur, max:Math.max(prev.max||0,newCur), last:today }},
       gachaCollection: collItem ? {...(d.gachaCollection||{}), [child.id]: {...(d.gachaCollection?.[child.id]||{}), [collItem.id]:((d.gachaCollection?.[child.id]?.[collItem.id]||0)+1)}} : (d.gachaCollection||{}),
@@ -4952,8 +4952,8 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
 
   // 4-tab grouped nav（学ぶは独立タブをやめ「毎日」内に差し込み＝North StarのシンプルIA）
   const MAIN_TABS = isJunior
-    ? [["daily","📋 まいにち"],["tasks","✅ やること"],["goals","🌱 ためる"]]
-    : [["daily","毎日"],["activity","活動"],["money","ためる"],["more","記録"]];
+    ? [["daily","📋 毎日"],["tasks","✅ やること"],["goals","🌱 貯める"]]
+    : [["daily","毎日"],["activity","活動"],["money","貯める"],["more","記録"]];
   // 新タブ体系マッピング（旧→新）
   const tabAlias = {
     tasks:"activity", invest:"money", kakeibo:"money",
@@ -4973,7 +4973,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
       {showSecretMage && <SecretMageModal child={child} data={data} onClose={()=>setShowSecretMage(false)}/>}
       {/* ヒーローエリア */}
       {lineUI ? (()=>{
-        const titleMapL={daily:"きょう",activity:"かつどう",tasks:"やること",money:"ためる",goals:"ためる",learn:"まなぶ",more:"きろく"};
+        const titleMapL={daily:"今日",activity:"活動",tasks:"やること",money:"貯める",goals:"貯める",learn:"まなぶ",more:"記録"};
         const titleL=titleMapL[effectiveTab]||"Tane Money";
         const pendN=(data.pendingApprovals||[]).length+(data.pendingRedemptions||[]).length;
         const agL=myGoals.find(g=>!g.done&&g.target>0);
@@ -4992,7 +4992,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
           <button onClick={onBack} style={{width:36,height:36,border:"none",background:"none",fontSize:26,color:TEXT,cursor:"pointer",lineHeight:1}}>‹</button>
           <div style={{fontWeight:900,fontSize:17,color:TEXT}}>{titleL}</div>
           <div style={{display:"flex",alignItems:"center"}}>
-          <button onClick={openNews} aria-label="おしらせ" style={{width:36,height:36,border:"none",background:"none",fontSize:19,cursor:"pointer",position:"relative"}}>
+          <button onClick={openNews} aria-label="お知らせ" style={{width:36,height:36,border:"none",background:"none",fontSize:19,cursor:"pointer",position:"relative"}}>
             🔔
             {hasNews&&(<span style={{position:"absolute",top:5,right:4,width:9,height:9,borderRadius:"50%",background:R,border:"1.5px solid #fff"}}/>)}
           </button>
@@ -5018,15 +5018,15 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
             : <Buddy child={child} data={data} size={76} update={update} compact={true} light noChange/>}
         </div>
         <div style={{display:"flex",padding:"0 10px 8px"}}>
-          {act("📋",ykLeft>0?`やくそく あと${ykLeft}`:"やくそく",()=>setTab("daily"),ykLeft>0)}
+          {act("📋",ykLeft>0?`約束あと${ykLeft}`:"約束",()=>setTab("daily"),ykLeft>0)}
           {act("✅","おてつだい",()=>setTab(isJunior?"tasks":"activity"))}
-          {act("🎁","こうかん",()=>goMoney("rewards"))}
-          {tcOn(data,child.id)?act("🌱","タネ貯金",()=>goMoney("chokin")):act("🎯","もくひょう",()=>goMoney("goals"))}
-          {(data.familySettings||{}).showTransfer&&act("💸","おくる",()=>setShowTransfer(true))}
+          {act("🎁","交換",()=>goMoney("rewards"))}
+          {tcOn(data,child.id)?act("🌱","タネ貯金",()=>goMoney("chokin")):act("🎯","目標",()=>goMoney("goals"))}
+          {(data.familySettings||{}).showTransfer&&act("💸","送る",()=>setShowTransfer(true))}
         </div>
         {agL&&(()=>{const pct=Math.min(100,Math.round(myBal/agL.target*100));const rem=Math.max(0,agL.target-myBal);return(
           <div style={{padding:"0 16px 14px"}}>
-            <div style={{display:"flex",justifyContent:"space-between",fontSize:11,color:TEXTS,marginBottom:4,fontWeight:700}}><span>🎯 {agL.label}</span><span>{rem>0?`あと ${rem.toLocaleString()}pt（${yenText(rem)}）`:"たっせい！🎉"}</span></div>
+            <div style={{display:"flex",justifyContent:"space-between",fontSize:11,color:TEXTS,marginBottom:4,fontWeight:700}}><span>🎯 {agL.label}</span><span>{rem>0?`あと ${rem.toLocaleString()}pt（${yenText(rem)}）`:"達成！🎉"}</span></div>
             <div style={{height:6,borderRadius:999,background:LINE_LINE,overflow:"hidden"}}><div style={{height:"100%",width:`${pct}%`,borderRadius:999,background:G,transition:"width .4s"}}/></div>
           </div>);})()}
       </div>
@@ -5073,7 +5073,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
           if(m.isFinal) return null;          // 最終形はヒント非表示
           const ready=m.canEvolve;
           const eggS = m.curId==="egg" || /_egg$/.test(String(m.curId));  // 卵は「うまれる」
-          const label = ready ? (eggS?"🐣 いまなら うまれるよ！":"🌟 いまならしんかできるよ！")
+          const label = ready ? (eggS?"🐣 いまならうまれるよ！":"🌟 いまならしんかできるよ！")
             : !m.growthOk ? `${eggS?"🐣":"🌟"} あと${m.growthRemain}で${eggS?"うまれる":"しんか"}よ！`
             : `⏳ ${fmtTimeRemain(m.timeRemainMs)}で${eggS?"うまれる":"しんか"}`;
           return(
@@ -5105,12 +5105,12 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
                 {curStreak>=3&&<span style={{fontSize:11,background:"rgba(255,200,0,0.2)",color:"#fde68a",padding:"2px 7px",borderRadius:999,fontWeight:700}}>🔥 {curStreak}日</span>}
               </div>
             </div>
-            <button onClick={()=>setShowTransfer(true)} style={{background:"rgba(255,255,255,0.18)",border:"1.5px solid rgba(255,255,255,0.3)",borderRadius:12,padding:"8px 14px",color:"#fff",fontSize:12,fontWeight:800,cursor:"pointer",fontFamily:F}}><Ico name="billfly" fb="💸" size={14} style={{marginRight:3}}/>おくる</button>
+            <button onClick={()=>setShowTransfer(true)} style={{background:"rgba(255,255,255,0.18)",border:"1.5px solid rgba(255,255,255,0.3)",borderRadius:12,padding:"8px 14px",color:"#fff",fontSize:12,fontWeight:800,cursor:"pointer",fontFamily:F}}><Ico name="billfly" fb="💸" size={14} style={{marginRight:3}}/>送る</button>
           </div>
           {(()=>{const ag=myGoals.find(g=>!g.done&&g.target>0);if(!ag)return null;const pct=Math.min(100,Math.round(myBal/ag.target*100));const rem=Math.max(0,ag.target-myBal);return(
             <div style={{marginTop:10}}>
               <div style={{display:"flex",justifyContent:"space-between",fontSize:11,color:"rgba(255,255,255,0.6)",marginBottom:5,fontWeight:700}}>
-                <span><Ico name="target" fb="🎯" size={13} style={{marginRight:3}}/>{ag.label}</span><span>{rem>0?`あと ${rem.toLocaleString()}pt`:"たっせい！🎉"}</span>
+                <span><Ico name="target" fb="🎯" size={13} style={{marginRight:3}}/>{ag.label}</span><span>{rem>0?`あと ${rem.toLocaleString()}pt`:"達成！🎉"}</span>
               </div>
               <div style={{height:7,borderRadius:999,background:"rgba(255,255,255,0.16)",overflow:"hidden"}}>
                 <div style={{height:"100%",width:`${pct}%`,borderRadius:999,background:`linear-gradient(90deg,${G},#4ade80)`,transition:"width .4s"}}/>
@@ -5177,7 +5177,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
             </div>
             <div style={{display:"flex",alignItems:"center",gap:8,marginTop:2}}>
               <span style={{color:"rgba(255,255,255,0.5)",fontSize:11,fontWeight:700}}>今月 <span style={{color:monthDelta>=0?"#4ade80":"#f87171",fontWeight:800}}>{monthDelta>=0?"+":""}{monthDelta.toLocaleString()}</span><span style={{color:"rgba(255,255,255,0.28)"}}> · </span>つうさん <span style={{color:"#4ade80",fontWeight:800}}>{lifetimeEarned.toLocaleString()}</span></span>
-              <button onClick={()=>setShowTransfer(true)} style={{marginLeft:"auto",background:"rgba(52,199,123,0.14)",border:"1px solid rgba(52,199,123,0.3)",borderRadius:10,padding:"5px 13px",color:"#4ade80",fontSize:11,fontWeight:800,cursor:"pointer",fontFamily:F}}><Ico name="billfly" fb="💸" size={14} style={{marginRight:3}}/>おくる</button>
+              <button onClick={()=>setShowTransfer(true)} style={{marginLeft:"auto",background:"rgba(52,199,123,0.14)",border:"1px solid rgba(52,199,123,0.3)",borderRadius:10,padding:"5px 13px",color:"#4ade80",fontSize:11,fontWeight:800,cursor:"pointer",fontFamily:F}}><Ico name="billfly" fb="💸" size={14} style={{marginRight:3}}/>送る</button>
             </div>
           </div>
           {(data.secretCompanion||{})[child.id]
@@ -5188,7 +5188,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
         {(()=>{const ag=myGoals.find(g=>!g.done&&g.target>0);if(!ag)return null;const pct=Math.min(100,Math.round(myBal/ag.target*100));const rem=Math.max(0,ag.target-myBal);return(
           <div style={{padding:"0 20px 16px",position:"relative",zIndex:2}}>
             <div style={{display:"flex",justifyContent:"space-between",fontSize:11,color:"rgba(255,255,255,0.55)",marginBottom:5,fontWeight:700}}>
-              <span><Ico name="target" fb="🎯" size={13} style={{marginRight:3}}/>{ag.label}</span><span>{rem>0?`あと ${rem.toLocaleString()}pt`:"たっせい！🎉"}</span>
+              <span><Ico name="target" fb="🎯" size={13} style={{marginRight:3}}/>{ag.label}</span><span>{rem>0?`あと ${rem.toLocaleString()}pt`:"達成！🎉"}</span>
             </div>
             <div style={{height:7,borderRadius:999,background:"rgba(255,255,255,0.13)",overflow:"hidden"}}>
               <div style={{height:"100%",width:`${pct}%`,borderRadius:999,background:`linear-gradient(90deg,${G},#4ade80)`,transition:"width .4s"}}/>
@@ -5221,7 +5221,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
       {/* タブナビゲーション（iOS 26 リキッドグラス：半透明＋backdrop-blur） */}
       <div style={{display:"flex",background:isJunior?"rgba(255,255,255,0.72)":"rgba(15,26,46,0.66)",backdropFilter:"saturate(180%) blur(20px)",WebkitBackdropFilter:"saturate(180%) blur(20px)",borderBottom:isJunior?"1px solid rgba(24,35,29,0.06)":"1px solid rgba(255,255,255,0.08)",overflowX:"auto",scrollbarWidth:"none",position:"sticky",top:0,zIndex:100,boxShadow:isJunior?"0 1px 14px rgba(24,35,29,0.05)":"0 1px 18px rgba(0,0,0,0.35)"}}>
         {MAIN_TABS.map(([v,l])=>{
-          // 控えめな金色ドット: 「今日まだのおてつだい」と「今日まだのガチャ」だけ(最大2個)。やり終えたら消える。
+          // 控えめな金色ドット: 「今日まだのお手伝い」と「今日まだのガチャ」だけ(最大2個)。やり終えたら消える。
           const tabDot = ((v==="activity"||v==="tasks") && !todayTaskDone) || (v==="daily" && showGacha && !todayDone);
           // juniorのタブは生キー(tasks/goals)だがeffectiveTabはエイリアス(activity/money)になるため、
           // 比較用に同じ変換をかける。非juniorは tabAlias に無いので activeKey===v で従来通り。
@@ -5243,7 +5243,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
 
       {/* iOS 26風 大きいタイトル：タブバー直下・スクロールで縮んで消える */}
       {(()=>{
-        const titleMap={daily:"きょう",activity:"かつどう",tasks:"やること",money:"ためる",goals:"ためる",learn:"まなぶ",more:"きろく"};
+        const titleMap={daily:"今日",activity:"活動",tasks:"やること",money:"貯める",goals:"貯める",learn:"まなぶ",more:"記録"};
         const title=titleMap[effectiveTab];
         if(!title||lineUI) return null;
         const p=Math.min(1,scrollY/56);          // 0=上, 1=スクロール済み
@@ -5255,17 +5255,17 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
         );
       })()}
 
-      {/* 育成RPG(そだてるFAB)・投資ワールド全画面(まちFAB)は廃止。投資はmoneyタブ内「推し株」に統合。 */}
+      {/* 育成RPG(育てるFAB)・投資ワールド全画面(まちFAB)は廃止。投資はmoneyタブ内「推し株」に統合。 */}
 
       {lineUI && effectiveTab==="daily" && !(data.secretCompanion||{})[child.id] && (
         <div style={{padding:"12px 16px 0",textAlign:"center"}}><Buddy child={child} data={data} size={110} update={update} light pickerOnly/></div>
       )}
-      {/* 📢 おしらせ(新機能の告知) */}
+      {/* 📢 お知らせ(新機能の告知) */}
       {effectiveTab==="daily" && (
         <div style={{padding:"10px 16px 0"}}>
           <button onClick={openNews} style={{width:"100%",display:"flex",alignItems:"center",gap:8,background:darkBG?"rgba(255,255,255,0.05)":CARD,border:`1.5px solid ${hasNews?GOLD:(darkBG?"rgba(255,255,255,0.1)":BORDER)}`,borderRadius:14,padding:"9px 14px",cursor:"pointer",fontFamily:F}}>
             <span style={{fontSize:16}}>📢</span>
-            <span style={{flex:1,textAlign:"left",fontWeight:800,fontSize:13,color:darkBG?"rgba(255,255,255,0.85)":TEXT}}>おしらせ{hasNews?"・新機能があるよ！":""}</span>
+            <span style={{flex:1,textAlign:"left",fontWeight:800,fontSize:13,color:darkBG?"rgba(255,255,255,0.85)":TEXT}}>お知らせ{hasNews?"・新機能があるよ！":""}</span>
             {hasNews && <span style={{fontSize:10,fontWeight:900,color:"#fff",background:R,borderRadius:999,padding:"2px 8px"}}>NEW</span>}
             <span style={{fontSize:13,color:MUTED}}>›</span>
           </button>
@@ -5273,9 +5273,9 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
       )}
 
 
-      {/* かぞく会議カードは廃止（ユーザー要望・シンプル化） */}
+      {/* 家族会議カードは廃止（ユーザー要望・シンプル化） */}
 
-      {/* 🎯 きょうのミッション(毎日リセット) ※ユーザー要望で非表示(falseで無効化・復活可) */}
+      {/* 🎯 今日のミッション(毎日リセット) ※ユーザー要望で非表示(falseで無効化・復活可) */}
       {false && effectiveTab==="daily" && showMissions && (()=>{
         const tISO=todayISO(), tk=todayKey();
         const metrics={
@@ -5284,7 +5284,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
           learn: myLogs.filter(l=>l.type==="tips"&&(l.date||"").startsWith(tISO)).length,
           battle: (data.battleWinDate?.[child.id]===tk)?1:0,
         };
-        // まめちしきはJuniorに無い画面なので除外。バトルオフ(light/money)ではバトルミッションも除外
+        // 豆知識はJuniorに無い画面なので除外。バトルオフ(light/money)ではバトルミッションも除外
         const dailyMissions=MISSIONS.filter(m=>(isJunior?m.metric!=="learn":true) && (showBattleF?true:m.metric!=="battle"));
         const mcRaw=data.missionClaimed?.[child.id];
         const claimed=(mcRaw&&mcRaw.date===tk)?(mcRaw.ids||[]):[];
@@ -5301,7 +5301,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
           <div style={{padding:"10px 16px 0"}}>
             <div style={{background:darkBG?"rgba(255,255,255,0.05)":CARD,border:`1.5px solid ${darkBG?"rgba(255,255,255,0.1)":BORDER}`,borderRadius:16,padding:"12px 14px"}}>
               <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:6}}>
-                <span style={{fontWeight:800,fontSize:13,color:darkBG?"rgba(255,255,255,0.85)":TEXT}}>🎯 きょうのミッション</span>
+                <span style={{fontWeight:800,fontSize:13,color:darkBG?"rgba(255,255,255,0.85)":TEXT}}>🎯 今日のミッション</span>
                 <span style={{fontSize:11,color:MUTED,fontWeight:700}}>{doneCount}/{dailyMissions.length}{allClaimed?" ✓":""}</span>
               </div>
               {dailyMissions.map(m=>{
@@ -5316,7 +5316,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
                     : <span style={{fontSize:11,color:MUTED,flexShrink:0}}>あと{m.goal-prog}</span>}
                 </div>;
               })}
-              {allClaimed && <div style={{marginTop:6,fontSize:11,color:darkBG?"#bff0c8":G,fontWeight:700,textAlign:"center"}}>🎉 ぜんぶ達成！🧩 かけらGET！</div>}
+              {allClaimed && <div style={{marginTop:6,fontSize:11,color:darkBG?"#bff0c8":G,fontWeight:700,textAlign:"center"}}>🎉 全部達成！🧩 かけらGET！</div>}
             </div>
           </div>
         );
@@ -5328,17 +5328,17 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
           <span style={{fontSize:24}}>🔥</span>
           <div style={{flex:1}}>
             <div style={{fontWeight:800,fontSize:13,color:"#b45309"}}>連続{curStreak}日！すごいね✨</div>
-            <div style={{fontSize:11,color:MUTED,marginTop:1}}>きょうも 1つ やって つづけよう！</div>
+            <div style={{fontSize:11,color:MUTED,marginTop:1}}>今日も 1つやって続けよう！</div>
           </div>
         </div>
       )}
 
-      {/* ── まめちしき（旧・学ぶタブ→毎日タブ内の1枚に。独立タブ廃止） ── */}
+      {/* ── 豆知識（旧・学ぶタブ→毎日タブ内の1枚に。独立タブ廃止） ── */}
       {effectiveTab==="daily" && !isJunior && (
         <div style={{padding:"10px 16px 0"}}>
           <button onClick={()=>{taneHaptic("tap");setShowTips(v=>!v);}} style={{width:"100%",display:"flex",alignItems:"center",gap:8,background:darkBG?"rgba(255,255,255,0.05)":CARD,border:`1.5px solid ${darkBG?"rgba(255,255,255,0.1)":BORDER}`,borderRadius:14,padding:"9px 14px",cursor:"pointer",fontFamily:F}}>
             <span style={{fontSize:16}}>📖</span>
-            <span style={{flex:1,textAlign:"left",fontWeight:800,fontSize:13,color:darkBG?"rgba(255,255,255,0.85)":TEXT}}>まめちしき（お金のまなび）</span>
+            <span style={{flex:1,textAlign:"left",fontWeight:800,fontSize:13,color:darkBG?"rgba(255,255,255,0.85)":TEXT}}>豆知識（お金のまなび）</span>
             <span style={{fontSize:13,color:MUTED}}>{showTips?"▲":"›"}</span>
           </button>
           {showTips && <TipsSection ageMode={child.ageMode||"middle"} child={child} data={data} update={update}/>}
@@ -5380,7 +5380,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
         <div style={{position:"fixed",top:"28%",left:"50%",transform:"translate(-50%,-50%)",background:flash.pending?GOLD:flash.pts>=0?G:R,color:"#fff",borderRadius:20,padding:"14px 26px",zIndex:900,textAlign:"center",boxShadow:"0 8px 30px #0003",animation:"popIn .3s ease",pointerEvents:"none"}}>
           <div style={{fontSize:38}}>{flash.emoji}</div>
           {flash.pending
-            ? <div style={{fontSize:12,fontWeight:700,marginTop:4}}>おうちの人に確認するね</div>
+            ? <div style={{fontSize:12,fontWeight:700,marginTop:4}}>お家の人に確認するね</div>
             : <Pt v={flash.pts} sz={22}/>
           }
           {flash.cheer&&<div style={{fontSize:11.5,fontWeight:800,color:"rgba(255,255,255,0.95)",maxWidth:210,lineHeight:1.45,margin:"4px auto 0"}}>{flash.cheer}</div>}
@@ -5396,7 +5396,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
             <div style={{fontSize:13,fontWeight:900,color:"#9a7000",letterSpacing:2}}>✨ レベルアップ！ ✨</div>
             <div style={{fontWeight:900,fontSize:42,color:"#E8B83E",lineHeight:1.1,margin:"4px 0",textShadow:"0 2px 0 #fff"}}>Lv.{lvPop.to}</div>
             <div style={{fontSize:12,fontWeight:800,color:"#7c5a00"}}>称号：{monRank(lvPop.to)}</div>
-            <div style={{fontSize:12,color:"#7c5a00",marginTop:10,lineHeight:1.6,fontWeight:800}}>つみ重ねた努力が タネモンの力に🌱<br/>その ちょうしで つづけよう！</div>
+            <div style={{fontSize:12,color:"#7c5a00",marginTop:10,lineHeight:1.6,fontWeight:800}}>つみ重ねた努力がタネモンの力に🌱<br/>そのちょうしで続けよう！</div>
             <button onClick={()=>setLvPop(null)} style={{marginTop:12,background:"#E8B83E",border:"none",borderRadius:12,padding:"9px 22px",color:"#3a2a00",fontWeight:900,fontSize:14,cursor:"pointer",fontFamily:F}}>やったー！</button>
           </div>
           <style>{`@keyframes lvPopIn{0%{transform:scale(.3) rotate(-8deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}`}</style>
@@ -5404,17 +5404,17 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
       )}
       {showNews && <NewsModal onClose={()=>setShowNews(false)}/>}
 
-      {/* 現金に交換するときのルール(換金ボタンの長押し) */}
+      {/* 現金に交換する時のルール(換金ボタンの長押し) */}
       {cashInfo && (
         <div onClick={()=>setCashInfo(false)} style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.4)",zIndex:850,display:"flex",alignItems:"center",justifyContent:"center",padding:20}}>
           <div onClick={e=>e.stopPropagation()} style={{background:CARD,borderRadius:24,padding:"20px 18px",width:"100%",maxWidth:340,maxHeight:"86vh",overflowY:"auto",fontFamily:F,boxShadow:"0 20px 60px rgba(0,0,0,0.3)"}}>
             <div style={{fontSize:34,textAlign:"center"}}>💴</div>
-            <h3 style={{fontWeight:900,fontSize:17,margin:"4px 0 10px",textAlign:"center"}}>現金に交換するときのルール</h3>
+            <h3 style={{fontWeight:900,fontSize:17,margin:"4px 0 10px",textAlign:"center"}}>現金に交換する時のルール</h3>
             <p style={{fontSize:12,color:TEXTS,lineHeight:1.7,margin:"0 0 10px"}}>次の3つを守っているときだけ、現金に交換できます。</p>
             <div style={{background:BG,borderRadius:12,padding:"10px 12px",marginBottom:10}}>
               <div style={{fontWeight:900,fontSize:13,marginBottom:4}}>① ② 部屋がきれい</div>
               {PD_CASH_ROOM.map(r=><div key={r.k} style={{fontSize:12.5,lineHeight:1.8}}>{r.emoji} {r.label}</div>)}
-              <div style={{fontSize:11,color:MUTED,lineHeight:1.6,marginTop:4}}>「きれい」とは、この2つのことです。自分でチェックします。日曜の朝9時に、おうちの人が抜き打ちで確認します。うそは −500pt です。</div>
+              <div style={{fontSize:11,color:MUTED,lineHeight:1.6,marginTop:4}}>「きれい」とは、この2つのことです。自分でチェックします。日曜の朝9時に、お家の人が抜き打ちで確認します。うそは −500pt です。</div>
             </div>
             <div style={{background:BG,borderRadius:12,padding:"10px 12px",marginBottom:10}}>
               <div style={{fontWeight:900,fontSize:13,marginBottom:4}}>③ 毎日の家事（昨日と今日）</div>
@@ -5428,7 +5428,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
               <div style={{fontSize:11,color:MUTED,lineHeight:1.6,marginTop:4}}>兄妹のどちらかが記録していれば、OKです。</div>
             </div>
             <p style={{fontSize:11,color:MUTED,lineHeight:1.7,margin:"0 0 12px"}}>3pt＝1円。月の上限をこえた分は、来月に使えます。</p>
-            <button onClick={()=>setCashInfo(false)} style={{width:"100%",background:P,border:"none",borderRadius:12,padding:12,fontWeight:900,color:"#fff",cursor:"pointer",fontFamily:F}}>わかった</button>
+            <button onClick={()=>setCashInfo(false)} style={{width:"100%",background:P,border:"none",borderRadius:12,padding:12,fontWeight:900,color:"#fff",cursor:"pointer",fontFamily:F}}>分かった</button>
           </div>
         </div>
       )}
@@ -5441,14 +5441,14 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
             <h3 style={{fontWeight:900,fontSize:18,margin:"8px 0 4px"}}>{rewardPop.label}</h3>
             <p style={{color:MUTED,fontSize:13,margin:"0 0 14px"}}>{rewardPop.unit}</p>
             <div style={{background:BG,borderRadius:12,padding:"10px 14px",marginBottom:16}}>
-              <p style={{fontWeight:800,fontSize:16,margin:0}}>{rewardPop.cost.toLocaleString()}pt つかう</p>
+              <p style={{fontWeight:800,fontSize:16,margin:0}}>{rewardPop.cost.toLocaleString()}pt 使う</p>
               {myBal >= rewardPop.cost
                 ? <p style={{color:MUTED,fontSize:12,margin:"4px 0 0"}}>残高: {myBal.toLocaleString()}pt{" "}<span style={{fontSize:11}}>{yenText(myBal)}</span> → <span style={{color:G,fontWeight:800}}>{(myBal-rewardPop.cost).toLocaleString()}pt</span></p>
                 : <p style={{color:R,fontWeight:700,fontSize:13,margin:"4px 0 0"}}>残高がたりないよ</p>}
             </div>
             {rewardPop.cashYen && (()=>{ const _ck=pdCashRuleCheck(data,cashChk); return (
               <div style={{background:BG,borderRadius:12,padding:"10px 12px",marginBottom:16,textAlign:"left"}}>
-                <p style={{margin:"0 0 6px",fontWeight:900,fontSize:12.5}}>💴 交換のルール <span style={{fontSize:10.5,color:MUTED,fontWeight:700}}>（くわしくは ボタン長押し）</span></p>
+                <p style={{margin:"0 0 6px",fontWeight:900,fontSize:12.5}}>💴 交換のルール <span style={{fontSize:10.5,color:MUTED,fontWeight:700}}>（くわしくはボタン長押し）</span></p>
                 {PD_CASH_ROOM.map(r=>(
                   <label key={r.k} style={{display:"flex",alignItems:"center",gap:8,fontSize:12.5,fontWeight:700,lineHeight:2,cursor:"pointer"}}>
                     <input type="checkbox" checked={!!cashChk[r.k]} onChange={e=>setCashChk(c=>({...c,[r.k]:e.target.checked}))} style={{width:18,height:18}}/>
@@ -5466,7 +5466,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
               </div>); })()}
             <div style={{display:"flex",gap:10}}>
               <button onClick={()=>setRewardPop(null)} style={{flex:1,background:BORDER,border:"none",borderRadius:12,padding:12,fontWeight:800,color:MUTED,cursor:"pointer",fontFamily:F}}>やめる</button>
-              {myBal>=rewardPop.cost && <button onClick={()=>doRedeem(rewardPop)} disabled={!!rewardPop.cashYen&&!pdCashRuleCheck(data,cashChk).ok} style={{flex:1,opacity:(rewardPop.cashYen&&!pdCashRuleCheck(data,cashChk).ok)?0.4:1,background:Y,border:"none",borderRadius:12,padding:12,fontWeight:900,color:TEXT,cursor:"pointer",fontFamily:F}}>こうかん🎉</button>}
+              {myBal>=rewardPop.cost && <button onClick={()=>doRedeem(rewardPop)} disabled={!!rewardPop.cashYen&&!pdCashRuleCheck(data,cashChk).ok} style={{flex:1,opacity:(rewardPop.cashYen&&!pdCashRuleCheck(data,cashChk).ok)?0.4:1,background:Y,border:"none",borderRadius:12,padding:12,fontWeight:900,color:TEXT,cursor:"pointer",fontFamily:F}}>交換🎉</button>}
             </div>
           </div>
         </div>
@@ -5474,9 +5474,9 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
 
       {/* ── DAILY ── */}
       {effectiveTab==="daily" && showGacha && <>
-        {/* フローティング・まいにちのタネ ボタン(1日1回・ログインボーナス) */}
+        {/* フローティング・毎日のタネ ボタン(1日1回・ログインボーナス) */}
         {(()=>{ const ft=getMonthTheme(); return (
-          <button onClick={()=>{ if(!todayDone) doGacha(); }} disabled={todayDone} aria-label="まいにちのタネ"
+          <button onClick={()=>{ if(!todayDone) doGacha(); }} disabled={todayDone} aria-label="毎日のタネ"
             style={{position:"fixed",right:16,bottom:lineUI?84:24,zIndex:120,width:66,height:66,borderRadius:"50%",
               border:todayDone?`2px solid ${BORDER}`:"3px solid #fff",
               background:todayDone?"radial-gradient(circle at 35% 35%,#d2d2d2,#a8a8a8)":`radial-gradient(circle at 35% 35%,${ft.bg},${ft.color})`,
@@ -5508,7 +5508,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
           const claimed=(data.claimedMissions||{})[child.id]||[];
           const quests=[
             {id:"q1",emoji:"⭐",label:"タスクをやろう",hint:isJunior?"「やること」タブでお手伝いをやってみよう":"「活動」タブでお手伝いをやってみよう",done:myLogs.some(l=>l.type==="good"||l.type==="bad")||(data.pendingApprovals||[]).some(p=>p.cid===child.id),nav:()=>setTab(isJunior?"tasks":"activity")},
-            {id:"q2",emoji:"🌱",label:"まいにちのタネを開こう",hint:"今日のタネを1回ひらいてボーナスをうけとろう",done:myLogs.some(l=>l.type==="gacha"),nav:null},
+            {id:"q2",emoji:"🌱",label:"毎日のタネを開こう",hint:"今日のタネを1回開いてボーナスをうけとろう",done:myLogs.some(l=>l.type==="gacha"),nav:null},
             {id:"q3",emoji:"🎯",label:"目標を1つ決めよう",hint:"「ためる」タブで貯金の目標を作ってみよう",done:(data.goals||[]).some(g=>g.cid===child.id),nav:()=>{if(isJunior){setTab("goals");}else{setTab("money");setMonTab("goals");}}},
             ...(!isJunior?[{id:"q4",emoji:"🛍",label:"ポイントをつかってみよう",hint:"「ためる」タブのこうかんで使えるよ",done:myLogs.some(l=>l.type==="reward"),nav:()=>{setTab("money");setMonTab("rewards");}}]:[]),
           ];
@@ -5555,10 +5555,10 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
                     <div style={{flex:1,minWidth:0}}>
                       <div style={{fontWeight:700,fontSize:12,color:q.done?GP:TEXT}}>{q.label}</div>
                       {!q.done&&<div style={{fontSize:11,color:MUTED,marginTop:1}}>{q.hint}</div>}
-                      {q.done&&<div style={{fontSize:11,color:GP,marginTop:1}}>達成！+50pt うけとれるよ</div>}
+                      {q.done&&<div style={{fontSize:11,color:GP,marginTop:1}}>達成！+50pt 受け取れるよ</div>}
                     </div>
                     {q.done
-                      ?<button onClick={()=>claimQuest(q.id)} style={{background:G,border:"none",borderRadius:10,padding:"5px 12px",color:"#fff",fontWeight:800,fontSize:11,cursor:"pointer",fontFamily:F,flexShrink:0}}>うけとる</button>
+                      ?<button onClick={()=>claimQuest(q.id)} style={{background:G,border:"none",borderRadius:10,padding:"5px 12px",color:"#fff",fontWeight:800,fontSize:11,cursor:"pointer",fontFamily:F,flexShrink:0}}>受け取る</button>
                       :<button onClick={()=>q.nav&&q.nav()} disabled={!q.nav} style={{background:CARD,border:`1px solid ${BORDER}`,borderRadius:10,padding:"5px 12px",color:MUTED,fontWeight:700,fontSize:11,cursor:q.nav?"pointer":"default",fontFamily:F,flexShrink:0}}>やってみる</button>
                     }
                   </div>
@@ -5569,22 +5569,22 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
         })()}
         {/* タスクを先に表示（ガチャより優先）— Junior/Teen共通 */}
         {!isJunior && <>
-          <div style={{color:darkBG?"rgba(255,255,255,0.6)":MUTED,fontSize:11,fontWeight:700,letterSpacing:1.5,padding:"14px 16px 0"}}>きょうの やること</div>
-          <TabHint id="daily" text="今日のタスクをやってポイントをゲット！れんぞくで もらえるポイントも ふえるよ🌟" data={data} update={update} cid={child.id}/>
+          <div style={{color:darkBG?"rgba(255,255,255,0.6)":MUTED,fontSize:11,fontWeight:700,letterSpacing:1.5,padding:"14px 16px 0"}}>今日のやること</div>
+          <TabHint id="daily" text="今日のタスクをやってポイントをゲット！連続でもらえるポイントも増えるよ🌟" data={data} update={update} cid={child.id}/>
           <DailyTasks child={child} data={data} update={update}/>
         </>}
         {isJunior && <>
           <TabHint id="daily" text="毎日タスクをチェックしよう！全部クリアするとボーナスポイントがもらえるよ🌟" data={data} update={update} cid={child.id}/>
           <DailyTasks child={child} data={data} update={update}/>
         </>}
-      {/* ⭐ やくそくカード（ぜんぶクリアで あしたのおたのしみ解放。ポイントとは別） */}
+      {/* ⭐ 約束カード（全部クリアで明日のおたのしみ解放。ポイントとは別） */}
       {effectiveTab==="daily" && (()=>{
         const _yd = new Date(); _yd.setDate(_yd.getDate()-1);
         const yesterdayKey = `${_yd.getFullYear()}-${_yd.getMonth()+1}-${_yd.getDate()}`;
         const info = getYakusokuInfo(data, child.id);
         const okYesterday = (()=>{const v=(data.yakusokuDone||{})[child.id];return Array.isArray(v)?v.includes(yesterdayKey):v===yesterdayKey;})();   // 今日の達成で昨日の権利が消えない(2日分保持)
         const morning = getMorningUnlock(data, child.id);
-        const okToday = okYesterday || morning.unlocked;   // 翌日型(昨日全クリア) or あさスタート型(当日) のどちらかでOK
+        const okToday = okYesterday || morning.unlocked;   // 翌日型(昨日全クリア) or 朝スタート型(当日) のどちらかでOK
         if (info.reqTasks.length===0 && !okToday && !morning.applies) return null;
         const privs = (data.familySettings&&Array.isArray(data.familySettings.privileges))?data.familySettings.privileges:[];
         const privStr = privs.length ? privs.map(p=>`${p.emoji}${p.label}`).join("・") : "おたのしみ";
@@ -5593,13 +5593,13 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
           <div style={{padding:"10px 16px 0"}}>
             <div style={{background:okToday?GS:(darkBG?"rgba(255,255,255,0.05)":CARD),border:`1.5px solid ${okToday?G:(darkBG?"rgba(255,255,255,0.1)":BORDER)}`,borderRadius:14,padding:"10px 14px"}}>
               {okToday
-                ? <p style={{margin:0,fontWeight:900,fontSize:13,color:GP}}>🎉 きょうは {privStr} OK！{morning.unlocked&&!okYesterday?"（あさスタート たっせい⏰）":""}</p>
+                ? <p style={{margin:0,fontWeight:900,fontSize:13,color:GP}}>🎉 今日は {privStr} OK！{morning.unlocked&&!okYesterday?"（朝スタート達成⏰）":""}</p>
                 : morning.applies&&morning.beforeDeadline
-                  ? <p style={{margin:0,fontWeight:800,fontSize:12.5,lineHeight:1.6,color:darkBG?"#fde68a":"#9a7000"}}>⏰ あさ {morning.time} までに「きょうのやること」を1つやると、きょう {privStr} OK！</p>
+                  ? <p style={{margin:0,fontWeight:800,fontSize:12.5,lineHeight:1.6,color:darkBG?"#fde68a":"#9a7000"}}>⏰ 朝 {morning.time} までに「今日のやること」を1つやると、今日 {privStr} OK！</p>
                   : hadReqYesterday
-                    ? <p style={{margin:0,fontWeight:700,fontSize:11.5,lineHeight:1.5,color:darkBG?"rgba(255,255,255,0.55)":MUTED}}>きょうの おたのしみは おやすみ…きょうの やくそくで あしたゲット！</p>
+                    ? <p style={{margin:0,fontWeight:700,fontSize:11.5,lineHeight:1.5,color:darkBG?"rgba(255,255,255,0.55)":MUTED}}>今日のおたのしみはお休み…今日の約束で明日ゲット！</p>
                     : null}
-              {/* あしたのおたのしみ（やくそくのごほうび）をチップで見せる */}
+              {/* 明日のおたのしみ（約束のごほうび）をチップで見せる */}
               {privs.length>0 && (
                 <div style={{display:"flex",gap:6,flexWrap:"wrap",margin:"8px 0 2px"}}>
                   {privs.map(p=>(
@@ -5611,13 +5611,13 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
               )}
               {info.reqTasks.length>0 && <>
                 <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",margin:(okToday||hadReqYesterday)?"8px 0 4px":"0 0 4px"}}>
-                  <span style={{fontWeight:800,fontSize:12,color:darkBG?"rgba(255,255,255,0.85)":TEXT}}>⭐きょうの やくそく</span>
+                  <span style={{fontWeight:800,fontSize:12,color:darkBG?"rgba(255,255,255,0.85)":TEXT}}>⭐今日の約束</span>
                   <span style={{fontWeight:800,fontSize:12,color:info.allDone?G:MUTED}}>{info.done}/{info.reqTasks.length}</span>
                 </div>
                 <div style={{height:8,background:darkBG?"rgba(255,255,255,0.12)":BORDER,borderRadius:4,overflow:"hidden"}}>
                   <div style={{height:"100%",width:`${info.done/info.reqTasks.length*100}%`,background:info.allDone?G:GOLD,borderRadius:4,transition:"width .5s ease"}}/>
                 </div>
-                {info.allDone && <p style={{margin:"6px 0 0",fontWeight:900,fontSize:12,color:G}}>🎉 あしたは {privStr} つかえるよ！</p>}
+                {info.allDone && <p style={{margin:"6px 0 0",fontWeight:900,fontSize:12,color:G}}>🎉 明日は {privStr} 使えるよ！</p>}
               </>}
             </div>
           </div>
@@ -5646,24 +5646,24 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
                 <div style={{flex:1}}>
                   <div style={{fontSize:11,color:mTheme.color,fontWeight:700,marginBottom:2}}>{mTheme.emoji} {mTheme.name}のタネ</div>
                   <div style={{fontWeight:800,fontSize:14,color:darkBG?(todayDone?"rgba(255,255,255,0.35)":"#fff"):(todayDone?MUTED:TEXT)}}>
-                    {todayDone?(darkBG?"うけとった！":"✅ 今日は受け取り済み！"):"まいにちのタネ"}
+                    {todayDone?(darkBG?"受け取った！":"✅ 今日は受け取り済み！"):"毎日のタネ"}
                   </div>
                   <div style={{fontSize:12,color:darkBG?"rgba(255,255,255,0.3)":MUTED,marginTop:2}}>
-                    {todayDone?(darkBG?"また あした":"また明日ね🌙"):"1日1回 ひらくと ボーナスpt"}
+                    {todayDone?(darkBG?"また明日":"また明日ね🌙"):"1日1回開くとボーナスpt"}
                   </div>
                   {bonusLabel&&!todayDone&&<div style={{marginTop:4,fontSize:11,color:R,fontWeight:700}}>🔥 {curStreak}日連続ボーナス {bonusLabel}！</div>}
-                  {!todayDone&&<div style={{marginTop:4,fontSize:11,color:R,fontWeight:700}}>{curStreak>=1?`🔥 ${curStreak}日連続中！`:""} きょうは +{gachaPtsFor(curStreak+1)}pt{curStreak+1<5?"（毎日で 5ptまで ふえるよ）":""}</div>}
-                  {todayDone&&darkBG&&(()=>{const coll=data.gachaCollection?.[child.id]||{};const rem=GACHA_ITEMS.length-GACHA_ITEMS.filter(i=>(coll[i.id]||0)>0).length;return rem>0?<div style={{marginTop:5,fontSize:11,color:"rgba(52,199,123,0.65)",fontWeight:700}}>図鑑のこり{rem}体 · ぜんぶ あつめよう</div>:<div style={{marginTop:5,display:"flex",alignItems:"center",gap:8}}><span style={{fontSize:11,color:"#fbbf24",fontWeight:700}}>ぜんぶ あつめた ★</span><span onClick={(e)=>{e.stopPropagation();shareCard({emoji:"🏆",title:"ずかん コンプリート！",subtitle:`${GACHA_ITEMS.length}しゅるい ぜんぶ あつめた`,color:"#fbbf24"});}} style={{fontSize:11,color:"#4ade80",fontWeight:800,cursor:"pointer"}}>シェア 📤</span></div>;})()}
+                  {!todayDone&&<div style={{marginTop:4,fontSize:11,color:R,fontWeight:700}}>{curStreak>=1?`🔥 ${curStreak}日連続中！`:""} 今日は +{gachaPtsFor(curStreak+1)}pt{curStreak+1<5?"（毎日で 5ptまで増えるよ）":""}</div>}
+                  {todayDone&&darkBG&&(()=>{const coll=data.gachaCollection?.[child.id]||{};const rem=GACHA_ITEMS.length-GACHA_ITEMS.filter(i=>(coll[i.id]||0)>0).length;return rem>0?<div style={{marginTop:5,fontSize:11,color:"rgba(52,199,123,0.65)",fontWeight:700}}>図鑑残り{rem}体 · 全部あつめよう</div>:<div style={{marginTop:5,display:"flex",alignItems:"center",gap:8}}><span style={{fontSize:11,color:"#fbbf24",fontWeight:700}}>全部あつめた ★</span><span onClick={(e)=>{e.stopPropagation();shareCard({emoji:"🏆",title:"ずかんコンプリート！",subtitle:`${GACHA_ITEMS.length}種類全部あつめた`,color:"#fbbf24"});}} style={{fontSize:11,color:"#4ade80",fontWeight:800,cursor:"pointer"}}>シェア 📤</span></div>;})()}
                 </div>
                 {!todayDone&&<div style={{fontSize:11,background:mTheme.bg,color:mTheme.color,padding:"4px 10px",borderRadius:999,fontWeight:700,flexShrink:0,border:`1px solid ${mTheme.color}40`}}>TAP！</div>}
               </div>
               <div style={{marginTop:6,display:"flex",gap:10,flexWrap:"wrap",fontSize:11,fontWeight:800}}>
                 {!todayDone&&(todayChores>0
-                  ? <span style={{color:darkBG?"#bff0c8":G}}>🌱 きょうのお手伝い {todayChores}こ・タネが げんき！</span>
-                  : <span style={{color:darkBG?"#ffd9a8":"#9a7000"}}>💪 まいにち ひらいて 連続を のばそう！</span>)}
+                  ? <span style={{color:darkBG?"#bff0c8":G}}>🌱 今日のお手伝い {todayChores}こ・タネがげんき！</span>
+                  : <span style={{color:darkBG?"#ffd9a8":"#9a7000"}}>💪 毎日開いて連続をのばそう！</span>)}
               </div>
               {(()=>{
-                // 今週(月〜日)のスタンプ：まいにちのタネを開いた日を可視化（ポイント付与なし＝表示のみ）
+                // 今週(月〜日)のスタンプ：毎日のタネを開いた日を可視化（ポイント付与なし＝表示のみ）
                 const ymd=(d)=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
                 const now=new Date(); const dow=(now.getDay()+6)%7;   // 月=0 … 日=6
                 const opened=new Set(myLogs.filter(l=>l.type==="gacha").map(l=>{ const d=new Date(l.date); return isNaN(d)?"":ymd(d); }));
@@ -5689,12 +5689,12 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
                       </div>
                     ))}
                   </div>
-                  {cnt===7&&<div style={{marginTop:8,textAlign:"center",fontSize:12,fontWeight:900,color:darkBG?"#4ade80":GP}}>🎉 今週は まいにち ひらけたよ！</div>}
+                  {cnt===7&&<div style={{marginTop:8,textAlign:"center",fontSize:12,fontWeight:900,color:darkBG?"#4ade80":GP}}>🎉 今週は毎日開けたよ！</div>}
                 </div>);
               })()}
               {monthGacha.length>0&&(
                 <div style={{marginTop:8,fontSize:11,color:darkBG?"rgba(255,255,255,0.45)":MUTED,fontWeight:700}}>
-                  🌱 今月 {monthGacha.length}日 ひらいた
+                  🌱 今月 {monthGacha.length}日開いた
                 </div>
               )}
               {/* 図鑑 */}
@@ -5741,7 +5741,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
               })()}
               {/* 提供割合 */}
               <div style={{marginTop:8,background:darkBG?"rgba(255,255,255,0.04)":CARDS,borderRadius:12,padding:"8px 12px",border:`1px solid ${darkBG?"rgba(255,255,255,0.08)":BORDER}`}}>
-                <div style={{fontSize:11,color:darkBG?"rgba(255,255,255,0.35)":MUTED,fontWeight:700,marginBottom:6}}>🌱 もらえるポイント（抽選なし・毎日かならず もらえる）</div>
+                <div style={{fontSize:11,color:darkBG?"rgba(255,255,255,0.35)":MUTED,fontWeight:700,marginBottom:6}}>🌱 もらえるポイント（抽選なし・毎日必ずもらえる）</div>
                 <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
                   {[["1日目","+1pt"],["2日目","+2pt"],["3日目","+3pt"],["4日目","+4pt"],["5日目〜","+5pt"]].map(([l,v])=>(
                     <div key={l} style={{display:"flex",alignItems:"center",gap:4,background:darkBG?"rgba(255,255,255,0.06)":CARD,borderRadius:8,padding:"3px 8px",border:`1px solid ${BORDER}`}}>
@@ -5758,7 +5758,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
           @keyframes gsBlinkB{0%{opacity:0}49.9%{opacity:0}50%{opacity:1}99.9%{opacity:1}100%{opacity:0}}
           @keyframes gsBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}`}</style>
         </div>}
-        {/* Junior: ガチャの後はショートカット＆きろくのみ（タスク本体はガチャの前へ移動済み） */}
+        {/* Junior: ガチャの後はショートカット＆記録のみ（タスク本体はガチャの前へ移動済み） */}
         {isJunior && <>
           {/* やることへのショートカット */}
           <div style={{padding:"8px 16px 4px"}}>
@@ -5766,16 +5766,16 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
               style={{width:"100%",background:`linear-gradient(135deg,${GS},#fff)`,border:`2px solid ${G}`,borderRadius:20,padding:"16px 20px",cursor:"pointer",display:"flex",alignItems:"center",gap:14,fontFamily:F,textAlign:"left",boxShadow:SHADOW}}>
               <span style={{fontSize:36}}>✅</span>
               <div>
-                <div style={{fontWeight:900,fontSize:16,color:GP}}>きょうのやること</div>
+                <div style={{fontWeight:900,fontSize:16,color:GP}}>今日のやること</div>
                 <div style={{fontSize:12,color:TEXTS,marginTop:2}}>タップしてポイントをもらおう！</div>
               </div>
               <span style={{marginLeft:"auto",fontSize:24,color:G}}>›</span>
             </button>
           </div>
-          {/* さいきんのきろく */}
+          {/* 最近の記録 */}
           {myLogs.length>0&&(
             <div style={{padding:"8px 16px 16px"}}>
-              <div style={{fontWeight:800,fontSize:13,color:MUTED,marginBottom:8}}>📋 さいきんのきろく</div>
+              <div style={{fontWeight:800,fontSize:13,color:MUTED,marginBottom:8}}>📋 最近の記録</div>
               {[...myLogs].sort((a,b)=>(b.date||"").localeCompare(a.date||"")).slice(0,3).map(l=>{
                 const emoji=l.type==="grant"?"🎁":l.type==="gacha"?"🎰":l.type==="reward"?"🎁":l.type==="transfer_in"?"💌":l.type==="transfer_out"?"💸":"⭐";
                 return(
@@ -5794,8 +5794,8 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
         </>}
       </>}
 
-      {/* ── ACTIVITY サブナビ ──（投資ワールドが保護者設定でOFFのときは投資/為替タブごと隠す） */}
-      {/* ── ACTIVITY（活動=タスク専用に純化。投資「はたけ」は全モード「ためる」へ統一＝卒業時の再学習ゼロ）── */}
+      {/* ── ACTIVITY サブナビ ──（投資ワールドが保護者設定でOFFの時は投資/為替タブごと隠す） */}
+      {/* ── ACTIVITY（活動=タスク専用に純化。投資「はたけ」は全モード「貯める」へ統一＝卒業時の再学習ゼロ）── */}
       {effectiveTab==="activity"&&(()=>{
         return(<div style={{padding:16}}>
           <TabHint id="tasks" text="やったお手伝いをタップして記録しよう！✏リスト編集で自分用のタスクを選べるよ" data={data} update={update} cid={child.id}/>
@@ -5808,7 +5808,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
           {taskDetail&&(()=>{
             const t=taskDetail; const pts=taskPts(t,child.id); const fs=data.familySettings||INIT.familySettings;
             const lim=pdLimitText(t); const need=pts>0&&(fs.requireApproval||t.approve||(fs.approvalThreshold>0&&pts>=fs.approvalThreshold));
-            const note=t.note||PD_NOTES[t.id]||(pts<0?"やってしまったときに、正直に記録します。":"やったときに押します。");
+            const note=t.note||PD_NOTES[t.id]||(pts<0?"やってしまった時に、正直に記録します。":"やった時に押します。");
             const row=(k,v)=><div style={{display:"flex",gap:8,padding:"8px 0",borderTop:`1px solid ${BORDER}`,fontSize:13,lineHeight:1.6}}><div style={{width:84,flexShrink:0,color:MUTED,fontWeight:800}}>{k}</div><div style={{flex:1,color:TEXT,fontWeight:700}}>{v}</div></div>;
             return(<div onClick={()=>setTaskDetail(null)} style={{position:"fixed",inset:0,background:"rgba(0,0,0,.45)",zIndex:9000,display:"flex",alignItems:"flex-end",justifyContent:"center"}}>
               <div onClick={e=>e.stopPropagation()} style={{background:CARD,width:"100%",maxWidth:480,borderRadius:"20px 20px 0 0",padding:"18px 18px 24px",fontFamily:F}}>
@@ -5820,9 +5820,9 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
                 {row("もらえる条件",note)}
                 {row("ポイント",<span>{pts>0?"+":""}{pts}pt<YenNote pts={Math.abs(pts)} sz={12}/></span>)}
                 {row("1日の回数",lim==="上限なし"?"やった回数だけ、何回でもOK":lim+"まで")}
-                {row("確認",need?"おうちの人の確認がいります(OKが出たらポイントが入ります)":"押すとすぐ入ります")}
-                {row("きまり","きょうの ぶんは、きょうのうちに 押します(あとから まとめては なし)")}
-                <button onClick={()=>setTaskDetail(null)} style={{marginTop:12,width:"100%",padding:"12px",border:"none",borderRadius:12,background:G,color:"#fff",fontWeight:800,fontSize:14,cursor:"pointer",fontFamily:F}}>わかった</button>
+                {row("確認",need?"お家の人の確認がいります(OKが出たらポイントが入ります)":"押すとすぐ入ります")}
+                {row("決まり","今日の分は、今日のうちに押します(あとからまとめてはなし)")}
+                <button onClick={()=>setTaskDetail(null)} style={{marginTop:12,width:"100%",padding:"12px",border:"none",borderRadius:12,background:G,color:"#fff",fontWeight:800,fontSize:14,cursor:"pointer",fontFamily:F}}>分かった</button>
               </div>
             </div>);
           })()}
@@ -5854,16 +5854,16 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
           )}
         </div>);
       })()}
-      {/* （旧）活動>投資 は廃止。はたけは「ためる>はたけ」に統一 */}
+      {/* （旧）活動>投資は廃止。はたけは「貯める>はたけ」に統一 */}
       {/* ── KAKEIBO ── */}
       {effectiveTab==="money" && (
         <div style={{padding:"12px 16px 0"}}>
-          <TabHint id="money" text="目標をきめてコツコツためよう！たまったら「こうかん」でごほうびとチェンジ🎁" data={data} update={update} cid={child.id}/>
+          <TabHint id="money" text="目標を決めてコツコツ貯めよう！貯まったら「交換」でごほうびとチェンジ🎁" data={data} update={update} cid={child.id}/>
           {/* iOS 26 セグメントコントロール */}
           <div style={{display:"flex",gap:3,padding:3,borderRadius:13,background:lightUI?"rgba(120,120,128,0.14)":"rgba(255,255,255,0.08)",backdropFilter:"blur(8px)",WebkitBackdropFilter:"blur(8px)"}}>
           {(isJunior
-            ?[["goals","🎯 もくひょう"],["rewards","🎁 こうかん"],...(tcOn(data,child.id)?[["chokin","🌱 タネ貯金"]]:[])]
-            :[["goals","🎯 目標"],["rewards","🎁 こうかん"],...(tcOn(data,child.id)?[["chokin","🌱 タネ貯金"]]:[]),["kakeibo","📊 使い道"]]
+            ?[["goals","🎯 目標"],["rewards","🎁 交換"],...(tcOn(data,child.id)?[["chokin","🌱 タネ貯金"]]:[])]
+            :[["goals","🎯 目標"],["rewards","🎁 交換"],...(tcOn(data,child.id)?[["chokin","🌱 タネ貯金"]]:[]),["kakeibo","📊 使い道"]]
           ).map(([k,l])=>{
             const on=monTab===k;
             return (
@@ -5902,17 +5902,17 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
             <span style={{fontWeight:800,fontSize:15}}>{(()=>{const d=new Date(kMonth+"-01");return `${d.getFullYear()}年${d.getMonth()+1}月`;})()}</span>
             <button onClick={()=>{const d=new Date(kMonth+"-01");d.setMonth(d.getMonth()+1);if(monthKey(d)<=monthKey())setKMonth(monthKey(d));}} disabled={kMonth>=monthKey()} style={{background:"none",border:"none",fontSize:22,cursor:"pointer",color:kMonth>=monthKey()?BORDER:MUTED}}>›</button>
           </div>
-          <p style={{color:MUTED,fontSize:11,fontWeight:700,textAlign:"center",padding:"8px 16px 0"}}>🌱 ごほうび交換から じどうで まとめてるよ（記録の手間ゼロ）</p>
+          <p style={{color:MUTED,fontSize:11,fontWeight:700,textAlign:"center",padding:"8px 16px 0"}}>🌱 ごほうび交換から自動でまとめてるよ（記録の手間ゼロ）</p>
           {/* summary */}
           <div style={{display:"grid",gridTemplateColumns:_inv>0?"1fr 1fr 1fr":"1fr 1fr",gap:8,padding:"10px 16px 12px"}}>
-            <div style={{background:CARD,border:`1.5px solid ${BORDER}`,borderRadius:16,padding:"11px 12px"}}><div style={{color:MUTED,fontSize:11,fontWeight:700}}>今月 つかった</div><div style={{color:R,fontWeight:900,fontSize:19}}>{_total.toLocaleString()}pt</div></div>
-            <div style={{background:CARD,border:`1.5px solid ${BORDER}`,borderRadius:16,padding:"11px 12px"}}><div style={{color:MUTED,fontSize:11,fontWeight:700}}>これまで 合計</div><div style={{color:TEXT,fontWeight:900,fontSize:19}}>{_life.toLocaleString()}pt</div></div>
+            <div style={{background:CARD,border:`1.5px solid ${BORDER}`,borderRadius:16,padding:"11px 12px"}}><div style={{color:MUTED,fontSize:11,fontWeight:700}}>今月使った</div><div style={{color:R,fontWeight:900,fontSize:19}}>{_total.toLocaleString()}pt</div></div>
+            <div style={{background:CARD,border:`1.5px solid ${BORDER}`,borderRadius:16,padding:"11px 12px"}}><div style={{color:MUTED,fontSize:11,fontWeight:700}}>これまで合計</div><div style={{color:TEXT,fontWeight:900,fontSize:19}}>{_life.toLocaleString()}pt</div></div>
             {_inv>0&&<div style={{background:CARD,border:`1.5px solid ${BORDER}`,borderRadius:16,padding:"11px 12px"}}><div style={{color:MUTED,fontSize:11,fontWeight:700}}>投資にまわした</div><div style={{color:GP,fontWeight:900,fontSize:19}}>{_inv.toLocaleString()}pt</div></div>}
           </div>
           {/* 使い道 自動グラフ */}
           <div style={{padding:"0 16px"}}>
             {_items.length===0
-              ? <p style={{color:MUTED,textAlign:"center",marginTop:28,fontSize:13,lineHeight:1.7}}>この月は まだ つかってないよ🌱<br/><span style={{fontSize:11}}>ごほうびと こうかんすると、ここに 使い道が でるよ</span></p>
+              ? <p style={{color:MUTED,textAlign:"center",marginTop:28,fontSize:13,lineHeight:1.7}}>この月はまだ使ってないよ🌱<br/><span style={{fontSize:11}}>ごほうびとこうかんすると、ここに使い道がでるよ</span></p>
               : <>
                   <div style={{display:"flex",gap:14,alignItems:"center",background:CARD,border:`1.5px solid ${BORDER}`,borderRadius:18,padding:16,marginBottom:12}}>
                     <Pie data={_items} size={130}/>
@@ -5927,7 +5927,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
                     </div>
                   </div>
                   <div style={{background:CARD,border:`1.5px solid ${BORDER}`,borderRadius:18,padding:16,marginBottom:12}}>
-                    <p style={{fontWeight:800,fontSize:12,color:MUTED,margin:"0 0 10px"}}>なにに つかった？</p>
+                    <p style={{fontWeight:800,fontSize:12,color:MUTED,margin:"0 0 10px"}}>何に使った？</p>
                     {_items.map(c=>(
                       <div key={c.id} style={{marginBottom:9}}>
                         <div style={{display:"flex",justifyContent:"space-between",fontSize:12,fontWeight:700,marginBottom:3,gap:8}}><span style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{c.label}</span><span style={{color:c.color,flexShrink:0}}>{c.v.toLocaleString()}pt</span></div>
@@ -5937,8 +5937,8 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
                   </div>
                   <div style={{background:"#fef9e0",border:`1.5px solid ${Y}`,borderRadius:14,padding:14,marginBottom:12}}>
                     <p style={{margin:0,fontSize:13,fontWeight:700,lineHeight:1.6}}>
-                      💡 今月は <span style={{color:_items[0].color,fontWeight:900}}>「{_items[0].label}」</span> に いちばん つかったよ！（{_items[0].v.toLocaleString()}pt）
-                      {_items[0].v/_total>0.5 && <><br/><span style={{color:R}}>⚠ つかったお金の 半分いじょうが ここに あつまってるよ</span></>}
+                      💡 今月は <span style={{color:_items[0].color,fontWeight:900}}>「{_items[0].label}」</span> に一番使ったよ！（{_items[0].v.toLocaleString()}pt）
+                      {_items[0].v/_total>0.5 && <><br/><span style={{color:R}}>⚠ 使ったお金の半分以上がここにあつまってるよ</span></>}
                     </p>
                   </div>
                 </>
@@ -5974,15 +5974,15 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
               </div>
             );
           })}
-          {myGoals.length===0 && !gAdd && <p style={{color:MUTED,textAlign:"center",marginTop:24,fontSize:13}}>目標をつくって貯金しよう！</p>}
+          {myGoals.length===0 && !gAdd && <p style={{color:MUTED,textAlign:"center",marginTop:24,fontSize:13}}>目標を作って貯金しよう！</p>}
           {gAdd && (
             <div style={{background:`${P}15`,border:`2px dashed ${P}`,borderRadius:16,padding:14}}>
               <p style={{fontWeight:800,fontSize:13,color:P,margin:"0 0 10px"}}>新しい目標を追加</p>
               <div style={{display:"flex",gap:8,marginBottom:8}}>
                 <input value={gForm.emoji} onChange={e=>setGForm(f=>({...f,emoji:e.target.value}))} style={{...INP,width:58}}/>
-                <input value={gForm.label} onChange={e=>setGForm(f=>({...f,label:e.target.value}))} placeholder="なにを買いたい？" style={INP}/>
+                <input value={gForm.label} onChange={e=>setGForm(f=>({...f,label:e.target.value}))} placeholder="何を買いたい？" style={INP}/>
               </div>
-              <div style={{fontSize:11,color:MUTED,marginBottom:6,lineHeight:1.5}}>💡 ポイントは おてつだいで ためて、ごほうびと こうかんできるよ（例：ゲーム1本ぶん ≒ おうちの人ときめてね）</div>
+              <div style={{fontSize:11,color:MUTED,marginBottom:6,lineHeight:1.5}}>💡 ポイントはお手伝いで貯めて、ごほうびと交換できるよ（例：ゲーム1本分 ≒ お家の人と決めてね）</div>
               <input value={gForm.target} onChange={e=>setGForm(f=>({...f,target:e.target.value}))} type="number" placeholder="目標金額（pt）" style={{...INP,marginBottom:10}}/>
               <div style={{display:"flex",gap:8}}><Btn c={P} label="追加する" onClick={addGoal} disabled={!gForm.label||!gForm.target}/><Btn c={MUTED} label="キャンセル" onClick={()=>setGAdd(false)}/></div>
             </div>
@@ -5993,7 +5993,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
       {/* ── REWARDS ── */}
       {effectiveTab==="money" && monTab==="rewards" && (
         <div style={{padding:16}}>
-          <p style={{color:MUTED,fontSize:12,fontWeight:700,marginBottom:12}}>🎁 ためたポイントでこうかんしよう！</p>
+          <p style={{color:MUTED,fontSize:12,fontWeight:700,marginBottom:12}}>🎁 貯めたポイントでこうかんしよう！</p>
           <div style={{display:"flex",flexDirection:"column",gap:10}}>
             {(data.rewards||[]).map(r=>{
               const ok=myBal>=r.cost;
@@ -6006,7 +6006,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
                   <div style={{display:"flex",alignItems:"center",gap:14,width:"100%"}}>
                     {/^r0\d$/.test(r.id)?<img src={`/assets/reward_${r.id}.png`} style={{width:48,height:48,objectFit:"contain",borderRadius:10,flexShrink:0}} alt=""/>:<span style={{fontSize:34}}>{r.emoji}</span>}
                     <div style={{flex:1,minWidth:0}}><div style={{fontWeight:800,fontSize:14}}>{r.label}</div><div style={{color:MUTED,fontSize:12,marginTop:2}}>{r.unit}</div></div>
-                    <div style={{textAlign:"right",flexShrink:0}}><div style={{fontWeight:900,fontSize:16,color:ok?P:MUTED}}>{r.cost.toLocaleString()}pt</div><div style={{fontSize:10.5,color:MUTED,fontWeight:700}}>{yenText(r.cost)}</div><div style={{fontSize:11,color:pending?GOLD:ok?G:R,fontWeight:700}}>{pending?"✋ しんせい中":ok?"こうかんできる":`あと ${rem.toLocaleString()}pt`}</div></div>
+                    <div style={{textAlign:"right",flexShrink:0}}><div style={{fontWeight:900,fontSize:16,color:ok?P:MUTED}}>{r.cost.toLocaleString()}pt</div><div style={{fontSize:10.5,color:MUTED,fontWeight:700}}>{yenText(r.cost)}</div><div style={{fontSize:11,color:pending?GOLD:ok?G:R,fontWeight:700}}>{pending?"✋ 申請中":ok?"交換できる":`あと ${rem.toLocaleString()}pt`}</div></div>
                   </div>
                   {/* 達成メーター：ごほうびが貯まるまでの割合を視覚化 */}
                   <div style={{width:"100%",display:"flex",alignItems:"center",gap:8}}>
@@ -6020,7 +6020,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
             })}
           </div>
           <div style={{marginTop:14,background:"#fef9e0",border:`1.5px solid ${Y}`,borderRadius:14,padding:"11px 14px"}}>
-            <p style={{margin:0,fontSize:13,fontWeight:700}}><Ico name="coin" fb="💰" size={15} style={{marginRight:4}}/>いまの残高: <span style={{fontSize:16,color:G}}>{myBal.toLocaleString()}pt</span><YenNote pts={myBal} sz={12}/></p>
+            <p style={{margin:0,fontSize:13,fontWeight:700}}><Ico name="coin" fb="💰" size={15} style={{marginRight:4}}/>今の残高: <span style={{fontSize:16,color:G}}>{myBal.toLocaleString()}pt</span><YenNote pts={myBal} sz={12}/></p>
           </div>
         </div>
       )}
@@ -6044,20 +6044,20 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
                   <div style={{fontSize:17,fontWeight:900,color:G}}>+{earned.toLocaleString()}</div>
                 </div>
                 <div style={{flex:1,textAlign:"center",background:darkBG?"rgba(217,92,85,0.12)":RS,borderRadius:12,padding:"8px 4px"}}>
-                  <div style={{fontSize:10,color:darkBG?"rgba(255,255,255,0.5)":TEXTS,fontWeight:700}}>つかった</div>
+                  <div style={{fontSize:10,color:darkBG?"rgba(255,255,255,0.5)":TEXTS,fontWeight:700}}>使った</div>
                   <div style={{fontSize:17,fontWeight:900,color:R}}>-{spent.toLocaleString()}</div>
                 </div>
                 <div style={{flex:1,textAlign:"center",background:darkBG?"rgba(74,158,255,0.12)":BS,borderRadius:12,padding:"8px 4px"}}>
-                  <div style={{fontSize:10,color:darkBG?"rgba(255,255,255,0.5)":TEXTS,fontWeight:700}}>のこり残高</div>
+                  <div style={{fontSize:10,color:darkBG?"rgba(255,255,255,0.5)":TEXTS,fontWeight:700}}>残り残高</div>
                   <div style={{fontSize:17,fontWeight:900,color:B}}>{myBal.toLocaleString()}</div>
                   <div style={{fontSize:10,color:darkBG?"rgba(255,255,255,0.5)":MUTED,fontWeight:700}}>{yenText(myBal)}</div>
                 </div>
               </div>
               <div style={{display:"flex",justifyContent:"space-around",fontSize:11,color:darkBG?"rgba(255,255,255,0.6)":TEXTS,fontWeight:700}}>
                 <span>🧹 お手伝い {choreCount}回</span>
-                <span>💰 今週ためた {net>=0?"+":""}{net.toLocaleString()}pt</span>
+                <span>💰 今週貯めた {net>=0?"+":""}{net.toLocaleString()}pt</span>
               </div>
-              {earned>0 && <div style={{marginTop:8,fontSize:11,color:darkBG?"rgba(255,255,255,0.5)":MUTED,textAlign:"center"}}>{spent<=earned*0.3?"よく がまんして ためたね！🌱":spent>=earned*0.8?"つかいすぎ かも？ためる練習もしよう🐷":"いいバランス！👍"}</div>}
+              {earned>0 && <div style={{marginTop:8,fontSize:11,color:darkBG?"rgba(255,255,255,0.5)":MUTED,textAlign:"center"}}>{spent<=earned*0.3?"よくがまんして貯めたね！🌱":spent>=earned*0.8?"使いすぎかも？貯める練習もしよう🐷":"いいバランス！👍"}</div>}
             </div>
           </div>
         );
@@ -6066,7 +6066,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
       {/* ── LOG ── */}
       {effectiveTab==="more" && !isJunior && (
         <div style={{padding:16}}>
-          <TabHint id="more" text="これまでの記録がぜんぶ見られるよ。バッジやランキングもここでチェック🏅" data={data} update={update} cid={child.id}/>
+          <TabHint id="more" text="これまでの記録が全部見られるよ。バッジやランキングもここでチェック🏅" data={data} update={update} cid={child.id}/>
           {/* サブタブ: 履歴 / バッジ / ランキング（iOSセグメント統一） */}
           <div style={{display:"flex",gap:3,padding:3,borderRadius:13,background:darkBG?"rgba(255,255,255,0.08)":"rgba(120,120,128,0.14)",marginBottom:14}}>
             {[["log","📋 履歴"],["badges","🎖 バッジ"],["ranking","🏅 ランキング"]].map(([k,l])=>{
@@ -6097,7 +6097,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
               if(showDivider && key!==prevKey){
                 prevKey=key;
                 const dt=new Date(l.date); const w=["日","月","火","水","木","金","土"][dt.getDay()];
-                const lbl=isTodayLocal(l.date)?"きょう":`${dt.getMonth()+1}月${dt.getDate()}日(${w})`;
+                const lbl=isTodayLocal(l.date)?"今日":`${dt.getMonth()+1}月${dt.getDate()}日(${w})`;
                 out.push(<div key={"d_"+key} style={{display:"flex",alignItems:"center",gap:8,margin:"14px 2px 8px"}}><div style={{height:1,flex:1,background:BORDER}}/><span style={{fontSize:11,fontWeight:900,color:MUTED,whiteSpace:"nowrap"}}>{lbl}</span><div style={{height:1,flex:1,background:BORDER}}/></div>);
               }
               const emoji=l.type==="transfer_out"?"💸":l.type==="transfer_in"?"💌":l.type==="grant"?"🎁":l.type==="gacha"?"🎰":l.type==="reward"?"🎁":l.type==="interest"?"💹":l.type==="invest_buy"?"📈":l.type==="invest_sell"?"📉":l.type==="tips"?"💡":([...(data.goodTasks||[]),...(data.badTasks||[])].find(t=>t.id===l.rid)?.emoji||"📌");
@@ -6133,9 +6133,9 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
             <div style={{background:CARD,borderRadius:16,padding:"16px",border:`1px solid ${BORDER}`,boxShadow:"0 4px 16px rgba(24,35,29,0.06)"}}>
               <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:4}}>
                 <span style={{fontSize:16}}>🌱</span>
-                <span style={{fontSize:12,fontWeight:700,color:TEXT}}>今月、みんな がんばってる</span>
+                <span style={{fontSize:12,fontWeight:700,color:TEXT}}>今月、みんながんばってる</span>
               </div>
-              <div style={{fontSize:11,color:MUTED,marginBottom:12}}>くらべっこじゃないよ。おたがいの がんばりを おうえんしよう🌿</div>
+              <div style={{fontSize:11,color:MUTED,marginBottom:12}}>比べっこじゃないよ。おたがいのがんばりをおうえんしよう🌿</div>
               {rank.length===0&&<p style={{color:MUTED,textAlign:"center",padding:"16px 0"}}>参加メンバーがいません</p>}
               {rank.map((r,i)=>(
                 <div key={r.member.id} style={{display:"flex",alignItems:"center",gap:10,padding:"9px 0",borderBottom:i<rank.length-1?`1px solid ${BORDER}`:"none"}}>
@@ -6151,7 +6151,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
                   </div>
                 </div>
               ))}
-              {rank.length>0&&<div style={{fontSize:11.5,color:GP,fontWeight:800,textAlign:"center",marginTop:12,lineHeight:1.6}}>🌿 つづけてることが、いちばんの たからもの。<br/>きょうも おたがいを おうえんしよう！</div>}
+              {rank.length>0&&<div style={{fontSize:11.5,color:GP,fontWeight:800,textAlign:"center",marginTop:12,lineHeight:1.6}}>🌿 続けてることが、一番のたからもの。<br/>今日もおたがいをおうえんしよう！</div>}
             </div>
             {onFamily&&(
               <button onClick={onFamily} style={{width:"100%",marginTop:12,padding:"11px",background:GP,border:"none",borderRadius:12,color:"#fff",fontWeight:700,fontSize:13,cursor:"pointer",fontFamily:F}}>
@@ -6179,8 +6179,8 @@ function ParentDailyTab({data,update,sb}){
   const [showNewSet,setShowNewSet] = useState(false);
   const [addMode,setAddMode] = useState("pick");
   const [nd,setNd] = useState({emoji:"⭐",label:"",type:"check",pts:"",target:"1",reward:"pts"});
-  // ごほうび種別: pts=ポイントのみ / yaku=⭐やくそくのみ(0pt) / both=ポイント＋⭐
-  const REWARD_OPTS=[["pts","💰ポイント"],["yaku","⭐やくそく"],["both","💰＋⭐"]];
+  // ごほうび種別: pts=ポイントのみ / yaku=⭐約束のみ(0pt) / both=ポイント＋⭐
+  const REWARD_OPTS=[["pts","💰ポイント"],["yaku","⭐約束"],["both","💰＋⭐"]];
   const rewardOf = t => t.req ? (((t.pts||0)===0)?"yaku":"both") : "pts";
   const [editDt,setEditDt] = useState(null);
   const [newSetForm,setNewSetForm] = useState({name:"",emoji:"📋",bonus:"50",startDate:"",endDate:""});
@@ -6268,7 +6268,7 @@ function ParentDailyTab({data,update,sb}){
     }));
     setEditDt(null);
   };
-  // 曜日チップ(dow)・やくそく(req)のトグル。dowなし/空=毎日(後方互換)
+  // 曜日チップ(dow)・約束(req)のトグル。dowなし/空=毎日(後方互換)
   const DOWS=["日","月","火","水","木","金","土"];
   const updateTaskInSet=(setId,taskId,fn)=>{ markLocalDefEdit(); return update(d=>({...d,
     dailyTaskSets:(d.dailyTaskSets||[]).map(s=>s.id===setId?{...s,tasks:(Array.isArray(s.tasks)?s.tasks:[]).map(t=>t.id===taskId?fn(t):t),updatedAt:Date.now()}:s)
@@ -6290,7 +6290,7 @@ function ParentDailyTab({data,update,sb}){
       <span style={{fontSize:26,flexShrink:0}}>🏖</span>
       <div style={{flex:1}}>
         <div style={{fontWeight:900,fontSize:14,color:vacMode?B:TEXT}}>長期休みモード{vacMode?"（ON）":""}</div>
-        <div style={{color:MUTED,fontSize:11,marginTop:2,lineHeight:1.5}}>夏休み・冬休みは 長期休み用セットに切り替え</div>
+        <div style={{color:MUTED,fontSize:11,marginTop:2,lineHeight:1.5}}>夏休み・冬休みは長期休み用セットに切り替え</div>
       </div>
       <button onClick={toggleVacMode}
         style={{background:vacMode?B:BORDER,border:"none",borderRadius:16,width:46,height:26,cursor:"pointer",position:"relative",transition:"background .2s",flexShrink:0}}>
@@ -6298,7 +6298,7 @@ function ParentDailyTab({data,update,sb}){
       </button>
     </div>
 
-    {/* ── 🎁 やくそくのごほうび ── */}
+    {/* ── 🎁 約束のごほうび ── */}
     {(()=>{
       const privs=(data.familySettings&&Array.isArray(data.familySettings.privileges))?data.familySettings.privileges:[];
       const setPrivs=fn=>update(d=>{
@@ -6306,8 +6306,8 @@ function ParentDailyTab({data,update,sb}){
         return {...d, familySettings:{...(d.familySettings||{}), privileges:fn(cur)}};
       });
       return(<div style={{background:CARD,border:`2px solid ${BORDER}`,borderRadius:16,padding:"12px 14px",marginBottom:12}}>
-        <p style={{fontWeight:900,fontSize:14,color:TEXT,margin:"0 0 4px"}}>🎁 やくそくのごほうび（あしたの おたのしみ）</p>
-        <p style={{color:MUTED,fontSize:11,lineHeight:1.6,margin:"0 0 10px"}}>⭐やくそくを ぜんぶクリアすると、翌日に使えるごほうびです（ポイントとは別）</p>
+        <p style={{fontWeight:900,fontSize:14,color:TEXT,margin:"0 0 4px"}}>🎁 約束のごほうび（明日のおたのしみ）</p>
+        <p style={{color:MUTED,fontSize:11,lineHeight:1.6,margin:"0 0 10px"}}>⭐約束を全部クリアすると、翌日に使えるごほうびです（ポイントとは別）</p>
         {privs.map(pv=>(
           <div key={pv.id} style={{display:"flex",alignItems:"center",gap:8,background:BG,borderRadius:10,padding:"7px 10px",marginBottom:6}}>
             <span style={{fontSize:18,flexShrink:0}}>{pv.emoji}</span>
@@ -6326,7 +6326,7 @@ function ParentDailyTab({data,update,sb}){
             setNpv({emoji:"🎁",label:""});
           }} disabled={!npv.label} sm/>
         </div>
-        {/* ⏰ あさスタート型（当日かいほう）: 休みの日は朝はやく起きてやり始めたら その日OK */}
+        {/* ⏰ 朝スタート型（当日かいほう）: 休みの日は朝はやく起きてやり始めたらその日OK */}
         {(()=>{
           const mu=(data.familySettings&&data.familySettings.morningUnlock)||{enabled:false,time:"08:30",days:"off"};
           const setMu=(patch)=>update(d=>({...d,familySettings:{...(d.familySettings||{}),morningUnlock:{...(((d.familySettings||{}).morningUnlock)||{enabled:false,time:"08:30",days:"off"}),...patch}}}));
@@ -6334,8 +6334,8 @@ function ParentDailyTab({data,update,sb}){
             <div style={{marginTop:12,paddingTop:12,borderTop:`1px solid ${BORDER}`}}>
               <div style={{display:"flex",alignItems:"center",gap:10}}>
                 <div style={{flex:1}}>
-                  <div style={{fontWeight:800,fontSize:13,color:TEXT}}>⏰ あさスタート型（その日 かいほう）</div>
-                  <div style={{color:MUTED,fontSize:11,marginTop:2,lineHeight:1.5}}>朝はやく起きて「きょうのやること」を始めたら、翌日を待たずその日のうちにごほうびOK（例：休みの日は8時に起きてやり始めたらスマホ・動画OK）</div>
+                  <div style={{fontWeight:800,fontSize:13,color:TEXT}}>⏰ 朝スタート型（その日かいほう）</div>
+                  <div style={{color:MUTED,fontSize:11,marginTop:2,lineHeight:1.5}}>朝はやく起きて「今日のやること」を始めたら、翌日を待たずその日のうちにごほうびOK（例：休みの日は8時に起きてやり始めたらスマホ・動画OK）</div>
                 </div>
                 <button onClick={()=>setMu({enabled:!mu.enabled})}
                   style={{background:mu.enabled?G:BORDER,border:"none",borderRadius:16,width:46,height:26,cursor:"pointer",position:"relative",transition:"background .2s",flexShrink:0}}>
@@ -6349,7 +6349,7 @@ function ParentDailyTab({data,update,sb}){
                     <select value={mu.time||"08:30"} onChange={e=>setMu({time:e.target.value})} style={{...INP,width:96,padding:"7px 8px"}}>
                       {["06:30","07:00","07:30","08:00","08:30","09:00","09:30","10:00","11:00"].map(t=><option key={t} value={t}>{t}</option>)}
                     </select>
-                    <span style={{fontSize:11,color:MUTED,lineHeight:1.4}}>までに最初のやることを記録すると その日OK</span>
+                    <span style={{fontSize:11,color:MUTED,lineHeight:1.4}}>までに最初のやることを記録するとその日OK</span>
                   </div>
                   <div style={{display:"flex",gap:6}}>
                     {[["off","休みの日だけ（土日・長期休み）"],["all","毎日"]].map(([v,l])=>(
@@ -6444,7 +6444,7 @@ function ParentDailyTab({data,update,sb}){
               <input value={s.name} onChange={e=>updateSet(s.id,{name:e.target.value})} style={INP}/>
             </div>
             <div style={{marginBottom:6}}>
-              {/* 全クリアのごほうび: ポイント / やくそく(翌日のごほうび) / 両方 */}
+              {/* 全クリアのごほうび: ポイント / 約束(翌日のごほうび) / 両方 */}
               <div style={{display:"flex",gap:5,alignItems:"center",marginBottom:5}}>
                 <span style={{color:MUTED,fontSize:11,flexShrink:0}}>全クリアで</span>
                 {REWARD_OPTS.map(([x,l])=>{const cur=s.bonusReward||"pts";return(
@@ -6458,7 +6458,7 @@ function ParentDailyTab({data,update,sb}){
                   <span style={{color:MUTED,fontSize:11,flexShrink:0}}>pt</span>
                 </div>
               ):(
-                <p style={{color:MUTED,fontSize:10,lineHeight:1.5,margin:0}}>ぜんぶクリアで、翌日の🎁ごほうび(スマホ等)が解放されます（ポイントは付きません）</p>
+                <p style={{color:MUTED,fontSize:10,lineHeight:1.5,margin:0}}>全部クリアで、翌日の🎁ごほうび(スマホ等)が解放されます（ポイントは付きません）</p>
               )}
             </div>
             <div style={{display:"flex",gap:6,marginBottom:6,alignItems:"center"}}>
@@ -6512,14 +6512,14 @@ function ParentDailyTab({data,update,sb}){
                     <span style={{fontSize:18,flexShrink:0}}>{t.emoji}</span>
                     <div style={{flex:1}}>
                       <div style={{fontWeight:700,fontSize:13}}>{t.label}</div>
-                      <div style={{color:MUTED,fontSize:11}}>{t.type==="check"?"✅":"🔢"} {(t.pts||0)===0?<span style={{color:"#9a7000",fontWeight:700}}>⭐やくそく（ポイントなし）</span>:`+${t.pts}pt`}{t.type==="count"&&` · 目標${t.target||1}回`}</div>
+                      <div style={{color:MUTED,fontSize:11}}>{t.type==="check"?"✅":"🔢"} {(t.pts||0)===0?<span style={{color:"#9a7000",fontWeight:700}}>⭐約束（ポイントなし）</span>:`+${t.pts}pt`}{t.type==="count"&&` · 目標${t.target||1}回`}</div>
                     </div>
                     <div style={{display:"flex",gap:4}}>
                       <Btn c={B} label="✏" onClick={()=>setEditDt({...t,pts:String(t.pts),target:String(t.target||1),reward:rewardOf(t)})} sm/>
                       <Btn c={R} label="🗑" onClick={()=>delTaskFromSet(s.id,t.id)} sm/>
                     </div>
                   </div>
-                  {/* 曜日チップ（選んだ曜日だけ表示。なにも選ばないと毎日） */}
+                  {/* 曜日チップ（選んだ曜日だけ表示。何も選ばないと毎日） */}
                   <div style={{display:"flex",gap:4,marginTop:7,alignItems:"center",flexWrap:"wrap"}}>
                     {DOWS.map((lb,day)=>{
                       const on=Array.isArray(t.dow)&&t.dow.includes(day);
@@ -6531,7 +6531,7 @@ function ParentDailyTab({data,update,sb}){
                     })}
                     <button onClick={()=>updateTaskInSet(s.id,t.id,tt=>({...tt,req:!tt.req}))}
                       style={{marginLeft:2,padding:"4px 9px",borderRadius:999,border:`1.5px solid ${t.req?Y:BORDER}`,background:t.req?`${Y}25`:CARD,color:t.req?"#9a7000":MUTED,fontWeight:800,fontSize:11,cursor:"pointer",fontFamily:F}}>
-                      ⭐やくそく{t.req?"✓":""}
+                      ⭐約束{t.req?"✓":""}
                     </button>
                   </div>
                   {/* 担当(who)・部活なし */}
@@ -6547,7 +6547,7 @@ function ParentDailyTab({data,update,sb}){
                     <button onClick={()=>updateTaskInSet(s.id,t.id,tt=>({...tt,clubOnly:!tt.clubOnly}))}
                       style={{padding:"3px 9px",borderRadius:999,border:`1.5px solid ${t.clubOnly?R:BORDER}`,background:t.clubOnly?`${R}15`:CARD,color:t.clubOnly?R:MUTED,fontWeight:800,fontSize:11,cursor:"pointer",fontFamily:F}}>部活の日だけ{t.clubOnly?"✓":""}</button>
                   </div>
-                  <p style={{color:MUTED,fontSize:10,margin:"5px 0 0"}}>曜日：なにも選ばないと毎日 ／ ⭐やくそく＝あしたのごほうびの条件</p>
+                  <p style={{color:MUTED,fontSize:10,margin:"5px 0 0"}}>曜日：何も選ばないと毎日 ／ ⭐約束＝明日のごほうびの条件</p>
                 </div>}
             </div>
           ))}
@@ -6563,7 +6563,7 @@ function ParentDailyTab({data,update,sb}){
               </div>
               {addMode==="pick"?(
                 <div style={{maxHeight:220,overflowY:"auto",display:"flex",flexDirection:"column",gap:5}}>
-                  {allTasks.length===0&&<p style={{color:MUTED,fontSize:12,textAlign:"center",padding:"8px 0"}}>お手伝いが まだ登録されていません</p>}
+                  {allTasks.length===0&&<p style={{color:MUTED,fontSize:12,textAlign:"center",padding:"8px 0"}}>お手伝いがまだ登録されていません</p>}
                   {allTasks.map(t=>{
                     const cnt=s.tasks.filter(x=>(x.srcId||"")===t.id).length;   // このセットに何個入っているか
                     return (
@@ -6612,7 +6612,7 @@ function ParentDailyTab({data,update,sb}){
                 <ChildAvatar child={child} size={24}/>
                 <span style={{fontWeight:700,fontSize:12,flex:1}}>{child.name}</span>
                 <span style={{color:allD?G:MUTED,fontWeight:800,fontSize:11}}>{done}/{vis.length} {allD?"🌟":""}</span>
-                <PromptModalButton btnLabel="🎁 付与" title={`${child.name}に ボーナスpt`} desc={`${s.name} のごほうび。何ポイント あげる？`} type="number" maxLen={4} initial={String((data.childDailyBonus||{})[child.id]??s.bonus)} placeholder="pt"
+                <PromptModalButton btnLabel="🎁 付与" title={`${child.name}にボーナスpt`} desc={`${s.name} のごほうび。何ポイントあげる？`} type="number" maxLen={4} initial={String((data.childDailyBonus||{})[child.id]??s.bonus)} placeholder="pt"
                   btnStyle={{padding:"3px 8px",background:`${Y}20`,border:`1px solid ${Y}`,borderRadius:7,color:"#9a7000",fontWeight:700,fontSize:11,cursor:"pointer",fontFamily:F}}
                   onSubmit={(val)=>{ const amt=parseInt(val); if(!isNaN(amt)&&amt>0){const _e={id:uid(),cid:child.id,type:"grant",label:`🌟 ボーナスpt（${s.name}）`,pts:amt,date:new Date().toISOString()};update(d=>({...d,logs:[_e,...d.logs]}));addLogToFirestore(_e);} }}/>
               </div>);
@@ -6681,12 +6681,12 @@ function AiAdvisorTab({data}){
     return "あなたは子どもの家庭内ポイント制度のアドバイザーです。以下データを分析して日本語で具体的なアドバイスをください。\n\n"+
       "【お手伝いタスク（プラス）】\n"+taskList+"\n\n"+
       "【マイナスタスク】\n"+badList+"\n\n"+
-      "【こうかん一覧】\n"+rewardList+"\n\n"+
+      "【交換一覧】\n"+rewardList+"\n\n"+
       "【子どもの実績】"+statsText+"\n\n"+
       "以下の観点で分析してください（各項目に★1〜5で評価）：\n"+
       "1. ポイントバランスの評価（稼ぎやすさと使いやすさのバランス）\n"+
       "2. タスクptの妥当性（各タスクのpt設定は労力に見合っているか）\n"+
-      "3. こうかんptの妥当性（ご褒美のコストは適切か）\n"+
+      "3. 交換ptの妥当性（ご褒美のコストは適切か）\n"+
       "4. 子どもごとの行動パターン分析\n"+
       "5. 具体的な改善提案（数値を含む提案3〜5点）\n"+
       "前向きな表現で、家族が実践しやすいアドバイスをお願いします。";
@@ -6731,7 +6731,7 @@ function AiAdvisorTab({data}){
       <div style={{background:"linear-gradient(135deg,#1a1a2e,#16213e)",borderRadius:20,padding:"20px",marginBottom:16,color:"#fff",textAlign:"center"}}>
         <div style={{fontSize:48,marginBottom:8}}>🤖</div>
         <h2 style={{fontWeight:900,fontSize:18,margin:"0 0 6px",color:"#fff"}}>AI ポイント分析</h2>
-        <p style={{color:"#aaa",fontSize:12,margin:"0 0 16px",lineHeight:1.6}}>タスクpt・こうかんコスト・行動パターンを総合分析します</p>
+        <p style={{color:"#aaa",fontSize:12,margin:"0 0 16px",lineHeight:1.6}}>タスクpt・交換コスト・行動パターンを総合分析します</p>
         <button onClick={runAnalysis} disabled={loading}
           style={{background:loading?"#333":"linear-gradient(135deg,#f5c842,#34c77b)",border:"none",borderRadius:14,padding:"13px 32px",color:loading?"#888":"#1a1a2e",fontWeight:900,fontSize:15,cursor:loading?"default":"pointer",fontFamily:F,opacity:loading?0.7:1,width:"100%"}}>
           {loading?"🔄 分析中（10〜20秒）...":"✨ AI分析をスタート"}
@@ -6740,7 +6740,7 @@ function AiAdvisorTab({data}){
 
       {!result&&!loading&&(
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:16}}>
-          {[["📈","獲得合計",totalEarned.toLocaleString()+"pt",G],["📉","使用合計",totalSpent.toLocaleString()+"pt",R],["🏆","お手伝い",taskCount+"回",B],["🎁","こうかん",rewardCount+"回",P]].map(([e,l,v,c])=>(
+          {[["📈","獲得合計",totalEarned.toLocaleString()+"pt",G],["📉","使用合計",totalSpent.toLocaleString()+"pt",R],["🏆","お手伝い",taskCount+"回",B],["🎁","交換",rewardCount+"回",P]].map(([e,l,v,c])=>(
             <div key={l} style={{background:CARD,border:"1.5px solid "+BORDER,borderRadius:14,padding:"12px 14px",textAlign:"center"}}>
               <div style={{fontSize:22,marginBottom:4}}>{e}</div>
               <div style={{color:MUTED,fontSize:11,fontWeight:700,marginBottom:2}}>{l}</div>
@@ -7012,7 +7012,7 @@ function FamilyGuardianScreen({data, onBack, onPublicView}){
       <div style={{padding:"0 20px",display:"flex",flexDirection:"column",gap:12}}>
         {(()=>{ const tot=children.reduce((a,m)=>a+bal(data.logs,m.id),0); return (
           <div style={{background:GS,border:`1.5px solid ${G}40`,borderRadius:14,padding:"10px 14px",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
-            <span style={{fontSize:12,fontWeight:800,color:GP}}>👨‍👩‍👧 みんなの ポイント合計</span>
+            <span style={{fontSize:12,fontWeight:800,color:GP}}>👨‍👩‍👧 みんなのポイント合計</span>
             <span style={{fontWeight:900,fontSize:16,color:GP}}>{tot.toLocaleString()}pt<YenNote pts={tot} sz={12} c={GP}/></span>
           </div>); })()}
         <div style={{fontSize:11,fontWeight:700,color:MUTED,letterSpacing:.5}}>子どもの詳細状況</div>
@@ -7259,7 +7259,7 @@ function ParentScreen({ data, update, onBack }) {
       {/* OVERVIEW */}
       {tab==="overview" && (
         <div style={{padding:16}}>
-          {/* 🌱 はじめてガイド（最初の5分）: ログが少ない家庭にだけ表示・✕で消せる */}
+          {/* 🌱 初めてガイド（最初の5分）: ログが少ない家庭にだけ表示・✕で消せる */}
           {!data.parentGuideDone && (data.logs||[]).length<15 && (
             <div style={{background:`linear-gradient(135deg,${GS},#fff)`,border:`2px solid ${G}`,borderRadius:18,padding:"14px 16px",marginBottom:14,position:"relative"}}>
               <button onClick={()=>update(d=>({...d,parentGuideDone:true}))} style={{position:"absolute",top:8,right:10,background:"none",border:"none",fontSize:15,cursor:"pointer",color:MUTED,fontFamily:F}}>✕</button>
@@ -7306,14 +7306,14 @@ function ParentScreen({ data, update, onBack }) {
             return (
               <div style={{background:CARD,border:`2px solid ${BORDER}`,borderRadius:18,padding:16,marginBottom:14}}>
                 <p style={{fontWeight:800,fontSize:13,color:MUTED,margin:"0 0 4px"}}>🌟 子どもの推し株</p>
-                <p style={{fontSize:11.5,color:TEXTS,margin:"0 0 10px",lineHeight:1.5}}>「なんでこの会社を推したの？」と聞いてみてください。お金の会話が いちばんの学びです。</p>
+                <p style={{fontSize:11.5,color:TEXTS,margin:"0 0 10px",lineHeight:1.5}}>「何でこの会社を推したの？」と聞いてみてください。お金の会話が一番の学びです。</p>
                 {rows.map(({c,st,h},i)=>(
                   <div key={c.id+st.id} style={{display:"flex",alignItems:"center",gap:10,padding:"8px 0",borderTop:i>0?`1px solid ${BORDER}`:"none"}}>
                     <Emo e={c.emoji} size={18}/>
                     <span style={{fontSize:20,flexShrink:0}}>{st.emoji}</span>
                     <div style={{flex:1,minWidth:0}}>
                       <div style={{fontWeight:800,fontSize:13,color:TEXT}}>{c.name} × {st.name} <span style={{fontSize:11,color:MUTED,fontWeight:700}}>{h.qty}株</span></div>
-                      <div style={{fontSize:11.5,color:h.reason?GP:MUTED,fontWeight:700}}>{h.reason?`「${h.reason}」`:"（推し理由は まだ聞けてない）"}</div>
+                      <div style={{fontSize:11.5,color:h.reason?GP:MUTED,fontWeight:700}}>{h.reason?`「${h.reason}」`:"（推し理由はまだ聞けてない）"}</div>
                     </div>
                   </div>
                 ))}
@@ -7349,7 +7349,7 @@ function ParentScreen({ data, update, onBack }) {
       {tab==="children" && (
         <div style={{padding:16}}>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
-            <p style={{color:MUTED,fontSize:13,fontWeight:800,margin:0}}>こどもの管理</p>
+            <p style={{color:MUTED,fontSize:13,fontWeight:800,margin:0}}>子どもの管理</p>
             <Btn c={G} label="＋ 追加" onClick={()=>setShowAddChild(true)}/>
           </div>
           {data.children.map(child=>(
@@ -7398,7 +7398,7 @@ function ParentScreen({ data, update, onBack }) {
                       </div>
                     </div>
                   </div>
-                  <input value={editChild.name} onChange={e=>setEditChild(c=>({...c,name:e.target.value}))} placeholder="なまえ" style={{...INP,marginBottom:8}}/>
+                  <input value={editChild.name} onChange={e=>setEditChild(c=>({...c,name:e.target.value}))} placeholder="名前" style={{...INP,marginBottom:8}}/>
                   <input value={editChild.pin} onChange={e=>setEditChild(c=>({...c,pin:e.target.value.slice(0,4)}))} type="number" placeholder="新しい暗証番号（変更する時だけ入力）" style={{...INP,marginBottom:8}}/>
                   {(editChild.pin||"").length>0&&(editChild.pin||"").length!==4 && <p style={{color:R,fontSize:11,margin:"0 0 8px"}}>4けたで入力してください</p>}
                   {/* ロック設定 */}
@@ -7459,7 +7459,7 @@ function ParentScreen({ data, update, onBack }) {
               <p style={{fontWeight:800,fontSize:13,color:G,margin:"0 0 12px"}}>新しいこどもを追加</p>
               <div style={{display:"flex",gap:8,marginBottom:8}}>
                 <input value={ncEmoji} onChange={e=>setNcEmoji(e.target.value)} style={{...INP,width:56}}/>
-                <input value={ncName} onChange={e=>setNcName(e.target.value)} placeholder="なまえ" style={INP}/>
+                <input value={ncName} onChange={e=>setNcName(e.target.value)} placeholder="名前" style={INP}/>
               </div>
               <input value={ncPin} onChange={e=>setNcPin(e.target.value.slice(0,4))} type="number" placeholder="暗証番号（4けた）" style={{...INP,marginBottom:10}}/>
               <div style={{display:"flex",gap:6,marginBottom:12}}>
@@ -7486,7 +7486,7 @@ function ParentScreen({ data, update, onBack }) {
             <div style={{position:"fixed",inset:0,background:"#0008",zIndex:800,display:"flex",alignItems:"center",justifyContent:"center",padding:24}}>
               <div style={{background:CARD,borderRadius:20,padding:24,width:"100%",maxWidth:340,fontFamily:F}}>
                 <h3 style={{fontWeight:900,fontSize:16,margin:"0 0 4px"}}>{overModal.task.emoji} {overModal.task.label}</h3>
-                <p style={{color:MUTED,fontSize:12,margin:"0 0 16px"}}>こどもごとにポイントを個別設定（空欄=デフォルト {overModal.task.pts}pt）</p>
+                <p style={{color:MUTED,fontSize:12,margin:"0 0 16px"}}>子どもごとにポイントを個別設定（空欄=デフォルト {overModal.task.pts}pt）</p>
                 {data.children.map(child=>(
                   <div key={child.id} style={{display:"flex",alignItems:"center",gap:10,marginBottom:10}}>
                     <Emo e={child.emoji} size={20}/>
@@ -7509,7 +7509,7 @@ function ParentScreen({ data, update, onBack }) {
                   <p style={{color:MUTED,fontSize:13,fontWeight:800,margin:0}}>{title}</p>
                   <Btn c={color} label="＋ 追加" onClick={()=>{setNewTask({kind});setNtLabel("");setNtEmoji("⭐");setNtPts("");}} sm/>
                 </div>
-                {tasks.length>1&&<p style={{color:MUTED,fontSize:10.5,margin:"-4px 0 8px",fontWeight:600}}>≡ をつかんで ドラッグすると 並び替えできます</p>}
+                {tasks.length>1&&<p style={{color:MUTED,fontSize:10.5,margin:"-4px 0 8px",fontWeight:600}}>≡ をつかんでドラッグすると並び替えできます</p>}
                 {tasks.map(task=>{
                   const isDragging=dragTask&&dragTask.k===k&&dragTask.id===task.id;
                   return (
@@ -7576,7 +7576,7 @@ function ParentScreen({ data, update, onBack }) {
       {tab==="rewards" && (
         <div style={{padding:16}}>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
-            <p style={{color:MUTED,fontSize:13,fontWeight:800,margin:0}}>こうかん特典の管理</p>
+            <p style={{color:MUTED,fontSize:13,fontWeight:800,margin:0}}>交換特典の管理</p>
             <Btn c={P} label="＋ 追加" onClick={()=>setShowAddReward(true)} sm/>
           </div>
           {data.rewards.map(r=>(
@@ -7618,7 +7618,7 @@ function ParentScreen({ data, update, onBack }) {
       {/* KAKEIBO picker */}
       {tab==="kakeibo" && (
         <div style={{padding:16}}>
-          <p style={{color:MUTED,fontSize:13,fontWeight:800,marginBottom:12}}>💸 こどもを選んでください</p>
+          <p style={{color:MUTED,fontSize:13,fontWeight:800,marginBottom:12}}>💸 子どもを選んでください</p>
           {data.children.map(child=>(
             <button key={child.id} onClick={()=>setKChild(child.id)}
               style={{width:"100%",background:CARD,border:`2px solid ${BORDER}`,borderRadius:18,padding:"13px 16px",marginBottom:12,display:"flex",alignItems:"center",gap:14,cursor:"pointer",textAlign:"left",fontFamily:F}}>
@@ -7677,17 +7677,17 @@ function ParentScreen({ data, update, onBack }) {
         </div>
       )}
 
-      {/* まいにちのタネ settings（ガチャ→ログインボーナス化。確率設定は廃止） */}
+      {/* 毎日のタネ settings（ガチャ→ログインボーナス化。確率設定は廃止） */}
       {tab==="gacha" && (
         <div style={{padding:16}}>
           <div style={{background:CARD,border:`2px solid ${BORDER}`,borderRadius:18,padding:16,marginBottom:16}}>
-            <p style={{fontWeight:900,fontSize:14,margin:"0 0 6px"}}>🌱 まいにちのタネ</p>
-            <p style={{color:TEXTS,fontSize:12.5,margin:"0 0 10px",lineHeight:1.6}}>毎日ひらくと ボーナスポイントがもらえる ログインボーナスです。ランダム（ガチャ）や レア確率は使わず、<b>誠実さ重視</b>で だれでも同じ・射幸性なし。</p>
+            <p style={{fontWeight:900,fontSize:14,margin:"0 0 6px"}}>🌱 毎日のタネ</p>
+            <p style={{color:TEXTS,fontSize:12.5,margin:"0 0 10px",lineHeight:1.6}}>毎日開くとボーナスポイントがもらえるログインボーナスです。ランダム（ガチャ）やレア確率は使わず、<b>誠実さ重視</b>でだれでも同じ・射幸性なし。</p>
             <div style={{background:GS,borderRadius:12,padding:"10px 13px",fontSize:12,color:GP,fontWeight:700,lineHeight:1.7}}>
-              ・1日目 +1pt → 毎日 +1ずつ ふえて、5日目から +5pt（さいだい5pt）<br/>
+              ・1日目 +1pt → 毎日 +1ずつ増えて、5日目から +5pt（さいだい5pt）<br/>
               ・1日休むと、また 1日目（+1pt）から<br/>
-              ・1日1回だけ（2回は もらえません）<br/>
-              ・図鑑は ひらくたびに 順番に集まる（ぜんぶ集められる）
+              ・1日1回だけ（2回はもらえません）<br/>
+              ・図鑑は開くたびに順番に集まる（全部集められる）
             </div>
           </div>
           <p style={{color:MUTED,fontSize:13,fontWeight:800,marginBottom:8}}>今日の受け取り状況</p>
@@ -7824,17 +7824,17 @@ function HomeScreen({ data, update, onChild, onParent, onParentCard, onSettings 
         </div>
       </div>
 
-      {/* 未承認だけは緊急性が高いので 上部に細いアラートで残す */}
+      {/* 未承認だけは緊急性が高いので上部に細いアラートで残す */}
       {pendCount>0 && (
         <div onClick={()=>onSettings?onSettings():(onParent&&onParent())} style={{margin:"0 20px 12px",background:RS,border:`1.5px solid ${R}`,borderRadius:12,padding:"9px 14px",display:"flex",alignItems:"center",gap:8,cursor:"pointer"}}>
           <span style={{fontSize:16}}>🔔</span>
-          <span style={{flex:1,fontSize:13,fontWeight:800,color:R}}>みしょうにんが {pendCount}けん あります</span>
-          <span style={{fontSize:12,color:R,fontWeight:700}}>かくにん ›</span>
+          <span style={{flex:1,fontSize:13,fontWeight:800,color:R}}>みしょうにんが {pendCount}けんあります</span>
+          <span style={{fontSize:12,color:R,fontWeight:700}}>確認 ›</span>
         </div>
       )}
 
       <div style={{padding:"0 20px"}}>
-        <div style={{fontSize:15,fontWeight:800,color:TEXT,marginBottom:12}}>だれの ページを ひらく？</div>
+        <div style={{fontSize:15,fontWeight:800,color:TEXT,marginBottom:12}}>だれのページを開く？</div>
         {/* 子ども */}
         <div style={{fontSize:13,fontWeight:800,color:MUTED,letterSpacing:.5,marginBottom:10}}>おこさま</div>
         {allMembers.filter(m=>m.isChild).map(member=>{
@@ -7847,7 +7847,7 @@ function HomeScreen({ data, update, onChild, onParent, onParentCard, onSettings 
                 <div style={{flex:1}}>
                   <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:4}}>
                     <span style={{fontWeight:700,fontSize:15,color:TEXT}}>{member.name}</span>
-                    <span style={{fontSize:11,background:GS,color:GP,padding:"2px 7px",borderRadius:999,fontWeight:600}}>こども</span>
+                    <span style={{fontSize:11,background:GS,color:GP,padding:"2px 7px",borderRadius:999,fontWeight:600}}>子ども</span>
                   </div>
                   <div style={{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap"}}>
                     <span style={{fontSize:11,color:MUTED}}>{member.gradeLabel||(member.displayMode==="junior"?"小学生":"中高生")}</span>
@@ -7874,7 +7874,7 @@ function HomeScreen({ data, update, onChild, onParent, onParentCard, onSettings 
 
         {/* 親 */}
         {allMembers.filter(m=>!m.isChild).length>0&&(
-          <div style={{fontSize:13,fontWeight:800,color:MUTED,letterSpacing:.5,margin:"16px 0 10px"}}>おうちのかた</div>
+          <div style={{fontSize:13,fontWeight:800,color:MUTED,letterSpacing:.5,margin:"16px 0 10px"}}>お家の方</div>
         )}
         {allMembers.filter(m=>!m.isChild).map(member=>{
           const childCount = data.children.length;
@@ -7886,7 +7886,7 @@ function HomeScreen({ data, update, onChild, onParent, onParentCard, onSettings 
             <div style={{flex:1}}>
               <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:4}}>
                 <span style={{fontWeight:700,fontSize:14,color:TEXT}}>{member.name}</span>
-                <span style={{fontSize:11,background:CARDS,color:TEXTS,padding:"2px 7px",borderRadius:999,fontWeight:600}}>おとな</span>
+                <span style={{fontSize:11,background:CARDS,color:TEXTS,padding:"2px 7px",borderRadius:999,fontWeight:600}}>大人</span>
               </div>
               <div style={{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap"}}>
                 <span style={{fontSize:11,color:MUTED}}>子ども {childCount}人</span>
@@ -7898,7 +7898,7 @@ function HomeScreen({ data, update, onChild, onParent, onParentCard, onSettings 
           );
         })}
 
-        {/* 📊 おうちの方へ：今日のようす・今週のまとめ(折りたたみ＝メンバーを優先) */}
+        {/* 📊 お家の方へ：今日のようす・今週のまとめ(折りたたみ＝メンバーを優先) */}
         {data.children&&data.children.length>0 && (()=>{
           const td=todayKey();
           const kids=data.children||[];
@@ -7908,12 +7908,12 @@ function HomeScreen({ data, update, onChild, onParent, onParentCard, onSettings 
           return (
             <div style={{marginTop:20}}>
               <button onClick={()=>setShowDash(v=>!v)} style={{width:"100%",background:CARD,border:`1.5px solid ${BORDER}`,borderRadius:14,padding:"12px 14px",display:"flex",alignItems:"center",justifyContent:"space-between",cursor:"pointer",fontFamily:F}}>
-                <span style={{fontSize:13,fontWeight:800,color:TEXT}}>📊 おうちの方へ（今日・今週のまとめ）</span>
+                <span style={{fontSize:13,fontWeight:800,color:TEXT}}>📊 お家の方へ（今日・今週のまとめ）</span>
                 <span style={{fontSize:12,color:MUTED}}>{showDash?"▲":"▼"}</span>
               </button>
               {showDash && (<>
                 <div style={{background:CARD,border:`1.5px solid ${BORDER}`,borderRadius:16,padding:"14px 16px",boxShadow:SHADOW,marginTop:10}}>
-                  <div style={{fontSize:12,fontWeight:800,color:MUTED,marginBottom:10,letterSpacing:.5}}>📋 きょうの ようす</div>
+                  <div style={{fontSize:12,fontWeight:800,color:MUTED,marginBottom:10,letterSpacing:.5}}>📋 今日のようす</div>
                   <div style={{display:"flex",alignItems:"stretch",gap:8}}>
                     <div onClick={()=>pendCount>0&&onParent&&onParent()} style={{flex:1,textAlign:"center",cursor:pendCount>0?"pointer":"default"}}>
                       <div style={{fontSize:24,fontWeight:900,color:pendCount>0?R:TEXT,lineHeight:1.1}}>{pendCount}</div>
@@ -7922,20 +7922,20 @@ function HomeScreen({ data, update, onChild, onParent, onParentCard, onSettings 
                     <div style={{width:1,background:BORDER}}/>
                     <div style={{flex:1,textAlign:"center"}}>
                       <div style={{fontSize:24,fontWeight:900,color:G,lineHeight:1.1}}>{didToday.length}<span style={{fontSize:13,color:MUTED,fontWeight:700}}>/{kids.length}</span></div>
-                      <div style={{fontSize:12,color:MUTED,fontWeight:700,marginTop:2}}>きょう おてつだい</div>
+                      <div style={{fontSize:12,color:MUTED,fontWeight:700,marginTop:2}}>今日お手伝い</div>
                     </div>
                     <div style={{width:1,background:BORDER}}/>
                     <div style={{flex:1,textAlign:"center"}}>
                       <div style={{fontSize:24,fontWeight:900,color:gachaLeft.length>0?GOLD:MUTED,lineHeight:1.1}}>{gachaLeft.length}</div>
-                      <div style={{fontSize:12,color:MUTED,fontWeight:700,marginTop:2}}>タネ まだ</div>
+                      <div style={{fontSize:12,color:MUTED,fontWeight:700,marginTop:2}}>タネまだ</div>
                     </div>
                   </div>
-                  {gachaLeft.length>0 && <div style={{fontSize:11,color:MUTED,marginTop:10,paddingTop:8,borderTop:`1px solid ${BORDER}`,lineHeight:1.5}}>🌱 タネが まだの子：<b style={{color:"#9a7000"}}>{gachaLeft.map(c=>c.name).join("、")}</b></div>}
+                  {gachaLeft.length>0 && <div style={{fontSize:11,color:MUTED,marginTop:10,paddingTop:8,borderTop:`1px solid ${BORDER}`,lineHeight:1.5}}>🌱 タネがまだの子：<b style={{color:"#9a7000"}}>{gachaLeft.map(c=>c.name).join("、")}</b></div>}
                 </div>
                 <div style={{background:CARD,border:`1.5px solid ${BORDER}`,borderRadius:16,padding:"14px 16px",boxShadow:SHADOW,marginTop:10}}>
                   <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:6}}>
                     <span style={{fontSize:12,fontWeight:800,color:MUTED,letterSpacing:.5}}>📊 今週のまとめ（7日間）</span>
-                    <span style={{fontSize:10,color:MUTED}}>かせいだ・つかった・🧹回数</span>
+                    <span style={{fontSize:10,color:MUTED}}>かせいだ・使った・🧹回数</span>
                   </div>
                   {data.children.map((c,idx)=>{
                     const wl=(data.logs||[]).filter(l=>l.cid===c.id&&(l.date||"")>=wkAgo);
@@ -8108,7 +8108,7 @@ function applyInterest(data,update,cid){
   return; // 週次利子は廃止(2026-11-27)。タネ貯金の月利だけが残る
   if(!data.interestEnabled||!data.interestRate) return;
   const today=todayKey();
-  // 付与判定・残高計算・付与日記録をすべて update の中(最新のd)で原子的に行う＝
+  // 付与判定・残高計算・付与日記録を全て update の中(最新のd)で原子的に行う＝
   // 多重呼び出し/再マウント/同期巻き戻しでも二重付与されない
   update(d=>{
     if(!d.interestEnabled||!d.interestRate) return d;
@@ -8153,7 +8153,7 @@ function applyHoldingBonus(data,update,cid){
     });
     if(totalBonus<=0) return d;
     // idを「配当_cid_週」で決定的に＝2端末同時付与でも同一idで1件に集約(二重加算防止)。
-    const _e={id:`dividend_${cid}_${week}`,cid,type:"interest",label:`💰 配当（株を持っていると もらえる）`,pts:totalBonus,date:new Date().toISOString()};
+    const _e={id:`dividend_${cid}_${week}`,cid,type:"interest",label:`💰 配当（株を持っているともらえる）`,pts:totalBonus,date:new Date().toISOString()};
     addLogToFirestore(_e);
     return {...d, logs:[_e,...d.logs], holdBonusLastDate:{...(d.holdBonusLastDate||{}),[cid]:week}};
   });
@@ -8359,16 +8359,16 @@ async function fetchRealStockPrices(data,update){
   }
 }
 
-// 🌱 4匹のタネモン（お金の4つのこと）＝タネマネーの看板。最初に相棒を1匹えらぶ。
+// 🌱 4匹のタネモン（お金の4つのこと）＝タネマネーの看板。最初に相棒を1匹選ぶ。
 const BUDDY_DEF = {
-  tame:  {name:"ためタネ", e:"🐷", role:"ためる"},
-  nobi:  {name:"のびタネ", e:"🚀", role:"ふやす"},
-  tsukai:{name:"つかいタネ", e:"🛍", role:"つかう"},
-  wake:  {name:"わけタネ", e:"🎁", role:"わける"},
+  tame:  {name:"ためタネ", e:"🐷", role:"貯める"},
+  nobi:  {name:"のびタネ", e:"🚀", role:"増やす"},
+  tsukai:{name:"つかいタネ", e:"🛍", role:"使う"},
+  wake:  {name:"わけタネ", e:"🎁", role:"分ける"},
 };
 const BUDDY_ORDER = ["tame","nobi","tsukai","wake"];
-const BUDDY_HINT = { tame:"コツコツ ためる子", nobi:"チャレンジで ふやす子", tsukai:"かしこく つかう子", wake:"やさしく わける子" };
-const BUDDY_TALK = ["わ〜い！","えへへ♪","うれしい！","なでなで ありがと","きょうも がんばろ！","だいすき♡","ぷにぷに〜","いっしょに いこ！"];
+const BUDDY_HINT = { tame:"コツコツ貯める子", nobi:"チャレンジで増やす子", tsukai:"かしこく使う子", wake:"やさしく分ける子" };
+const BUDDY_TALK = ["わ〜い！","えへへ♪","うれしい！","なでなでありがと","今日もがんばろ！","だいすき♡","ぷにぷに〜","いっしょにいこ！"];
 // 🐣 相棒タネモン：選んだ子を状態に応じた表情＋呼吸/タップ跳ね＋吹き出しで表示（絵は1枚をコードで動かす）
 function Buddy({ child, data, update, size=110, compact=false, light=false, noChange=false, pickerOnly=false }) {
   const [bounce, setBounce] = useState(false);
@@ -8388,12 +8388,12 @@ function Buddy({ child, data, update, size=110, compact=false, light=false, noCh
   const pick = (id)=>{ update(d=>({...d,buddy:{...(d.buddy||{}),[child.id]:id}})); setPicking(false); taneHaptic("success"); };
 
   if(!buddy || picking){
-    // 未選択の大きな選択カードは「まいにち」タブだけに出す（他タブでは内容を押し下げないよう非表示）
+    // 未選択の大きな選択カードは「毎日」タブだけに出す（他タブでは内容を押し下げないよう非表示）
     if(compact && !picking) return null;
     return (
       <div style={{width:"100%",background:light?"#fff":"rgba(255,255,255,0.12)",border:light?"1.5px solid #E5E7EB":"1px solid rgba(255,255,255,0.2)",borderRadius:18,padding:"14px 12px"}}>
-        <div style={{textAlign:"center",fontSize:14,fontWeight:900,color:light?TEXT:"#fff",marginBottom:2}}>🌱 あいぼうの タネを えらぼう</div>
-        <div style={{textAlign:"center",fontSize:10.5,fontWeight:800,color:light?MUTED:"rgba(255,255,255,.7)",marginBottom:10}}>すきな子を えらんでね（あとで かえられるよ）</div>
+        <div style={{textAlign:"center",fontSize:14,fontWeight:900,color:light?TEXT:"#fff",marginBottom:2}}>🌱 あいぼうのタネをえらぼう</div>
+        <div style={{textAlign:"center",fontSize:10.5,fontWeight:800,color:light?MUTED:"rgba(255,255,255,.7)",marginBottom:10}}>すきな子を選んでね（後でかえられるよ）</div>
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:9}}>
           {BUDDY_ORDER.map((id,i)=>{const d=BUDDY_DEF[id];const sel=buddy===id;return(
             <button key={id} onClick={()=>pick(id)} style={{background:"rgba(255,255,255,0.95)",border:`2.5px solid ${sel?G:"transparent"}`,borderRadius:16,padding:"10px 6px 8px",cursor:"pointer",fontFamily:F,display:"flex",flexDirection:"column",alignItems:"center",gap:3,boxShadow:SHADOW_SM}}>
@@ -8409,7 +8409,7 @@ function Buddy({ child, data, update, size=110, compact=false, light=false, noCh
       </div>
     );
   }
-  if(pickerOnly) return <button onClick={()=>setPicking(true)} style={{background:"none",border:"none",color:MUTED,fontSize:11,fontWeight:800,cursor:"pointer",fontFamily:F,padding:"2px 6px"}}>🔄 あいぼうを かえる</button>;
+  if(pickerOnly) return <button onClick={()=>setPicking(true)} style={{background:"none",border:"none",color:MUTED,fontSize:11,fontWeight:800,cursor:"pointer",fontFamily:F,padding:"2px 6px"}}>🔄 あいぼうをかえる</button>;
   const onPat = ()=>{ taneHaptic("tap"); setBounce(true); setTimeout(()=>setBounce(false),480);
     setSpeech(BUDDY_TALK[Math.floor(Math.random()*BUDDY_TALK.length)]); setTimeout(()=>setSpeech(null),1300); };
   return (
@@ -8427,7 +8427,7 @@ function Buddy({ child, data, update, size=110, compact=false, light=false, noCh
   );
 }
 
-// ── ひみつの魔法使い（隠しコードで解放する隠しキャラ）─────────────────
+// ── 秘密の魔法使い（隠しコードで解放する隠しキャラ）─────────────────
 // 合言葉。半角/全角・大小文字・前後スペースを許容して照合する。
 const SECRET_COMPANION_CODE = "TANEMAGIC";
 function normSecretCode(s){
@@ -8438,7 +8438,7 @@ function secretMageLevel(lifetimeEarned){
   return Math.max(1, Math.floor((lifetimeEarned||0)/100) + 1);
 }
 
-// 名前/アイコンの長押し(600ms)で開く、ひみつコード入力モーダル
+// 名前/アイコンの長押し(600ms)で開く、秘密コード入力モーダル
 function SecretCodeModal({ child, data, update, onClose }){
   const already = !!(data.secretCompanion||{})[child.id];
   const [code, setCode] = useState("");
@@ -8458,13 +8458,13 @@ function SecretCodeModal({ child, data, update, onClose }){
     <div style={{position:"fixed",inset:0,background:"#000a",zIndex:9998,display:"flex",alignItems:"center",justifyContent:"center",padding:24,fontFamily:F}} onClick={onClose}>
       <div onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:24,padding:"28px 24px",width:"100%",maxWidth:320,textAlign:"center",boxShadow:"0 8px 40px #0004"}}>
         {ok ? (<>
-          <img src="/assets/secretmage_idle1.png" alt="ひみつの魔法使い" style={{width:96,height:"auto",objectFit:"contain",imageRendering:"pixelated",margin:"0 auto 10px",display:"block",animation:"secretPop .4s cubic-bezier(.34,1.56,.64,1)"}}/>
-          <p style={{fontWeight:900,fontSize:16,color:GP,margin:"0 0 4px"}}>🔮 ひみつの魔法使い かいほう！</p>
-          <p style={{color:MUTED,fontSize:12,margin:"0 0 18px",lineHeight:1.6}}>「まいにち」タブの上に出てくるよ。育てて遊んでみよう！</p>
-          <button onClick={onClose} style={{width:"100%",background:GP,border:"none",borderRadius:12,padding:12,color:"#fff",fontWeight:800,fontSize:14,cursor:"pointer",fontFamily:F}}>とじる</button>
+          <img src="/assets/secretmage_idle1.png" alt="秘密の魔法使い" style={{width:96,height:"auto",objectFit:"contain",imageRendering:"pixelated",margin:"0 auto 10px",display:"block",animation:"secretPop .4s cubic-bezier(.34,1.56,.64,1)"}}/>
+          <p style={{fontWeight:900,fontSize:16,color:GP,margin:"0 0 4px"}}>🔮 秘密の魔法使いかいほう！</p>
+          <p style={{color:MUTED,fontSize:12,margin:"0 0 18px",lineHeight:1.6}}>「毎日」タブの上に出てくるよ。育てて遊んでみよう！</p>
+          <button onClick={onClose} style={{width:"100%",background:GP,border:"none",borderRadius:12,padding:12,color:"#fff",fontWeight:800,fontSize:14,cursor:"pointer",fontFamily:F}}>閉じる</button>
         </>) : (<>
           <div style={{fontSize:36,marginBottom:6}}>🔒</div>
-          <p style={{fontWeight:900,fontSize:15,color:TEXT,margin:"0 0 4px"}}>ひみつコード</p>
+          <p style={{fontWeight:900,fontSize:15,color:TEXT,margin:"0 0 4px"}}>秘密コード</p>
           <p style={{color:MUTED,fontSize:11,margin:"0 0 14px"}}>あいことばを入力してね</p>
           <input value={code} onChange={e=>{setCode(e.target.value);setErr(false);}} onKeyDown={e=>{if(e.key==="Enter")submit();}}
             autoCapitalize="characters" autoCorrect="off" autoComplete="off" spellCheck={false}
@@ -8489,8 +8489,8 @@ function useLongPress(onHold, ms=600){
   return { onTouchStart:start, onTouchEnd:cancel, onTouchMove:cancel, onTouchCancel:cancel, onMouseDown:start, onMouseUp:cancel, onMouseLeave:cancel };
 }
 
-// まいにちタブに出る折りたたみバー。タップで全画面モーダルを開く。
-// ヒーロー領域(相棒タネモンと同じ枠)に出す、ひみつの魔法使い。解放済みの子はここがタネモンの代わりになる。
+// 毎日タブに出る折りたたみバー。タップで全画面モーダルを開く。
+// ヒーロー領域(相棒タネモンと同じ枠)に出す、秘密の魔法使い。解放済みの子はここがタネモンの代わりになる。
 // タップで全画面ビュー(まほう/ジャンプ/おさんぽ)を開く。Buddyの「選択済み」表示と同じ見た目・アニメで統一。
 function SecretMageHero({ size=110, onOpen }){
   const [blink, setBlink] = useState(false);
@@ -8502,7 +8502,7 @@ function SecretMageHero({ size=110, onOpen }){
   const onTap = () => { taneHaptic("tap"); setBounce(true); setTimeout(()=>setBounce(false), 480); onOpen && onOpen(); };
   return (
     <div onClick={onTap} style={{position:"relative",width:size,height:size,cursor:"pointer",display:"flex",alignItems:"flex-end",justifyContent:"center"}}>
-      <img src={blink?"/assets/secretmage_idle2.png":"/assets/secretmage_idle1.png"} alt="ひみつの魔法使い"
+      <img src={blink?"/assets/secretmage_idle2.png":"/assets/secretmage_idle1.png"} alt="秘密の魔法使い"
         style={{width:"100%",height:"100%",objectFit:"contain",imageRendering:"pixelated",transformOrigin:"bottom center",
           animation:bounce?"buddyBounce .48s cubic-bezier(.34,1.56,.64,1)":"buddyBreath 2.8s ease-in-out infinite"}}
         onError={e=>{e.target.replaceWith(Object.assign(document.createElement("span"),{textContent:"🧙",style:`font-size:${Math.round(size*0.6)}px`}));}}/>
@@ -8511,7 +8511,7 @@ function SecretMageHero({ size=110, onOpen }){
   );
 }
 
-// 全画面ビュー：呼吸/まばたきの待機ループ＋タップで まほう／ジャンプ／おさんぽ の演出
+// 全画面ビュー：呼吸/まばたきの待機ループ＋タップでまほう／ジャンプ／おさんぽの演出
 function SecretMageModal({ child, data, onClose }){
   const [action, setAction] = useState(null);   // null(待機) | 'magic' | 'jump' | 'walk'
   const [blink, setBlink] = useState(false);
@@ -8540,8 +8540,8 @@ function SecretMageModal({ child, data, onClose }){
     <div style={{position:"fixed",inset:0,background:"linear-gradient(180deg,#1a1030,#0d0a1a)",zIndex:9997,display:"flex",flexDirection:"column",fontFamily:F}}>
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"52px 20px 0"}}>
         <div>
-          <div style={{fontWeight:900,fontSize:16,color:"#fff"}}>🔮 ひみつの魔法使い</div>
-          <div style={{fontSize:12,color:"rgba(255,255,255,0.5)",fontWeight:700,marginTop:2}}>Lv.{lv} ・ 生涯 {lifetimeEarned.toLocaleString()}pt でそだつ</div>
+          <div style={{fontWeight:900,fontSize:16,color:"#fff"}}>🔮 秘密の魔法使い</div>
+          <div style={{fontSize:12,color:"rgba(255,255,255,0.5)",fontWeight:700,marginTop:2}}>Lv.{lv} ・ 生涯 {lifetimeEarned.toLocaleString()}pt で育つ</div>
         </div>
         <button onClick={onClose} style={{background:"rgba(255,255,255,0.1)",border:"none",borderRadius:10,width:36,height:36,color:"#fff",fontSize:18,cursor:"pointer"}}>✕</button>
       </div>
@@ -8559,7 +8559,7 @@ function SecretMageModal({ child, data, onClose }){
         {action==="jump" && (
           <div style={{position:"absolute",bottom:"30%",left:"50%",width:60,height:16,borderRadius:"50%",background:"rgba(255,255,255,0.35)",transform:"translateX(-50%)",animation:"secretDust .5s ease-out .55s both"}}/>
         )}
-        <img src={blink?"/assets/secretmage_idle2.png":"/assets/secretmage_idle1.png"} alt="ひみつの魔法使い"
+        <img src={blink?"/assets/secretmage_idle2.png":"/assets/secretmage_idle1.png"} alt="秘密の魔法使い"
           style={{
             width:180, height:"auto", objectFit:"contain", imageRendering:"pixelated",
             transform:`scaleX(${flip})`,
@@ -8621,13 +8621,13 @@ function PointTransferModal({ child, data, update, onClose }) {
     <div style={backdrop}>
       <div style={{...sheet, textAlign:"center", padding:"40px 24px 48px"}}>
         <div style={{fontSize:64, marginBottom:10}}>🎉</div>
-        <div style={{fontWeight:900,fontSize:20,color:GP,marginBottom:6}}>おくったよ！</div>
+        <div style={{fontWeight:900,fontSize:20,color:GP,marginBottom:6}}>送ったよ！</div>
         <div style={{color:MUTED,fontSize:14,marginBottom:24}}>
           {receiver?.emoji} <strong style={{color:TEXT}}>{receiver?.name}</strong> に{" "}
           <strong style={{color:GP,fontSize:16}}>{amt.toLocaleString()}pt</strong> 届きました
         </div>
         <button onClick={onClose} style={{width:"100%",background:GP,border:"none",borderRadius:14,padding:"14px",color:"#fff",fontWeight:900,fontSize:15,cursor:"pointer",fontFamily:F}}>
-          とじる
+          閉じる
         </button>
       </div>
     </div>
@@ -8679,7 +8679,7 @@ function PointTransferModal({ child, data, update, onClose }) {
           <button onClick={onClose} style={{background:BG,border:"none",borderRadius:10,width:32,height:32,cursor:"pointer",fontSize:16,color:MUTED,fontFamily:F}}>✕</button>
         </div>
         <div style={{fontSize:12,color:MUTED,marginBottom:16}}>
-          💰 いまの残高: <strong style={{color:GP,fontSize:14}}>{myBal.toLocaleString()}pt</strong><YenNote pts={myBal} sz={12}/>
+          💰 今の残高: <strong style={{color:GP,fontSize:14}}>{myBal.toLocaleString()}pt</strong><YenNote pts={myBal} sz={12}/>
         </div>
 
         {/* メンバー選択 */}
@@ -8753,7 +8753,7 @@ function PointTransferModal({ child, data, update, onClose }) {
                 cursor:amtOk?"pointer":"default",
                 fontFamily:F,transition:"all 0.2s",
               }}>
-              つぎへ →
+              次へ →
             </button>
           </div>
         )}
@@ -8772,7 +8772,7 @@ function WeeklyReport({child,data,onClose}){
   const gachaCount=logs.filter(l=>l.type==="gacha").length;
   const curBal=bal(data.logs,child.id);
   const interest=data.interestEnabled?Math.floor(curBal*(data.interestRate||0.01)):0;
-  // ── C: お金の学び 計測指標 ──
+  // ── C: お金の学び計測指標 ──
   const validQuiz=new Set(ALL_TIPS.map(t=>t.id));
   const quizMastered=((data.tipsQuiz||{})[child.id]||[]).filter(id=>validQuiz.has(id)).length;  // クイズ正解(累計マスター)
   const tipsWeek=logs.filter(l=>l.type==="tips").length;                                          // 今週読んだまめちしき
@@ -8780,7 +8780,7 @@ function WeeklyReport({child,data,onClose}){
   const goalsDone=(data.goals||[]).filter(g=>g.cid===child.id&&g.done).length;                    // 目標達成(累計)
   const streakCur=effStreak(data, child.id);
   const netWeek=earned-deducted;
-  // おかねの学びスコア(0-100): 学び30+継続20+お手伝い20+お金の行動20+収支プラス10。週ごとの伸びを親が追える単一指標
+  // お金の学びスコア(0-100): 学び30+継続20+お手伝い20+お金の行動20+収支プラス10。週ごとの伸びを親が追える単一指標
   const sLearn=Math.round(quizMastered/ALL_TIPS.length*30);
   const sStreak=Math.round(Math.min(streakCur,7)/7*20);
   const sTask=Math.round(Math.min(taskCount,10)/10*20);
@@ -8800,7 +8800,7 @@ function WeeklyReport({child,data,onClose}){
           {data.interestEnabled&&interest>0&&<div style={{textAlign:"right"}}><div style={{color:MUTED,fontSize:11,fontWeight:700}}>次回利子（予定）</div><div style={{fontWeight:900,fontSize:18,color:G}}>+{interest}pt</div></div>}
         </div>
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8,marginBottom:16}}>
-          {[["🏆","お手伝い",`${taskCount}回`,null,"#34c77b"],["🌱","まいにちのタネ",`${gachaCount}回`,null,"#f5c842"],["💰","獲得合計",null,earned,"#34c77b"],["📉","マイナス",null,-deducted,"#f0605a"]].map(([e,l,v,p,c],i)=>(
+          {[["🏆","お手伝い",`${taskCount}回`,null,"#34c77b"],["🌱","毎日のタネ",`${gachaCount}回`,null,"#f5c842"],["💰","獲得合計",null,earned,"#34c77b"],["📉","マイナス",null,-deducted,"#f0605a"]].map(([e,l,v,p,c],i)=>(
             <div key={i} style={{background:BG,borderRadius:12,padding:"10px 8px",textAlign:"center"}}>
               <div style={{fontSize:20,marginBottom:4}}>{e}</div>
               <div style={{color:MUTED,fontSize:11,fontWeight:700,marginBottom:2}}>{l}</div>
@@ -8808,10 +8808,10 @@ function WeeklyReport({child,data,onClose}){
             </div>
           ))}
         </div>
-        {/* ── C: お金の学び 計測サマリ ── */}
+        {/* ── C: お金の学び計測サマリ ── */}
         <div style={{background:PS,border:`1.5px solid ${P}40`,borderRadius:14,padding:"13px 14px",marginBottom:16}}>
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:8}}>
-            <span style={{fontWeight:800,fontSize:13,color:TEXT}}>🧠 おかねの学び</span>
+            <span style={{fontWeight:800,fontSize:13,color:TEXT}}>🧠 お金の学び</span>
             <span style={{fontWeight:900,fontSize:18,color:P}}>{learnScore}<span style={{fontSize:11,color:MUTED,fontWeight:700}}>/100</span></span>
           </div>
           <div style={{height:9,borderRadius:999,background:"#0001",overflow:"hidden",marginBottom:4}}>
@@ -8820,7 +8820,7 @@ function WeeklyReport({child,data,onClose}){
           <div style={{fontSize:11,color:MUTED,marginBottom:10}}>学び{sLearn}＋継続{sStreak}＋お手伝い{sTask}＋お金の行動{sMoney}＋収支{sNet}。毎週どう伸びたか比べてみてください</div>
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
             {[
-              ["💡","まめちしきクイズ正解",`${quizMastered}/${ALL_TIPS.length}`,"累計マスター"],
+              ["💡","豆知識クイズ正解",`${quizMastered}/${ALL_TIPS.length}`,"累計マスター"],
               ["📖","今週 読んだ知識",`${tipsWeek}`,"件"],
               ["📈","投資チャレンジ",`${investWeek}`,"今週の回数"],
               ["🎯","目標 達成",`${goalsDone}`,"累計"],
@@ -8837,10 +8837,10 @@ function WeeklyReport({child,data,onClose}){
         </div>
         <div style={{background:`${G}15`,border:`1.5px solid ${G}40`,borderRadius:14,padding:"12px 14px",marginBottom:16}}>
           <p style={{margin:0,fontSize:13,fontWeight:700,lineHeight:1.7,color:TEXT}}>
-            {learnScore>=70?"🌟 お金の学びがぐんぐん伸びています！この調子で続けましょう。":quizMastered<5?"💡 まめちしきクイズに挑戦すると『お金の知識』が伸びます。お子さんに勧めてみて。":taskCount>=5?"🌟 すごい！今週はお手伝いをたくさんしたね！":taskCount>=3?"👍 いい調子！来週もがんばろう！":"💪 来週はもっとお手伝いに挑戦してみよう！"}
+            {learnScore>=70?"🌟 お金の学びがぐんぐん伸びています！この調子で続けましょう。":quizMastered<5?"💡 豆知識クイズに挑戦すると『お金の知識』が伸びます。お子さんに勧めてみて。":taskCount>=5?"🌟 すごい！今週はお手伝いをたくさんしたね！":taskCount>=3?"👍 いい調子！来週もがんばろう！":"💪 来週はもっとお手伝いに挑戦してみよう！"}
           </p>
         </div>
-        <button onClick={onClose} style={{width:"100%",background:G,border:"none",borderRadius:14,padding:"13px",color:"#fff",fontWeight:900,fontSize:15,cursor:"pointer",fontFamily:F}}>とじる</button>
+        <button onClick={onClose} style={{width:"100%",background:G,border:"none",borderRadius:14,padding:"13px",color:"#fff",fontWeight:900,fontSize:15,cursor:"pointer",fontFamily:F}}>閉じる</button>
       </div>
     </div>
   );
@@ -8879,7 +8879,7 @@ async function shareCard({ emoji, title, subtitle, color, img, rarity }){
     // サブ
     x.fillStyle=accent; x.font="bold 62px sans-serif"; x.fillText((subtitle||"").toString().slice(0,26), W/2, 956);
     // フッター
-    x.fillStyle="#929B95"; x.font="600 40px sans-serif"; x.fillText("おてつだいで お金を学ぶ · tane-money.vercel.app", W/2, 1018);
+    x.fillStyle="#929B95"; x.font="600 40px sans-serif"; x.fillText("お手伝いでお金を学ぶ · tane-money.vercel.app", W/2, 1018);
     const blob=await new Promise(r=>cv.toBlob(r,"image/png"));
     const file=new File([blob],"tane-money.png",{type:"image/png"});
     const payload={ title:"Tane Money", text:`${title||""} ${subtitle||""}`.trim()+" #タネマネー", url:"https://tane-money.vercel.app" };
@@ -8913,7 +8913,7 @@ async function shareCertificate({ name, rank, date, supervisor }){
     // 本文＋級
     x.fillStyle="#59645E"; x.font="700 32px 'M PLUS Rounded 1c',sans-serif"; x.fillText("タネマネー金融教育プログラムにおいて", W/2, 596);
     x.fillStyle="#187A4E"; x.font="900 78px 'M PLUS Rounded 1c',sans-serif"; x.fillText(rank||"", W/2, 690);
-    x.fillStyle="#59645E"; x.font="700 32px 'M PLUS Rounded 1c',sans-serif"; x.fillText("に到達したことを 証します。", W/2, 784);
+    x.fillStyle="#59645E"; x.font="700 32px 'M PLUS Rounded 1c',sans-serif"; x.fillText("に到達したことを証します。", W/2, 784);
     // 日付・監修・印
     x.fillStyle="#929B95"; x.font="700 26px sans-serif"; x.fillText(date||"", W/2, 872);
     if(supervisor){ x.fillStyle="#7a5a00"; x.font="800 26px 'M PLUS Rounded 1c',sans-serif"; x.fillText("監修：" + supervisor, W/2, 916); }
@@ -8945,7 +8945,7 @@ function GoalCelebration({goal,onClose}){
           <div style={{fontWeight:900,fontSize:22,color:TEXT,marginBottom:8}}>{goal.label}</div>
           <div style={{color:MUTED,fontSize:14,marginBottom:24}}>{goal.target.toLocaleString()}pt 貯まったよ！</div>
           <div style={{display:"flex",gap:10,justifyContent:"center"}}>
-            <button onClick={()=>shareCard({emoji:goal.emoji, title:`${goal.label} 達成！`, subtitle:`${goal.target.toLocaleString()}pt ためたよ`, color:Y})}
+            <button onClick={()=>shareCard({emoji:goal.emoji, title:`${goal.label} 達成！`, subtitle:`${goal.target.toLocaleString()}pt 貯めたよ`, color:Y})}
               style={{background:"#fff",border:`2px solid ${Y}`,borderRadius:14,padding:"14px 22px",color:"#9a7000",fontWeight:900,fontSize:15,cursor:"pointer",fontFamily:F}}>シェア 📤</button>
             <button onClick={onClose} style={{background:Y,border:"none",borderRadius:14,padding:"14px 32px",color:TEXT,fontWeight:900,fontSize:16,cursor:"pointer",fontFamily:F}}>やったー！🎉</button>
           </div>
@@ -8973,7 +8973,7 @@ function OshiKabu({child,data,update}){
   const toPts=(s,p)=>s.currency==="USD"?Math.max(1,Math.round(p*1.5)):Math.max(1,Math.round(p/100));
   const FEE=0.02;
   const flash=(msg,color)=>{ setToast({msg,color}); setTimeout(()=>setToast(null),1600); };
-  // 推し候補（応援おすすめ）: 子ども定番＋架空。ぜんぶ見るで全銘柄。
+  // 推し候補（応援おすすめ）: 子ども定番＋架空。全部見るで全銘柄。
   const FAV=new Set(["f1","f2","f3","f4","f5","s1","s7","s4","s6","s21","s11","s10","s5","s26"]);
   const listStocks = showAll? stocks : stocks.filter(s=>FAV.has(s.id)||heldIds.has(s.id));
   const selStock=stocks.find(s=>s.id===sel);
@@ -8995,11 +8995,11 @@ function OshiKabu({child,data,update}){
       let nh; const tq=(ex?.qty||0)+qtyN;
       if(ex) nh=(d.holdings[child.id]).map(h=>h.stockId===selStock.id?{...h,qty:tq,avgPrice:Math.round((ex.avgPrice*ex.qty+buyCost)/tq),...(reason?{reason}:{})}:h);
       else nh=[...(d.holdings?.[child.id]||[]),{stockId:selStock.id,qty:qtyN,avgPrice:Math.round(buyCost/qtyN),firstBuyDate:new Date().toISOString(),...(reason?{reason}:{})}];
-      const _e={id:uid(),cid:child.id,type:"invest_buy",label:`🌟 ${selStock.emoji}${selStock.name} を ${qtyN}株 おうえん${reason?` ・ ${reason}`:""}`,pts:-buyCost,date:new Date().toISOString()};
+      const _e={id:uid(),cid:child.id,type:"invest_buy",label:`🌟 ${selStock.emoji}${selStock.name} を ${qtyN}株応援${reason?` ・ ${reason}`:""}`,pts:-buyCost,date:new Date().toISOString()};
       addLogToFirestore(_e);
       return {...d,holdings:{...(d.holdings||{}),[child.id]:nh},logs:[_e,...d.logs]};
     });
-    flash(`💚 ${selStock.emoji}${selStock.name} を おうえんした！`,"#22c55e");
+    flash(`💚 ${selStock.emoji}${selStock.name} をおうえんした！`,"#22c55e");
     setSel(null);setQty("1");setReason("");
   }
   function stopCheer(){   // 応援をやめる = 売る
@@ -9010,11 +9010,11 @@ function OshiKabu({child,data,update}){
     const get=Math.floor(unitPts*q*(1-FEE));
     const profit=Math.round(get-selHold.avgPrice*q);
     update(d=>{
-      const _e={id:uid(),cid:child.id,type:"invest_sell",label:`👋 ${selStock.emoji}${selStock.name} ${q}株 おうえん おわり`,pts:get,date:new Date().toISOString()};
+      const _e={id:uid(),cid:child.id,type:"invest_sell",label:`👋 ${selStock.emoji}${selStock.name} ${q}株応援終わり`,pts:get,date:new Date().toISOString()};
       addLogToFirestore(_e);
       return {...d,holdings:{...(d.holdings||{}),[child.id]:(d.holdings[child.id]).map(h=>h.stockId===selStock.id?{...h,qty:h.qty-q}:h).filter(h=>h.qty>0)},logs:[_e,...d.logs]};
     });
-    flash(profit>=0?`👋 ${get.toLocaleString()}pt もどってきた！`:`👋 ${get.toLocaleString()}pt。つぎの推しを さがそう`, profit>=0?"#34C77B":"#D95C55");
+    flash(profit>=0?`👋 ${get.toLocaleString()}pt もどってきた！`:`👋 ${get.toLocaleString()}pt。次の推しをさがそう`, profit>=0?"#34C77B":"#D95C55");
     setSel(null);setQty("1");
   }
 
@@ -9030,19 +9030,19 @@ function OshiKabu({child,data,update}){
         <span style={{fontSize:22}}>🌟</span>
         <span style={{fontWeight:900,fontSize:16,color:GP}}>推し株</span>
       </div>
-      <div style={{fontSize:12,color:TEXTS,fontWeight:700,lineHeight:1.6,marginBottom:10}}>すきな会社を「推し」に えらんで おうえんしよう。ポイントで株を もつと、上がったり下がったり…なんで推してるか おうちの人に 話してみてね。</div>
+      <div style={{fontSize:12,color:TEXTS,fontWeight:700,lineHeight:1.6,marginBottom:10}}>すきな会社を「推し」に選んでおうえんしよう。ポイントで株をもつと、上がったり下がったり…何で推してるかお家の人に話してみてね。</div>
       <div style={{display:"flex",gap:8}}>
         <div style={{flex:1,textAlign:"center",background:"#fff",borderRadius:12,padding:"8px 4px"}}>
-          <div style={{fontSize:10,color:MUTED,fontWeight:700}}>のこりポイント</div>
+          <div style={{fontSize:10,color:MUTED,fontWeight:700}}>残りポイント</div>
           <div style={{fontSize:16,fontWeight:900,color:G}}>{myBal.toLocaleString()}</div>
         </div>
         <div style={{flex:1,textAlign:"center",background:"#fff",borderRadius:12,padding:"8px 4px"}}>
-          <div style={{fontSize:10,color:MUTED,fontWeight:700}}>おうえん中</div>
+          <div style={{fontSize:10,color:MUTED,fontWeight:700}}>応援中</div>
           <div style={{fontSize:16,fontWeight:900,color:GP}}>{myHoldings.length}社</div>
         </div>
         {portCost>0&&(
           <div style={{flex:1,textAlign:"center",background:"#fff",borderRadius:12,padding:"8px 4px"}}>
-            <div style={{fontSize:10,color:MUTED,fontWeight:700}}>いま うると</div>
+            <div style={{fontSize:10,color:MUTED,fontWeight:700}}>今うると</div>
             <div style={{fontSize:14,fontWeight:900,color:portGain>=0?G:R}}>{portGain>=0?"+":""}{portGain.toLocaleString()}</div>
           </div>
         )}
@@ -9051,7 +9051,7 @@ function OshiKabu({child,data,update}){
     {/* 応援中の推し */}
     {myHoldings.length>0&&(
       <div style={{marginBottom:16}}>
-        <div style={{fontSize:12,fontWeight:900,color:GP,marginBottom:8}}>💚 おうえん中の推し</div>
+        <div style={{fontSize:12,fontWeight:900,color:GP,marginBottom:8}}>💚 応援中の推し</div>
         <div style={{display:"flex",flexDirection:"column",gap:8}}>
           {myHoldings.map(h=>{
             const st=stocks.find(x=>x.id===h.stockId); if(!st) return null;
@@ -9063,7 +9063,7 @@ function OshiKabu({child,data,update}){
                 <span style={{fontSize:30}}>{st.emoji}</span>
                 <div style={{flex:1,minWidth:0}}>
                   <div style={{fontWeight:800,fontSize:14,color:TEXT}}>{st.name}</div>
-                  <div style={{fontSize:11,color:MUTED,fontWeight:700}}>{h.qty}株 もってる{h.reason?` ・「${h.reason}」`:""}</div>
+                  <div style={{fontSize:11,color:MUTED,fontWeight:700}}>{h.qty}株もってる{h.reason?` ・「${h.reason}」`:""}</div>
                 </div>
                 <div style={{textAlign:"right",flexShrink:0}}>
                   <div style={{fontSize:11,fontWeight:700,color:up?G:R}}>{up?"▲":"▼"}{Math.abs(st.lastChange||0).toFixed(1)}%</div>
@@ -9076,7 +9076,7 @@ function OshiKabu({child,data,update}){
       </div>
     )}
     {/* 推し候補 */}
-    <div style={{fontSize:12,fontWeight:900,color:TEXT,marginBottom:8}}>🔎 推しを さがす</div>
+    <div style={{fontSize:12,fontWeight:900,color:TEXT,marginBottom:8}}>🔎 推しをさがす</div>
     <div style={{display:"flex",flexDirection:"column",gap:8}}>
       {listStocks.filter(s=>!heldIds.has(s.id)).map(s=>{
         const up=(s.lastChange||0)>=0;
@@ -9097,7 +9097,7 @@ function OshiKabu({child,data,update}){
       })}
     </div>
     {!showAll&&(
-      <button onClick={()=>setShowAll(true)} style={{width:"100%",marginTop:10,padding:"11px",background:`${GP}12`,border:`2px dashed ${GP}`,borderRadius:12,color:GP,fontWeight:800,fontSize:13,cursor:"pointer",fontFamily:F}}>ぜんぶの会社を見る（{stocks.length}社）</button>
+      <button onClick={()=>setShowAll(true)} style={{width:"100%",marginTop:10,padding:"11px",background:`${GP}12`,border:`2px dashed ${GP}`,borderRadius:12,color:GP,fontWeight:800,fontSize:13,cursor:"pointer",fontFamily:F}}>全部の会社を見る（{stocks.length}社）</button>
     )}
     {/* 応援シート（選択時） */}
     {selStock&&(
@@ -9125,10 +9125,10 @@ function OshiKabu({child,data,update}){
             <div style={{flex:1,textAlign:"right",fontSize:13,fontWeight:800,color:GP}}>{buyCost.toLocaleString()}pt</div>
           </div>
           {!selHold&&(
-            <input value={reason} onChange={e=>setReason(e.target.value)} placeholder="なんで推す？（れい：ゲームが好き）" style={{width:"100%",boxSizing:"border-box",border:`1.5px solid ${BORDER}`,borderRadius:12,padding:"11px 14px",fontSize:14,fontFamily:F,marginBottom:12,background:BG,color:TEXT}}/>
+            <input value={reason} onChange={e=>setReason(e.target.value)} placeholder="何で推す？（例：ゲームが好き）" style={{width:"100%",boxSizing:"border-box",border:`1.5px solid ${BORDER}`,borderRadius:12,padding:"11px 14px",fontSize:14,fontFamily:F,marginBottom:12,background:BG,color:TEXT}}/>
           )}
           {selHold&&(
-            <div style={{background:GS,borderRadius:12,padding:"9px 13px",marginBottom:12,fontSize:12,color:GP,fontWeight:700}}>いま {selHold.qty}株 おうえん中{selHold.reason?`「${selHold.reason}」`:""}</div>
+            <div style={{background:GS,borderRadius:12,padding:"9px 13px",marginBottom:12,fontSize:12,color:GP,fontWeight:700}}>今 {selHold.qty}株応援中{selHold.reason?`「${selHold.reason}」`:""}</div>
           )}
           <div style={{display:"flex",gap:10}}>
             <button onClick={cheer} disabled={myBal<buyCost}
@@ -9137,7 +9137,7 @@ function OshiKabu({child,data,update}){
               <button onClick={stopCheer} style={{flex:1,background:RS,border:`1.5px solid ${R}`,borderRadius:14,padding:14,fontWeight:900,fontSize:15,color:R,cursor:"pointer",fontFamily:F}}>👋 やめる（{sellGet.toLocaleString()}pt）</button>
             )}
           </div>
-          {myBal<buyCost&&<div style={{textAlign:"center",fontSize:12,color:R,fontWeight:700,marginTop:8}}>ポイントが たりないよ</div>}
+          {myBal<buyCost&&<div style={{textAlign:"center",fontSize:12,color:R,fontWeight:700,marginTop:8}}>ポイントがたりないよ</div>}
         </div>
       </div>
     )}
@@ -9175,7 +9175,7 @@ function calcBadgeStats(child, data){
 
 const ALL_BADGES = [
   // 達成系
-  {id:"b01",emoji:"🌱",name:"はじめての一歩",desc:"初めてお手伝いをした",type:"achieve",check:s=>s.goodCount>=1},
+  {id:"b01",emoji:"🌱",name:"初めての一歩",desc:"初めてお手伝いをした",type:"achieve",check:s=>s.goodCount>=1},
   {id:"b02",emoji:"🌿",name:"お手伝いビギナー",desc:"お手伝いを10回した",type:"achieve",check:s=>s.goodCount>=10},
   {id:"b03",emoji:"🌳",name:"お手伝いマスター",desc:"お手伝いを50回した",type:"achieve",check:s=>s.goodCount>=50},
   {id:"b04",emoji:"🏆",name:"お手伝いレジェンド",desc:"お手伝いを100回した",type:"achieve",check:s=>s.goodCount>=100},
@@ -9185,10 +9185,10 @@ const ALL_BADGES = [
   {id:"b08",emoji:"🎯",name:"目標達成者",desc:"目標貯金を達成した",type:"achieve",check:s=>s.goalsDone>=1},
   {id:"b09",emoji:"🎊",name:"目標達成マスター",desc:"目標貯金を3回達成した",type:"achieve",check:s=>s.goalsDone>=3},
   // 行動系
-  {id:"b10",emoji:"🌱",name:"タネ デビュー",desc:"初めて まいにちのタネを ひらいた",type:"action",check:s=>s.gachaCount>=1},
+  {id:"b10",emoji:"🌱",name:"タネ デビュー",desc:"初めて毎日のタネを開いた",type:"action",check:s=>s.gachaCount>=1},
   {id:"b11",emoji:"🎲",name:"ガチャはかせ",desc:"ガチャを30回引いて確率を体験した",type:"action",check:s=>s.gachaCount>=30},
-  {id:"b12",emoji:"🛍",name:"こうかんデビュー",desc:"初めてこうかんした",type:"action",check:s=>s.rewardCount>=1},
-  {id:"b13",emoji:"🛒",name:"こうかん上手",desc:"こうかんを10回した",type:"action",check:s=>s.rewardCount>=10},
+  {id:"b12",emoji:"🛍",name:"交換デビュー",desc:"初めてこうかんした",type:"action",check:s=>s.rewardCount>=1},
+  {id:"b13",emoji:"🛒",name:"交換上手",desc:"交換を10回した",type:"action",check:s=>s.rewardCount>=10},
   {id:"b14",emoji:"📈",name:"投資デビュー",desc:"初めて株を買った",type:"action",check:s=>s.investBuy>=1},
   {id:"b15",emoji:"📊",name:"投資家",desc:"株を売買5回した",type:"action",check:s=>s.investBuy+s.investSell>=5},
   {id:"b16",emoji:"💹",name:"投資マスター",desc:"株を売買20回した",type:"action",check:s=>s.investBuy+s.investSell>=20},
@@ -9201,15 +9201,15 @@ const ALL_BADGES = [
   {id:"b21",emoji:"💫",name:"お手伝い30回",desc:"お手伝いを30回した",type:"achieve",check:s=>s.goodCount>=30},
   {id:"b22",emoji:"🌈",name:"2000ptクラブ",desc:"残高2000ptを達成した",type:"achieve",check:s=>s.maxBal>=2000},
   {id:"b23",emoji:"🏅",name:"3000ptクラブ",desc:"残高3000ptを達成した",type:"achieve",check:s=>s.maxBal>=3000},
-  {id:"b24",emoji:"💰",name:"こうかん5回",desc:"こうかんを5回した",type:"action",check:s=>s.rewardCount>=5},
+  {id:"b24",emoji:"💰",name:"交換5回",desc:"交換を5回した",type:"action",check:s=>s.rewardCount>=5},
   {id:"b25",emoji:"🎯",name:"目標達成2回",desc:"目標貯金を2回達成した",type:"achieve",check:s=>s.goalsDone>=2},
   {id:"b26",emoji:"📅",name:"14日連続",desc:"14日連続でガチャを引いた",type:"streak",check:s=>s.maxStreak>=14},
   {id:"b27",emoji:"🗓",name:"30日連続",desc:"30日連続でガチャを引いた",type:"streak",check:s=>s.maxStreak>=30},
   {id:"b28",emoji:"🎪",name:"ガチャ10回",desc:"ガチャを10回引いた",type:"action",check:s=>s.gachaCount>=10},
   {id:"b29",emoji:"🎡",name:"ガチャ50回",desc:"ガチャを50回引いた",type:"action",check:s=>s.gachaCount>=50},
-  {id:"b30",emoji:"📚",name:"まめちしき5回",desc:"まめちしきを5回読んだ",type:"action",check:s=>s.tipsRead>=5},
-  {id:"b31",emoji:"📖",name:"まめちしき10回",desc:"まめちしきを10回読んだ",type:"action",check:s=>s.tipsRead>=10},
-  {id:"b32",emoji:"🧠",name:"まめちしきマスター",desc:"まめちしきを20回読んだ",type:"action",check:s=>s.tipsRead>=20},
+  {id:"b30",emoji:"📚",name:"豆知識5回",desc:"豆知識を5回読んだ",type:"action",check:s=>s.tipsRead>=5},
+  {id:"b31",emoji:"📖",name:"豆知識10回",desc:"豆知識を10回読んだ",type:"action",check:s=>s.tipsRead>=10},
+  {id:"b32",emoji:"🧠",name:"豆知識マスター",desc:"豆知識を20回読んだ",type:"action",check:s=>s.tipsRead>=20},
   {id:"b33",emoji:"🚀",name:"投資10回",desc:"株を売買10回した",type:"action",check:s=>s.investBuy+s.investSell>=10},
   {id:"b34",emoji:"🌙",name:"夜の投資家",desc:"株を売買30回した",type:"action",check:s=>s.investBuy+s.investSell>=30},
   {id:"b35",emoji:"💎",name:"お手伝い200回",desc:"お手伝いを200回した",type:"achieve",check:s=>s.goodCount>=200},
@@ -9217,7 +9217,7 @@ const ALL_BADGES = [
   {id:"b37",emoji:"🌺",name:"パーフェクト5回",desc:"毎日タスクを5日全達成した",type:"streak",check:s=>s.perfectDays>=5},
   {id:"b38",emoji:"🏆",name:"パーフェクト10回",desc:"毎日タスクを10日全達成した",type:"streak",check:s=>s.perfectDays>=10},
   {id:"b39",emoji:"⭐",name:"利子10回",desc:"利子を10回もらった",type:"action",check:s=>s.interestCount>=10},
-  {id:"b40",emoji:"🌠",name:"全部やる人",desc:"お手伝い・投資・こうかんを全部経験した",type:"achieve",check:s=>s.goodCount>=1&&s.investBuy>=1&&s.rewardCount>=1},
+  {id:"b40",emoji:"🌠",name:"全部やる人",desc:"お手伝い・投資・交換を全部経験した",type:"achieve",check:s=>s.goodCount>=1&&s.investBuy>=1&&s.rewardCount>=1},
 ];
 
 function BadgesSection({child,data,update}){
@@ -9249,7 +9249,7 @@ function BadgesSection({child,data,update}){
       <div><div style={{fontWeight:900,fontSize:22,color:TEXT}}>{earned.length}<span style={{fontSize:14,color:MUTED,fontWeight:700}}>/{badges.length}</span></div><div style={{color:MUTED,fontSize:12}}>バッジを獲得中！</div></div>
       <div style={{flex:1}}><div style={{height:10,background:BORDER,borderRadius:5,overflow:"hidden"}}><div style={{height:"100%",width:`${earned.length/badges.length*100}%`,background:`linear-gradient(90deg,${Y},${G})`,borderRadius:5}}/></div><div style={{color:MUTED,fontSize:11,marginTop:4,textAlign:"right"}}>{Math.round(earned.length/badges.length*100)}%達成</div></div>
     </div>
-    <div style={{marginBottom:12}}><SortBar options={[["all","すべて"],["achieve","達成系"],["action","行動系"],["locked","未獲得"]]} value={filter} onChange={setFilter}/></div>
+    <div style={{marginBottom:12}}><SortBar options={[["all","全て"],["achieve","達成系"],["action","行動系"],["locked","未獲得"]]} value={filter} onChange={setFilter}/></div>
     <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
       {filtered.map(b=>(
         <div key={b.id} style={{background:b.earned?CARD:BG,border:`2px solid ${b.earned?(b.type==="achieve"?Y:G):BORDER}`,borderRadius:16,padding:"14px 12px",textAlign:"center",opacity:b.earned?1:0.5,position:"relative"}}>
@@ -9310,62 +9310,62 @@ function taneSpeak(text){
   }catch(e){}
 }
 const ALL_TIPS=[
-  {id:"t01",cat:"お金のきほん",emoji:"💴",title:"お金ってなに？",body:"お金は「ものやサービスと交換できる券」だよ。昔は貝殻や石が使われていたんだ！",q:"むかし、お金のかわりに 使われていたものは？",o:["貝殻や石","プラスチック","紙のシール"],a:0},
-  {id:"t02",cat:"お金のきほん",emoji:"🏦",title:"銀行の仕組み",body:"銀行にお金を預けると、銀行はそのお金を別の人に貸して利息をとる。その一部をあなたに「利子」として払ってくれるよ。",q:"銀行に お金を あずけると もらえるのは？",o:["罰金","利子(りし)","税金"],a:1},
-  {id:"t03",cat:"お金のきほん",emoji:"💳",title:"クレジットカードの仕組み",body:"クレジットカードは「後払い」の仕組み。使った分は翌月に口座から引き落とされるよ。使いすぎに注意！",q:"クレジットカードは どんな しくみ？",o:["先払い","後払い","ただ"],a:1},
-  {id:"t04",cat:"お金のきほん",emoji:"📊",title:"物価ってなに？",body:"物の値段のことを「物価」という。お金が世の中に増えすぎると物価が上がる「インフレ」が起きるよ。",q:"物の値段が 全体的に 上がることを なんという？",o:["デフレ","インフレ","セール"],a:1},
-  {id:"t05",cat:"お金のきほん",emoji:"🌐",title:"為替ってなに？",body:"1ドル=150円のように、国によってお金の価値が違う。この交換レートを「為替」という。円安になると輸入品が高くなるよ。",q:"円安に なると 輸入品の ねだんは？",o:["高くなる","安くなる","変わらない"],a:0},
-  {id:"t06",cat:"お金のきほん",emoji:"🧾",title:"税金の種類",body:"消費税・所得税・住民税など税金は種類がたくさん。集まった税金は学校・道路・病院などに使われるよ。",q:"集めた税金は 何に 使われる？",o:["一部の人の おこづかい","学校や道路など みんなのため","会社の もうけ"],a:1},
-  {id:"t07",cat:"お金のきほん",emoji:"💰",title:"お金を稼ぐ3つの方法",body:"①労働（働く）②投資（お金を増やす）③事業（商売をする）。この3つを組み合わせると豊かになりやすいよ！",q:"お金を かせぐ 方法に ふくまれないのは？",o:["働く","投資する","ねがいごとする"],a:2},
-  {id:"t08",cat:"貯金・節約",emoji:"🐷",title:"貯金のコツ",body:"もらったら先に貯金する「先取り貯金」が効果的。使った残りを貯めようとすると、つい使い切ってしまうよ。",q:"貯金が じょうずに できる コツは？",o:["先に 貯金する","余ったら 貯金","ぜんぶ 使う"],a:0},
-  {id:"t09",cat:"貯金・節約",emoji:"📝",title:"家計簿をつけよう",body:"何にいくら使ったか記録するだけで、無駄遣いに気づける。1週間試すだけで節約できる金額がわかるよ！",q:"家計簿を つけると 何が いいの？",o:["お金が 勝手に 増える","むだづかいに 気づける","税金が 0になる"],a:1},
-  {id:"t10",cat:"貯金・節約",emoji:"🎯",title:"目標を決めると貯まりやすい",body:"「3000ptでゲームを買う」など具体的な目標があると、貯金が続きやすい。目的のない貯金は途中でやめがちだよ。",q:"貯金が つづきやすいのは どんな とき？",o:["目標を 決めたとき","なんとなく の とき","だれにも 言わない とき"],a:0},
-  {id:"t11",cat:"貯金・節約",emoji:"⚖",title:"欲しいvs必要",body:"ものを買う前に「欲しいもの？必要なもの？」と考えよう。欲しいものは後回しにすると、本当に必要かわかるよ。",q:"買う前に 考えると いいことは？",o:["欲しい？ 必要？","だれが 見てる？","何色 かな？"],a:0},
-  {id:"t12",cat:"貯金・節約",emoji:"🔄",title:"複利の魔法",body:"利子にさらに利子がつく「複利」はとても強力。100ptを年5%で運用すると20年後には約265ptになるよ！",q:"利子に さらに 利子が つくことを なんという？",o:["単利","複利","金利ゼロ"],a:1},
-  {id:"t13",cat:"投資",emoji:"📈",title:"株ってなに？",body:"株は会社の「一部オーナー権」。会社が成長すると株価が上がり、持っているだけで「配当金」ももらえることがあるよ。",q:"株を もつと どうなる？",o:["会社の 一部オーナーに なる","すぐ 社長に なる","タダで 商品が もらえる"],a:0},
-  {id:"t14",cat:"投資",emoji:"🎲",title:"リスクとリターン",body:"大きく儲かるものほどリスクも大きい。株より預金は安全だけど増えにくい。自分のリスク許容度を知ることが大切。",q:"大きく もうかる ものは ふつう？",o:["リスクも 大きい","ぜったい 安全","必ず 儲かる"],a:0},
-  {id:"t15",cat:"投資",emoji:"🧺",title:"卵は1つのカゴに盛るな",body:"投資の有名な格言。1つの銘柄だけに全部つぎ込むのは危険。複数に分けて投資することを「分散投資」というよ。",q:"「卵は1つの カゴに もるな」の 意味は？",o:["1つに 全部 入れない","卵を 大切に する","カゴを たくさん 買う"],a:0},
-  {id:"t16",cat:"投資",emoji:"⏳",title:"長期投資が強い理由",body:"短期の株価は予測できないが、長期的に見ると良い会社の株は成長する傾向がある。焦らずじっくり持つのが基本。",q:"投資の 基本的な 持ち方は？",o:["すぐ 売る","じっくり 長く 持つ","毎日 売り買い する"],a:1},
-  {id:"t17",cat:"投資",emoji:"🤔",title:"なぜ企業は株を発行するの？",body:"会社は成長するためのお金が必要。株を売ってお金を集める代わりに、投資家に利益を分けることを約束するよ。",q:"会社が 株を 売る 理由は？",o:["成長の お金を 集めるため","あそぶ ため","税金の ため"],a:0},
-  {id:"t18",cat:"投資",emoji:"📉",title:"株が下がるのはなぜ？",body:"業績悪化・経済不安・金利上昇・戦争などが原因。みんなが「将来不安だ」と思うと株を売るので価格が下がるよ。",q:"みんなが 将来 不安だと 思うと 株は？",o:["上がる","下がる","変わらない"],a:1},
-  {id:"t19",cat:"社会・経済",emoji:"🌍",title:"世界の経済はつながっている",body:"アメリカで不景気が起きると日本の株も下がる。世界の経済はインターネット同様つながっているんだよ。",q:"アメリカの 不景気は 日本の株に？",o:["関係 ない","えいきょう する","良く する"],a:1},
-  {id:"t20",cat:"社会・経済",emoji:"🏭",title:"モノの値段が決まる仕組み",body:"「需要（欲しい人）」と「供給（売りたい量）」のバランスで価格が決まる。欲しい人が多いほど高くなるよ。",q:"ものの ねだんは 何で 決まる？",o:["需要と 供給","じゃんけん","お店の 気分"],a:0},
-  {id:"t21",cat:"社会・経済",emoji:"🤖",title:"AIと仕事の未来",body:"AIの発展で一部の仕事はなくなる。でも新しい仕事も生まれる。大切なのは「考える力」と「学び続ける力」だよ。",q:"AI時代に 大切なのは？",o:["考える力・学び続ける力","何も しない こと","暗記 だけ"],a:0},
-  {id:"t22",cat:"社会・経済",emoji:"♻",title:"ESG投資ってなに？",body:"環境(E)・社会(S)・企業統治(G)に配慮した企業に投資すること。地球にいい企業を応援しながら増やせるよ。",q:"ESG投資が 大切に するのは？",o:["環境や 社会","スピード だけ","見た目 だけ"],a:0},
-  {id:"t23",cat:"社会・経済",emoji:"📱",title:"デジタルマネーの時代",body:"PayPayやクレカで現金を使わない人が増えている。便利な反面、使いすぎに気づきにくいので注意が必要だよ。",q:"キャッシュレスの 注意点は？",o:["使いすぎに 気づきにくい","重くて 持てない","すぐ さびる"],a:0},
-  {id:"t24",cat:"働くこと",emoji:"💼",title:"給料ってどう決まる？",body:"スキル・経験・業界・会社の規模などで変わる。同じ仕事でも会社によって全然違うことも。副業も増えているよ。",q:"給料は 同じ仕事でも？",o:["会社で ちがう","ぜんぶ 同じ","くじで 決まる"],a:0},
-  {id:"t25",cat:"働くこと",emoji:"🌱",title:"お手伝いは社会の練習",body:"お手伝いは実はすごく大事。責任感・計画性・達成感を学べる。これが将来の仕事への基礎になるよ！",q:"お手伝いで 学べる ことは？",o:["責任感や 計画性","運の よさ だけ","なにも ない"],a:0},
-  {id:"t26",cat:"働くこと",emoji:"🤝",title:"価値を作るとお金になる",body:"人が「欲しい・助かる」と思うものを作ったり、サービスを提供したりすることで対価（お金）がもらえるよ。",q:"お金が もらえるのは どんな とき？",o:["人の 役に 立つものを 作る","ただ ねがう","じっと まつ"],a:0},
-  {id:"t27",cat:"働くこと",emoji:"📚",title:"勉強がお金につながる理由",body:"知識・スキルは「人的資本」。勉強に使うお金は投資と同じ。学べば学ぶほど将来稼げる可能性が上がるよ。",q:"勉強は 何に つながる？",o:["将来 かせぐ 力","むだ づかい","ただの 運"],a:0},
-  {id:"t28",cat:"Tane Money",emoji:"🌱",title:"Tane Moneyのコンセプト",body:"「お金は種」。種を蒔いて育てるように、小さなお手伝いの積み重ねが大きな力になる。毎日コツコツが一番！",q:"Tane Moneyの 考えは？",o:["お金は 種、コツコツ 育てる","一発 大もうけ","運 だめし"],a:0},
-  {id:"t29",cat:"Tane Money",emoji:"🏆",title:"ランキングで成長できる理由",body:"家族でランキングを競うことで「やる気」が生まれる。競争ではなく「昨日の自分より成長する」ことが大切。",q:"ランキングで 大切なのは？",o:["昨日の 自分より 成長","1位 いがいは だめ","人を ばかに する"],a:0},
-  {id:"t30",cat:"Tane Money",emoji:"🎰",title:"ガチャと上手につきあう",body:"ガチャは「確率」の体験。レアが出るかはランダムで、たくさん引いても必ず当たるわけじゃない。お金は計画的に使い、貯金やコツコツの積み重ねが一番たしかな力になるよ。",q:"ガチャと 上手に つきあうには？",o:["お金は 計画的に、コツコツが 一番","全部 つぎこむ","借金して 引く"],a:0},
-  {id:"t31",cat:"投資",emoji:"🪙",title:"ドルコスト平均法",body:"毎月おなじ金額で 買い続けると、高い時は少なく・安い時は多く買えて、買う値段が ならされる。タイミングを当てなくていいから、初心者にやさしい王道のやり方だよ。",q:"ドルコスト平均法の よさは？",o:["高い時に少なく、安い時に多く 買える","必ず もうかる","一度に 全部 買う"],a:0},
-  {id:"t32",cat:"投資",emoji:"🏛",title:"NISAってなに？",body:"ふつう 投資のもうけには 約20%の税金がかかる。でも「NISA」という国の制度を使うと、その税金が0になるんだ。長くコツコツ 積み立てる人ほどお得な、応援の仕組みだよ。",q:"NISAを 使うと？",o:["もうけの 税金が 0になる","お金が 2倍になる","買い物が 無料"],a:0},
-  {id:"t33",cat:"社会・経済",emoji:"📊",title:"インフレとデフレ",body:"物の値段が だんだん上がるのが「インフレ」、下がるのが「デフレ」。インフレだと 同じ100円で買えるものが減る＝お金の価値が下がる。だから お金を ねかせず 育てる視点も大事。",q:"インフレとは？",o:["物の値段が 上がること","お金が増える 魔法","銀行の 名前"],a:0},
-  {id:"t34",cat:"貯金・節約",emoji:"🆘",title:"もしもの備え",body:"急な出費（こわれた・病気など）に備えて、すぐ使わない「もしものお金」を 少し貯めておくと安心。投資の前に、まず この安心のお金を 用意するのが順番だよ。",q:"もしもの備えは？",o:["使わないお金を 少し貯めておく","全部 使う","借りれば いい"],a:0},
-  {id:"t35",cat:"お金のきほん",emoji:"🤐",title:"お金の詐欺に注意",body:"「絶対もうかる」「あなただけ特別」はウソのサイン。うまい話には 裏がある。あやしいと思ったら お金を出す前に、かならず 大人に相談しようね。",q:"『絶対もうかる』と 言われたら？",o:["あやしい！大人に 相談","すぐ お金を 出す","ひみつに する"],a:0},
-  {id:"t36",cat:"投資",emoji:"🧮",title:"複利でふえる例",body:"毎年5%ずつ増えると、10年で約1.6倍、20年で約2.6倍、30年で約4.3倍に。早く始めて 長く続けるほど、時間が味方してくれる。これが複利の力だよ。",q:"複利で 一番 大事なのは？",o:["長い 時間","一発の 大勝負","運だけ"],a:0},
+  {id:"t01",cat:"お金のきほん",emoji:"💴",title:"お金ってなに？",body:"お金は「ものやサービスと交換できる券」だよ。昔は貝殻や石が使われていたんだ！",q:"昔、お金の変わりに使われていたものは？",o:["貝殻や石","プラスチック","紙のシール"],a:0},
+  {id:"t02",cat:"お金のきほん",emoji:"🏦",title:"銀行の仕組み",body:"銀行にお金を預けると、銀行はそのお金を別の人に貸して利息をとる。その一部をあなたに「利子」として払ってくれるよ。",q:"銀行にお金を預けるともらえるのは？",o:["罰金","利子(りし)","税金"],a:1},
+  {id:"t03",cat:"お金のきほん",emoji:"💳",title:"クレジットカードの仕組み",body:"クレジットカードは「後払い」の仕組み。使った分は翌月に口座から引き落とされるよ。使いすぎに注意！",q:"クレジットカードはどんなしくみ？",o:["先払い","後払い","ただ"],a:1},
+  {id:"t04",cat:"お金のきほん",emoji:"📊",title:"物価ってなに？",body:"物の値段のことを「物価」という。お金が世の中に増えすぎると物価が上がる「インフレ」が起きるよ。",q:"物の値段が全体的に上がることをなんという？",o:["デフレ","インフレ","セール"],a:1},
+  {id:"t05",cat:"お金のきほん",emoji:"🌐",title:"為替ってなに？",body:"1ドル=150円のように、国によってお金の価値が違う。この交換レートを「為替」という。円安になると輸入品が高くなるよ。",q:"円安になると輸入品の値段は？",o:["高くなる","安くなる","変わらない"],a:0},
+  {id:"t06",cat:"お金のきほん",emoji:"🧾",title:"税金の種類",body:"消費税・所得税・住民税など税金は種類がたくさん。集まった税金は学校・道路・病院などに使われるよ。",q:"集めた税金は何に使われる？",o:["一部の人のおこづかい","学校や道路などみんなのため","会社のもうけ"],a:1},
+  {id:"t07",cat:"お金のきほん",emoji:"💰",title:"お金を稼ぐ3つの方法",body:"①労働（働く）②投資（お金を増やす）③事業（商売をする）。この3つを組み合わせると豊かになりやすいよ！",q:"お金をかせぐ方法にふくまれないのは？",o:["働く","投資する","ねがいごとする"],a:2},
+  {id:"t08",cat:"貯金・節約",emoji:"🐷",title:"貯金のコツ",body:"もらったら先に貯金する「先取り貯金」が効果的。使った残りを貯めようとすると、つい使い切ってしまうよ。",q:"貯金がじょうずにできるコツは？",o:["先に貯金する","余ったら貯金","全部使う"],a:0},
+  {id:"t09",cat:"貯金・節約",emoji:"📝",title:"家計簿をつけよう",body:"何にいくら使ったか記録するだけで、無駄遣いに気づける。1週間試すだけで節約できる金額が分かるよ！",q:"家計簿をつけると何がいいの？",o:["お金が勝手に増える","むだづかいに気づける","税金が 0になる"],a:1},
+  {id:"t10",cat:"貯金・節約",emoji:"🎯",title:"目標を決めると貯まりやすい",body:"「3000ptでゲームを買う」など具体的な目標があると、貯金が続きやすい。目的のない貯金は途中でやめがちだよ。",q:"貯金が続きやすいのはどんなとき？",o:["目標を決めたとき","なんとなくのとき","だれにも言わないとき"],a:0},
+  {id:"t11",cat:"貯金・節約",emoji:"⚖",title:"欲しいvs必要",body:"ものを買う前に「欲しいもの？必要なもの？」と考えよう。欲しいものは後回しにすると、本当に必要かわかるよ。",q:"買う前に考えるといいことは？",o:["欲しい？ 必要？","だれが見てる？","何色かな？"],a:0},
+  {id:"t12",cat:"貯金・節約",emoji:"🔄",title:"複利の魔法",body:"利子にさらに利子がつく「複利」はとても強力。100ptを年5%で運用すると20年後には約265ptになるよ！",q:"利子にさらに利子がつくことをなんという？",o:["単利","複利","金利ゼロ"],a:1},
+  {id:"t13",cat:"投資",emoji:"📈",title:"株ってなに？",body:"株は会社の「一部オーナー権」。会社が成長すると株価が上がり、持っているだけで「配当金」ももらえることがあるよ。",q:"株をもつとどうなる？",o:["会社の一部オーナーになる","すぐ社長になる","タダで商品がもらえる"],a:0},
+  {id:"t14",cat:"投資",emoji:"🎲",title:"リスクとリターン",body:"大きく儲かるものほどリスクも大きい。株より預金は安全だけど増えにくい。自分のリスク許容度を知ることが大切。",q:"大きくもうかるものは普通？",o:["リスクも大きい","ぜったい安全","必ず儲かる"],a:0},
+  {id:"t15",cat:"投資",emoji:"🧺",title:"卵は1つのカゴに盛るな",body:"投資の有名な格言。1つの銘柄だけに全部次込むのは危険。複数に分けて投資することを「分散投資」というよ。",q:"「卵は1つのカゴにもるな」の意味は？",o:["1つに全部 入れない","卵を大切にする","カゴをたくさん買う"],a:0},
+  {id:"t16",cat:"投資",emoji:"⏳",title:"長期投資が強い理由",body:"短期の株価は予測できないが、長期的に見ると良い会社の株は成長する傾向がある。焦らずじっくり持つのが基本。",q:"投資の基本的な持ち方は？",o:["すぐ売る","じっくり長く持つ","毎日 売り買いする"],a:1},
+  {id:"t17",cat:"投資",emoji:"🤔",title:"なぜ企業は株を発行するの？",body:"会社は成長するためのお金が必要。株を売ってお金を集める代わりに、投資家に利益を分けることを約束するよ。",q:"会社が株を売る理由は？",o:["成長のお金を集めるため","あそぶため","税金のため"],a:0},
+  {id:"t18",cat:"投資",emoji:"📉",title:"株が下がるのはなぜ？",body:"業績悪化・経済不安・金利上昇・戦争などが原因。みんなが「将来不安だ」と思うと株を売るので価格が下がるよ。",q:"みんなが将来 不安だと思うと株は？",o:["上がる","下がる","変わらない"],a:1},
+  {id:"t19",cat:"社会・経済",emoji:"🌍",title:"世界の経済はつながっている",body:"アメリカで不景気が起きると日本の株も下がる。世界の経済はインターネット同様つながっているんだよ。",q:"アメリカの不景気は日本の株に？",o:["関係ない","えいきょうする","良くする"],a:1},
+  {id:"t20",cat:"社会・経済",emoji:"🏭",title:"モノの値段が決まる仕組み",body:"「需要（欲しい人）」と「供給（売りたい量）」のバランスで価格が決まる。欲しい人が多いほど高くなるよ。",q:"ものの値段は何で決まる？",o:["需要と供給","じゃんけん","お店の気分"],a:0},
+  {id:"t21",cat:"社会・経済",emoji:"🤖",title:"AIと仕事の未来",body:"AIの発展で一部の仕事はなくなる。でも新しい仕事も生まれる。大切なのは「考える力」と「学び続ける力」だよ。",q:"AI時代に大切なのは？",o:["考える力・学び続ける力","何もしないこと","暗記だけ"],a:0},
+  {id:"t22",cat:"社会・経済",emoji:"♻",title:"ESG投資ってなに？",body:"環境(E)・社会(S)・企業統治(G)に配慮した企業に投資すること。地球にいい企業を応援しながら増やせるよ。",q:"ESG投資が大切にするのは？",o:["環境や社会","スピードだけ","見た目だけ"],a:0},
+  {id:"t23",cat:"社会・経済",emoji:"📱",title:"デジタルマネーの時代",body:"PayPayやクレカで現金を使わない人が増えている。便利な反面、使いすぎに気づきにくいので注意が必要だよ。",q:"キャッシュレスの注意点は？",o:["使いすぎに気づきにくい","重くて持てない","すぐさびる"],a:0},
+  {id:"t24",cat:"働くこと",emoji:"💼",title:"給料ってどう決まる？",body:"スキル・経験・業界・会社の規模などで変わる。同じ仕事でも会社によって全然違うことも。副業も増えているよ。",q:"給料は同じ仕事でも？",o:["会社でちがう","全部同じ","くじで決まる"],a:0},
+  {id:"t25",cat:"働くこと",emoji:"🌱",title:"お手伝いは社会の練習",body:"お手伝いは実はすごく大事。責任感・計画性・達成感を学べる。これが将来の仕事への基礎になるよ！",q:"お手伝いで学べることは？",o:["責任感や計画性","運のよさだけ","何もない"],a:0},
+  {id:"t26",cat:"働くこと",emoji:"🤝",title:"価値を作るとお金になる",body:"人が「欲しい・助かる」と思うものを作ったり、サービスを提供したりすることで対価（お金）がもらえるよ。",q:"お金がもらえるのはどんなとき？",o:["人の役に立つものを作る","ただねがう","じっとまつ"],a:0},
+  {id:"t27",cat:"働くこと",emoji:"📚",title:"勉強がお金につながる理由",body:"知識・スキルは「人的資本」。勉強に使うお金は投資と同じ。学べば学ぶほど将来稼げる可能性が上がるよ。",q:"勉強は何につながる？",o:["将来かせぐ力","むだづかい","ただの運"],a:0},
+  {id:"t28",cat:"Tane Money",emoji:"🌱",title:"Tane Moneyのコンセプト",body:"「お金は種」。種を蒔いて育てるように、小さなお手伝いの積み重ねが大きな力になる。毎日コツコツが一番！",q:"Tane Moneyの考えは？",o:["お金は種、コツコツ 育てる","一発 大もうけ","運だめし"],a:0},
+  {id:"t29",cat:"Tane Money",emoji:"🏆",title:"ランキングで成長できる理由",body:"家族でランキングを競うことで「やる気」が生まれる。競争ではなく「昨日の自分より成長する」ことが大切。",q:"ランキングで大切なのは？",o:["昨日の自分より成長","1位いがいはだめ","人をばかにする"],a:0},
+  {id:"t30",cat:"Tane Money",emoji:"🎰",title:"ガチャと上手につきあう",body:"ガチャは「確率」の体験。レアが出るかはランダムで、たくさん引いても必ず当たるわけじゃない。お金は計画的に使い、貯金やコツコツの積み重ねが一番たしかな力になるよ。",q:"ガチャと上手につきあうには？",o:["お金は計画的に、コツコツが一番","全部つぎこむ","借金して引く"],a:0},
+  {id:"t31",cat:"投資",emoji:"🪙",title:"ドルコスト平均法",body:"毎月同じ金額で買い続けると、高い時は少なく・安い時は多く買えて、買う値段がならされる。タイミングを当てなくていいから、初心者にやさしい王道のやり方だよ。",q:"ドルコスト平均法のよさは？",o:["高い時に少なく、安い時に多く買える","必ずもうかる","一度に全部 買う"],a:0},
+  {id:"t32",cat:"投資",emoji:"🏛",title:"NISAってなに？",body:"普通投資のもうけには約20%の税金がかかる。でも「NISA」という国の制度を使うと、その税金が0になるんだ。長くコツコツ 積み立てる人ほどお得な、応援の仕組みだよ。",q:"NISAを使うと？",o:["もうけの税金が 0になる","お金が 2倍になる","買い物が無料"],a:0},
+  {id:"t33",cat:"社会・経済",emoji:"📊",title:"インフレとデフレ",body:"物の値段がだんだん上がるのが「インフレ」、下がるのが「デフレ」。インフレだと同じ100円で買えるものが減る＝お金の価値が下がる。だからお金をねかせず育てる視点も大事。",q:"インフレとは？",o:["物の値段が上がること","お金が増える魔法","銀行の名前"],a:0},
+  {id:"t34",cat:"貯金・節約",emoji:"🆘",title:"もしもの備え",body:"急な出費（こわれた・病気など）に備えて、すぐ使わない「もしものお金」を少し貯めておくと安心。投資の前に、まずこの安心のお金を用意するのが順番だよ。",q:"もしもの備えは？",o:["使わないお金を少し貯めておく","全部 使う","借りればいい"],a:0},
+  {id:"t35",cat:"お金のきほん",emoji:"🤐",title:"お金の詐欺に注意",body:"「絶対もうかる」「あなただけ特別」はウソのサイン。うまい話には裏がある。あやしいと思ったらお金を出す前に、必ず大人に相談しようね。",q:"『絶対もうかる』と言われたら？",o:["あやしい！大人に相談","すぐお金を出す","秘密にする"],a:0},
+  {id:"t36",cat:"投資",emoji:"🧮",title:"複利で増える例",body:"毎年5%ずつ増えると、10年で約1.6倍、20年で約2.6倍、30年で約4.3倍に。早く始めて長く続けるほど、時間が味方してくれる。これが複利の力だよ。",q:"複利で一番 大事なのは？",o:["長い時間","一発の大勝負","運だけ"],a:0},
   // ── 純増コンテンツ 第1弾（コンテンツ枯渇対策・48話へ）──
-  {id:"t37",cat:"投資",emoji:"📜",title:"72の法則",body:"「72 ÷ 年の利率」で、お金が2倍になるまでの年数がだいたい分かる。年6%なら72÷6=12年。早見できる便利な計算だよ。",q:"年6%だと お金が2倍に なるのは およそ？",o:["12年","2年","50年"],a:0},
-  {id:"t38",cat:"投資",emoji:"🛟",title:"暴落はこわくない",body:"株が大きく下がる「暴落」は、長く投資する人にはむしろ安く買えるチャンス。みんなが売ってあわてる時こそ、コツコツ続ける人が強いよ。",q:"暴落のとき コツコツ投資の人は？",o:["あわてず 続ける","全部 売る","借金して 買う"],a:0},
-  {id:"t39",cat:"お金のきほん",emoji:"📐",title:"金利ってなに？",body:"お金を借りたり預けたりするときの「レンタル料」が金利。借りると払う・預けるともらえる。低い金利で借り、高い利回りで増やすのが基本だよ。",q:"金利は お金の？",o:["レンタル料","重さ","色"],a:0},
-  {id:"t40",cat:"貯金・節約",emoji:"🏠",title:"固定費と変動費",body:"毎月きまってかかるのが「固定費」（サブスク・家賃など）、月で変わるのが「変動費」（おやつ・遊び）。節約は まず固定費を見直すと効果が大きいよ。",q:"節約で 先に見直すと よいのは？",o:["固定費","変動費","おこづかい全部"],a:0},
+  {id:"t37",cat:"投資",emoji:"📜",title:"72の法則",body:"「72 ÷ 年の利率」で、お金が2倍になるまでの年数がだいたい分かる。年6%なら72÷6=12年。早見できる便利な計算だよ。",q:"年6%だとお金が2倍になるのはおよそ？",o:["12年","2年","50年"],a:0},
+  {id:"t38",cat:"投資",emoji:"🛟",title:"暴落はこわくない",body:"株が大きく下がる「暴落」は、長く投資する人にはむしろ安く買えるチャンス。みんなが売ってあわてる時こそ、コツコツ続ける人が強いよ。",q:"暴落のときコツコツ投資の人は？",o:["あわてず続ける","全部 売る","借金して買う"],a:0},
+  {id:"t39",cat:"お金のきほん",emoji:"📐",title:"金利ってなに？",body:"お金を借りたり預けたりする時の「レンタル料」が金利。借りると払う・預けるともらえる。低い金利で借り、高い利回りで増やすのが基本だよ。",q:"金利はお金の？",o:["レンタル料","重さ","色"],a:0},
+  {id:"t40",cat:"貯金・節約",emoji:"🏠",title:"固定費と変動費",body:"毎月決まってかかるのが「固定費」（サブスク・家賃など）、月で変わるのが「変動費」（おやつ・遊び）。節約はまず固定費を見直すと効果が大きいよ。",q:"節約で先に見直すとよいのは？",o:["固定費","変動費","おこづかい全部"],a:0},
   {id:"t41",cat:"社会・経済",emoji:"💱",title:"円安と円高",body:"1ドル=100円→150円になるのが「円安」、150円→100円が「円高」。円安だと輸入品が高く、海外旅行も高くつく。ニュースでよく出る言葉だよ。",q:"1ドル100円→150円は？",o:["円安","円高","金利"],a:0},
-  {id:"t42",cat:"働くこと",emoji:"🚀",title:"会社をつくるってどんなこと？",body:"自分でサービスや商品を考えて売るのが「起業」。うまくいけば大きく稼げるけど、お客さんに価値を届けられるかが すべて。失敗から学ぶ力も大事だよ。",q:"起業で 一番 大切なのは？",o:["お客さんに 価値を届ける","運だけ","ねがうこと"],a:0},
-  {id:"t43",cat:"投資",emoji:"🎁",title:"配当ってなに？",body:"会社がもうけの一部を、株を持つ人に分けてくれるのが「配当」。ただし会社の調子が悪いと減ったり止まったりする。「持てば必ずもらえる」わけではないよ。",q:"配当について 正しいのは？",o:["減ったり止まったり する","ぜったい もらえる","税金が 0になる"],a:0},
-  {id:"t44",cat:"お金のきほん",emoji:"☂",title:"保険ってなに？",body:"みんなで少しずつお金を出し合い、だれかに「もしも」が起きた時に助ける仕組みが保険。大きな事故や病気の備え。かけすぎ・入りすぎにも注意だよ。",q:"保険は どんな しくみ？",o:["みんなで 出し合い 助け合う","必ず もうかる","税金の こと"],a:0},
-  {id:"t45",cat:"貯金・節約",emoji:"🔁",title:"サブスクの見直し",body:"毎月じわじわ引かれるサブスクは、使っていないものを 1つ解約するだけで 年に数千円の節約に。「なんとなく続けている」を見つけよう。",q:"使ってない サブスクは？",o:["解約して 節約","ぜんぶ 続ける","気にしない"],a:0},
-  {id:"t46",cat:"社会・経済",emoji:"🌐",title:"GDPってなに？",body:"その国で1年間に作られたモノ・サービスの合計が「GDP」。国の経済の元気さをはかるものさし。増えると景気が良い、減ると不景気の目安だよ。",q:"GDPは 何を はかる？",o:["国の経済の 元気さ","人口の 多さ","土地の 広さ"],a:0},
-  {id:"t47",cat:"Tane Money",emoji:"💪",title:"失敗から学ぶ",body:"投資もお手伝いも、うまくいかない日がある。大事なのは「なぜ？」と考えて次に活かすこと。失敗は学びの種。タネマネーは何度でも挑戦できるよ。",q:"失敗したとき 大切なのは？",o:["なぜか考えて 次に活かす","あきらめる","かくす"],a:0},
-  {id:"t48",cat:"投資",emoji:"🧰",title:"投資信託・ETFってなに？",body:"たくさんの会社の株を 1つにまとめた「おべんとうパック」が投資信託やETF。1本買うだけで自然に分散できる。オルカンやS&P500もこの仲間だよ。",q:"投資信託・ETFの よさは？",o:["1本で 分散できる","必ず 勝てる","税金0になる"],a:0},
+  {id:"t42",cat:"働くこと",emoji:"🚀",title:"会社を作るってどんなこと？",body:"自分でサービスや商品を考えて売るのが「起業」。うまくいけば大きく稼げるけど、お客さんに価値を届けられるかが全て。失敗から学ぶ力も大事だよ。",q:"起業で一番 大切なのは？",o:["お客さんに価値を届ける","運だけ","ねがうこと"],a:0},
+  {id:"t43",cat:"投資",emoji:"🎁",title:"配当ってなに？",body:"会社がもうけの一部を、株を持つ人に分けてくれるのが「配当」。ただし会社の調子が悪いと減ったり止まったりする。「持てば必ずもらえる」わけではないよ。",q:"配当について正しいのは？",o:["減ったり止まったりする","ぜったいもらえる","税金が 0になる"],a:0},
+  {id:"t44",cat:"お金のきほん",emoji:"☂",title:"保険ってなに？",body:"みんなで少しずつお金を出し合い、だれかに「もしも」が起きた時に助ける仕組みが保険。大きな事故や病気の備え。かけすぎ・入りすぎにも注意だよ。",q:"保険はどんなしくみ？",o:["みんなで出し合い助け合う","必ずもうかる","税金のこと"],a:0},
+  {id:"t45",cat:"貯金・節約",emoji:"🔁",title:"サブスクの見直し",body:"毎月じわじわ引かれるサブスクは、使っていないものを 1つ解約するだけで年に数千円の節約に。「なんとなく続けている」を見つけよう。",q:"使ってないサブスクは？",o:["解約して節約","全部続ける","気にしない"],a:0},
+  {id:"t46",cat:"社会・経済",emoji:"🌐",title:"GDPってなに？",body:"その国で1年間に作られたモノ・サービスの合計が「GDP」。国の経済の元気さをはかるものさし。増えると景気が良い、減ると不景気の目安だよ。",q:"GDPは何をはかる？",o:["国の経済の元気さ","人口の多さ","土地の広さ"],a:0},
+  {id:"t47",cat:"Tane Money",emoji:"💪",title:"失敗から学ぶ",body:"投資もお手伝いも、うまくいかない日がある。大事なのは「なぜ？」と考えて次に活かすこと。失敗は学びの種。タネマネーは何度でも挑戦できるよ。",q:"失敗したとき大切なのは？",o:["なぜか考えて次に活かす","あきらめる","かくす"],a:0},
+  {id:"t48",cat:"投資",emoji:"🧰",title:"投資信託・ETFってなに？",body:"たくさんの会社の株を 1つにまとめた「おべんとうパック」が投資信託やETF。1本買うだけで自然に分散できる。オルカンやS&P500もこの仲間だよ。",q:"投資信託・ETFのよさは？",o:["1本で分散できる","必ず勝てる","税金0になる"],a:0},
 ];
 
-// 🎓 金融教育プログラム: まめちしきを「順番のある8コース」に再編＝学びの地図(カリキュラム)
+// 🎓 金融教育プログラム: 豆知識を「順番のある8コース」に再編＝学びの地図(カリキュラム)
 const CURRICULUM=[
   {id:"c1",e:"💴",t:"お金の基本",tips:["t01","t02","t03","t23","t39"]},
-  {id:"c2",e:"⚖",t:"つかう・えらぶ",tips:["t11","t04","t20","t44"]},
-  {id:"c3",e:"🐷",t:"ためる・もくひょう",tips:["t08","t09","t10","t12","t34","t40","t45"]},
+  {id:"c2",e:"⚖",t:"使う・選ぶ",tips:["t11","t04","t20","t44"]},
+  {id:"c3",e:"🐷",t:"貯める・目標",tips:["t08","t09","t10","t12","t34","t40","t45"]},
   {id:"c4",e:"💼",t:"かせぐ・はたらく",tips:["t07","t24","t25","t26","t27"]},
   {id:"c5",e:"📈",t:"投資デビュー",tips:["t13","t17","t18","t31","t43"]},
   {id:"c6",e:"🧺",t:"リスクと分散",tips:["t14","t15","t16","t36","t48"]},
@@ -9378,7 +9378,7 @@ function TipsSection({ageMode,child,data,update}){
   // 低学年(young)のときだけ漢字に自動ふりがな。middle/seniorは素通し（既存挙動を壊さない）
   const young2=ageMode==="young";
   const ruby=(t)=> young2 ? furi(t) : t;
-  const [cat,setCat]=useState("すべて");
+  const [cat,setCat]=useState("全て");
   const [course,setCourse]=useState(null);   // 選択中コース(カリキュラム)
   const [reviewOn,setReviewOn]=useState(false);  // 🔁 おさらいクイズ(間隔反復)
   const [rList,setRList]=useState([]);
@@ -9389,7 +9389,7 @@ function TipsSection({ageMode,child,data,update}){
   const TIP_PTS=5;
   const QUIZ_EXP=5;
   const quizDone=(data.tipsQuiz||{})[child.id]||[];   // クイズ正解済みのtip id
-  const [quizPick,setQuizPick]=useState({});          // tipId -> えらんだ選択肢index(セッション中)
+  const [quizPick,setQuizPick]=useState({});          // tipId -> 選んだ選択肢index(セッション中)
   // クイズに正解(初回のみ): モンスターにEXP=お金の知識→ゲームの成長を直結
   const answerQuiz=(tip,idx)=>{
     setQuizPick(p=>({...p,[tip.id]:idx}));
@@ -9401,9 +9401,9 @@ function TipsSection({ageMode,child,data,update}){
       }));
     }
   };
-  // 🔥 学習れんぞく＋きょうのミッション（毎日もどってくる理由＝子の継続フック）
+  // 🔥 学習連続＋今日のミッション（毎日もどってくる理由＝子の継続フック）
   // 日付キーはローカル暦(0時JST境界)で算出＝アプリ他機能(todayISO/isTodayLocal)と揃える。
-  // ※旧実装はUTC(toISOString)で、JST 0〜9時に「きょう」判定がズレ連続日数を誤カウントしていた。
+  // ※旧実装はUTC(toISOString)で、JST 0〜9時に「今日」判定がズレ連続日数を誤カウントしていた。
   const _dISO=(off)=>{const d=new Date();d.setDate(d.getDate()-off);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;};
   const _todayISO=_dISO(0);
   const _yISO=_dISO(1);
@@ -9436,7 +9436,7 @@ function TipsSection({ageMode,child,data,update}){
       const k="tane_remind_"+child.id+"_"+_todayISO;
       if(localStorage.getItem(k)) return;   // 1日1回まで
       localStorage.setItem(k,"1");
-      new Notification("タネマネー",{body:`${child.name}の きょうの学習ミッションが まってるよ📖 れんぞくを のばそう！`});
+      new Notification("タネマネー",{body:`${child.name}の今日の学習ミッションがまってるよ📖 連続をのばそう！`});
     }catch(e){}
   },[reminderOn,missDone]);
   const enableReminder=async()=>{
@@ -9446,7 +9446,7 @@ function TipsSection({ageMode,child,data,update}){
       if(perm==="default") perm=await Notification.requestPermission();
       if(perm==="granted"){
         update(d=>({...d,reminders:{...(d.reminders||{}),[child.id]:true}}));
-        try{new Notification("タネマネー",{body:"まいにちリマインダーをオンにしたよ🔔"});}catch(e){}
+        try{new Notification("タネマネー",{body:"毎日リマインダーをオンにしたよ🔔"});}catch(e){}
         // サーバープッシュ用トークンを登録（アプリを閉じていても引き戻せるように）。VAPID未設定なら自動スキップ。
         const pt=await taneGetPushToken();
         if(pt.ok) update(d=>({...d,pushTokens:{...(d.pushTokens||{}),[child.id]:{token:pt.token,role:"child",name:child.name,ts:Date.now()}}}));
@@ -9454,7 +9454,7 @@ function TipsSection({ageMode,child,data,update}){
     }catch(e){}
   };
   const ageCats=ageMode==="young"?["お金のきほん","貯金・節約","Tane Money"]:null;
-  const cats=["すべて",...Array.from(new Set(ALL_TIPS.map(t=>t.cat)))];
+  const cats=["全て",...Array.from(new Set(ALL_TIPS.map(t=>t.cat)))];
   // 🎓 プログラム(カリキュラム)進捗と金融リテラシー級
   const courseProg=(c)=>c.tips.filter(id=>quizDone.includes(id)).length;
   const courseDone=(c)=>c.tips.length>0 && c.tips.every(id=>quizDone.includes(id));
@@ -9466,7 +9466,7 @@ function TipsSection({ageMode,child,data,update}){
   const oneKyu=ladderDone>=LADDER.length;       // 1級到達
   const rank=oneKyu?(advDone>=ADV.length?"達人 🏅":"1級 修了🎓"):`${9-ladderDone}級`;
   const curCourse=course?CURRICULUM.find(c=>c.id===course):null;
-  const filtered=curCourse?ALL_TIPS.filter(t=>curCourse.tips.includes(t.id)):ALL_TIPS.filter(t=>(ageCats?ageCats.includes(t.cat):true)&&(cat==="すべて"||t.cat===cat));
+  const filtered=curCourse?ALL_TIPS.filter(t=>curCourse.tips.includes(t.id)):ALL_TIPS.filter(t=>(ageCats?ageCats.includes(t.cat):true)&&(cat==="全て"||t.cat===cat));
   // 📈 成長レポート(保護者向けROI): 入会時ベースラインを記録し Before/After を見せる
   const quizMasteredN=quizDone.filter(id=>ALL_TIPS.find(t=>t.id===id)).length;
   const baseline=(data.learnBaseline||{})[child.id];
@@ -9487,48 +9487,48 @@ function TipsSection({ageMode,child,data,update}){
     setOpenId(tipId);
     markLearn("read");
     if(!readIds.includes(tipId)){
-      update(d=>({...d,tipsRead:{...(d.tipsRead||{}),[child.id]:[...(d.tipsRead?.[child.id]||[]),tipId]},logs:(()=>{const _e={id:uid(),cid:child.id,type:"tips",label:`💡 まめちしき読んだ！+${TIP_PTS}pt`,pts:TIP_PTS,date:new Date().toISOString()};addLogToFirestore(_e);return[_e,...d.logs];})()}));
+      update(d=>({...d,tipsRead:{...(d.tipsRead||{}),[child.id]:[...(d.tipsRead?.[child.id]||[]),tipId]},logs:(()=>{const _e={id:uid(),cid:child.id,type:"tips",label:`💡 豆知識読んだ！+${TIP_PTS}pt`,pts:TIP_PTS,date:new Date().toISOString()};addLogToFirestore(_e);return[_e,...d.logs];})()}));
     }
   };
   return(<div style={{padding:"12px 16px"}}>
-    {/* 📅 今月のまめちしき（毎月 自動で3話 入れ替わる注目テーマ＝継続のフレッシュさ） */}
+    {/* 📅 今月の豆知識（毎月 自動で3話 入れ替わる注目テーマ＝継続のフレッシュさ） */}
     {(()=>{const d=new Date();const mi=d.getFullYear()*12+d.getMonth();const pick=[0,1,2].map(k=>ALL_TIPS[(mi*3+k)%ALL_TIPS.length]);const ft=pick[0];const sub=pick.slice(1);return(
       <div style={{background:GOLDS,border:`1.5px solid ${GOLD}`,borderRadius:14,padding:"11px 13px",marginBottom:12}}>
         <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:3}}>
-          <div style={{fontSize:10,fontWeight:900,color:"#8a6a00"}}>📅 今月のまめちしき（毎月かわる）</div>
+          <div style={{fontSize:10,fontWeight:900,color:"#8a6a00"}}>📅 今月の豆知識（毎月変わる）</div>
           <div style={{fontSize:9,fontWeight:800,color:"#8a6a00",opacity:.8}}>全{ALL_TIPS.length}話</div>
         </div>
         <div style={{fontWeight:900,fontSize:14,color:TEXT,marginBottom:4}}>{ft.emoji} {ruby(ft.title)}</div>
         <div style={{fontSize:11.5,color:TEXTS,fontWeight:600,lineHeight:young2?1.9:1.6,marginBottom:6}}>{ruby(ft.body)}</div>
         <div style={{display:"flex",gap:6}}>
           {sub.map(s=>(<div key={s.id} style={{flex:1,background:"rgba(255,255,255,.55)",borderRadius:9,padding:"5px 7px"}}>
-            <div style={{fontSize:9.5,fontWeight:900,color:"#8a6a00",marginBottom:1}}>つづき</div>
+            <div style={{fontSize:9.5,fontWeight:900,color:"#8a6a00",marginBottom:1}}>続き</div>
             <div style={{fontSize:10.5,fontWeight:800,color:TEXT,lineHeight:1.3}}>{s.emoji} {s.title}</div>
           </div>))}
         </div>
       </div>
     );})()}
-    {/* 🔥 きょうの学習ミッション＋れんぞく日数（毎日もどってくる理由＝子の継続フック） */}
+    {/* 🔥 今日の学習ミッション＋連続日数（毎日もどってくる理由＝子の継続フック） */}
     <div style={{background:missDone?GS:CARD,border:`1.5px solid ${missDone?G:BORDER}`,borderRadius:16,padding:"11px 13px",marginBottom:12}}>
       <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:8}}>
         <span style={{fontSize:20}}>🔥</span>
         <div style={{flex:1,minWidth:0}}>
-          <div style={{fontWeight:900,fontSize:13,color:TEXT}}>きょうの学習ミッション</div>
-          <div style={{fontSize:10.5,color:learnStreak>0?GP:MUTED,fontWeight:800,marginTop:1}}>{learnStreak>0?`${learnStreak}日れんぞくで 学習中！`:"きょうから れんぞく学習を はじめよう"}</div>
+          <div style={{fontWeight:900,fontSize:13,color:TEXT}}>今日の学習ミッション</div>
+          <div style={{fontSize:10.5,color:learnStreak>0?GP:MUTED,fontWeight:800,marginTop:1}}>{learnStreak>0?`${learnStreak}日連続で学習中！`:"今日から連続学習をはじめよう"}</div>
         </div>
         {missDone&&<span style={{fontSize:10,fontWeight:900,color:"#fff",background:G,borderRadius:8,padding:"3px 8px"}}>コンプリート！</span>}
       </div>
       <div style={{display:"flex",gap:6}}>
-        {[["📖 まめちしきを 1つよむ",missRead],["✏ クイズに 1問せいかい",missQuiz]].map(([k,ok])=>(
+        {[["📖 豆知識を 1つよむ",missRead],["✏ クイズに 1問正解",missQuiz]].map(([k,ok])=>(
           <div key={k} style={{flex:1,display:"flex",alignItems:"center",gap:6,background:ok?GS:BG,border:`1px solid ${ok?G:BORDER}`,borderRadius:10,padding:"7px 9px"}}>
             <span style={{fontSize:14}}>{ok?"✅":"⬜"}</span>
             <span style={{fontSize:10.5,fontWeight:800,color:ok?GP:TEXTS,lineHeight:1.25}}>{k}</span>
           </div>
         ))}
       </div>
-      {!missDone&&<div style={{fontSize:10,color:MUTED,fontWeight:700,marginTop:6}}>2つ クリアで きょうのミッション達成。あしたも つづけて れんぞくを のばそう！</div>}
+      {!missDone&&<div style={{fontSize:10,color:MUTED,fontWeight:700,marginTop:6}}>2つクリアで今日のミッション達成。明日も続けて連続をのばそう！</div>}
       <div style={{display:"flex",alignItems:"center",gap:8,marginTop:8,paddingTop:8,borderTop:`1px solid ${BORDER}`}}>
-        <span style={{flex:1,fontSize:10,color:TEXTS,fontWeight:700,lineHeight:1.4}}>🛡 1日 おやすみしても、れんぞくは 週1回まで まもられるよ。</span>
+        <span style={{flex:1,fontSize:10,color:TEXTS,fontWeight:700,lineHeight:1.4}}>🛡 1日おやすみしても、連続は週1回まで守られるよ。</span>
         {!reminderOn?(
           <button onClick={enableReminder} style={{flexShrink:0,background:BS,border:`1.5px solid ${B}`,borderRadius:9,padding:"6px 10px",color:B,fontWeight:800,fontSize:10.5,cursor:"pointer",fontFamily:F}}>🔔 リマインダーON</button>
         ):(
@@ -9541,8 +9541,8 @@ function TipsSection({ageMode,child,data,update}){
       <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:10}}>
         <span style={{fontSize:26}}>🎓</span>
         <div style={{flex:1,minWidth:0}}>
-          <div style={{fontWeight:900,fontSize:15}}>おうち金融教育プログラム</div>
-          <div style={{fontSize:11,color:"rgba(255,255,255,.6)",fontWeight:700}}>コースをクリアして 級を上げよう</div>
+          <div style={{fontWeight:900,fontSize:15}}>お家金融教育プログラム</div>
+          <div style={{fontSize:11,color:"rgba(255,255,255,.6)",fontWeight:700}}>コースをクリアして級を上げよう</div>
         </div>
         <div style={{background:"#ffd966",borderRadius:12,padding:"5px 11px",textAlign:"center",flexShrink:0}}>
           <div style={{fontSize:9,fontWeight:800,color:"#7a5a00"}}>金融リテラシー</div>
@@ -9556,19 +9556,19 @@ function TipsSection({ageMode,child,data,update}){
             <span style={{fontSize:18,flexShrink:0}}>{locked?"🔒":done?"✅":c.e}</span>
             <span style={{flex:1,minWidth:0}}>
               <span style={{display:"block",fontSize:11,fontWeight:800,color:"#fff",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{c.adv?"🏅 ":`${i+1}. `}{ruby(c.t)}</span>
-              <span style={{display:"block",fontSize:9.5,fontWeight:700,color:done?"#7be0a0":"rgba(255,255,255,.5)"}}>{locked?"1級になると ひらく":done?"クリア！":`${prog}/${c.tips.length} クイズ正解`}</span>
+              <span style={{display:"block",fontSize:9.5,fontWeight:700,color:done?"#7be0a0":"rgba(255,255,255,.5)"}}>{locked?"1級になると開く":done?"クリア！":`${prog}/${c.tips.length} クイズ正解`}</span>
             </span>
           </button>
         );})}
       </div>
-      {course&&<button onClick={()=>setCourse(null)} style={{marginTop:10,background:"rgba(255,255,255,.12)",border:"none",borderRadius:10,padding:"6px 12px",color:"#fff",fontSize:11,fontWeight:800,cursor:"pointer",fontFamily:F}}>← ぜんぶのコースに もどる</button>}
+      {course&&<button onClick={()=>setCourse(null)} style={{marginTop:10,background:"rgba(255,255,255,.12)",border:"none",borderRadius:10,padding:"6px 12px",color:"#fff",fontSize:11,fontWeight:800,cursor:"pointer",fontFamily:F}}>← 全部のコースにもどる</button>}
       {/* 🏅 認定証（級を1つでも取ったら発行・賞状をシェア/保存できる） */}
       {ladderDone>=1&&(
         <div style={{marginTop:10,background:"rgba(255,217,102,.14)",border:"1.5px solid #ffd966",borderRadius:12,padding:"10px 12px",display:"flex",alignItems:"center",gap:10}}>
           <span style={{fontSize:22}}>🏅</span>
           <div style={{flex:1,minWidth:0}}>
             <div style={{fontWeight:900,fontSize:12.5,color:"#ffe9a8"}}>{rank} 認定証</div>
-            <div style={{fontSize:10,color:"rgba(255,255,255,.6)",fontWeight:700}}>がんばりの証。おうちの人とシェアしよう</div>
+            <div style={{fontSize:10,color:"rgba(255,255,255,.6)",fontWeight:700}}>がんばりの証。お家の人とシェアしよう</div>
           </div>
           <button onClick={()=>shareCertificate({name:child.name,rank,date:`${new Date().getFullYear()}年${new Date().getMonth()+1}月${new Date().getDate()}日`,supervisor:SUPERVISOR.name?`${SUPERVISOR.title} ${SUPERVISOR.name}`.trim():""})}
             style={{flexShrink:0,background:"#ffd966",border:"none",borderRadius:10,padding:"8px 12px",color:"#5a4300",fontWeight:900,fontSize:11.5,cursor:"pointer",fontFamily:F}}>認定証を出す 📤</button>
@@ -9586,7 +9586,7 @@ function TipsSection({ageMode,child,data,update}){
       <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:10,background:GS,borderRadius:12,padding:"10px",marginBottom:8}}>
         <div style={{textAlign:"center"}}><div style={{fontSize:9,fontWeight:800,color:TEXTS}}>入会時</div><div style={{fontSize:16,fontWeight:900,color:MUTED}}>{baseRank}級</div></div>
         <span style={{fontSize:18,color:GP}}>→</span>
-        <div style={{textAlign:"center"}}><div style={{fontSize:9,fontWeight:800,color:GP}}>いま</div><div style={{fontSize:18,fontWeight:900,color:GP}}>{rank}</div></div>
+        <div style={{textAlign:"center"}}><div style={{fontSize:9,fontWeight:800,color:GP}}>今</div><div style={{fontSize:18,fontWeight:900,color:GP}}>{rank}</div></div>
         {(9-completedCourses)<baseRank&&<span style={{fontSize:11,fontWeight:900,color:"#fff",background:G,borderRadius:8,padding:"3px 8px"}}>↑{baseRank-(9-completedCourses)}級UP</span>}
       </div>
       <div style={{display:"flex",gap:6,marginBottom:8}}>
@@ -9610,14 +9610,14 @@ function TipsSection({ageMode,child,data,update}){
           <span style={{fontWeight:900,fontSize:13,color:TEXT}}>金銭感覚の育ち</span>
           <span style={{fontSize:10,color:MUTED,fontWeight:700}}>（保護者向け）</span>
         </div>
-        <div style={{fontSize:10.5,color:TEXTS,fontWeight:700,lineHeight:1.5,marginBottom:8}}>“貯める・ふやす・はたらいて得る・考えて使う”の実体験が、どれだけ積み上がっているか。</div>
+        <div style={{fontSize:10.5,color:TEXTS,fontWeight:700,lineHeight:1.5,marginBottom:8}}>“貯める・増やす・はたらいて得る・考えて使う”の実体験が、どれだけ積み上がっているか。</div>
         <div style={{display:"flex",gap:6,marginBottom:8}}>
-          {[["いま貯まっている",`${saved.toLocaleString()}pt`,GP],["配当・利子でふえた",`${divTotal.toLocaleString()}pt`,GOLD],["投資にチャレンジ",`${buyCount}回`,B]].map(([k,v,c])=>(
+          {[["今貯まっている",`${saved.toLocaleString()}pt`,GP],["配当・利子で増えた",`${divTotal.toLocaleString()}pt`,GOLD],["投資にチャレンジ",`${buyCount}回`,B]].map(([k,v,c])=>(
             <div key={k} style={{flex:1,background:BG,borderRadius:10,padding:"7px 4px",textAlign:"center"}}><div style={{fontSize:13,fontWeight:900,color:c}}>{v}</div><div style={{fontSize:9,color:MUTED,fontWeight:700,lineHeight:1.3,marginTop:2}}>{k}</div></div>
           ))}
         </div>
         <div style={{display:"flex",gap:6}}>
-          {[["はたらいて得た（お手伝い）",`${totalChores}回`],["考えて使った（こうかん）",`${rewardCount}回`]].map(([k,v])=>(
+          {[["はたらいて得た（お手伝い）",`${totalChores}回`],["考えて使った（交換）",`${rewardCount}回`]].map(([k,v])=>(
             <div key={k} style={{flex:1,background:BG,borderRadius:10,padding:"7px 6px",textAlign:"center"}}><div style={{fontSize:13,fontWeight:900,color:TEXT}}>{v}</div><div style={{fontSize:9,color:MUTED,fontWeight:700,lineHeight:1.3,marginTop:2}}>{k}</div></div>
           ))}
         </div>
@@ -9632,7 +9632,7 @@ function TipsSection({ageMode,child,data,update}){
             <span style={{fontSize:22}}>🔁</span>
             <div style={{flex:1,minWidth:0}}>
               <div style={{fontWeight:900,fontSize:13,color:P}}>おさらいクイズ</div>
-              <div style={{fontSize:10.5,color:TEXTS,fontWeight:700,marginTop:1}}>{dueTips.length>0?`まえに正解した ${dueTips.length}問を おさらいして「本当に身についたか」たしかめよう`:"いまは おさらい対象なし。また数日後にね！"}</div>
+              <div style={{fontSize:10.5,color:TEXTS,fontWeight:700,marginTop:1}}>{dueTips.length>0?`前に正解した ${dueTips.length}問をおさらいして「本当に身についたか」たしかめよう`:"今はおさらい対象なし。また数日後にね！"}</div>
             </div>
             {dueTips.length>0&&<button onClick={startReview} style={{background:P,border:"none",borderRadius:10,padding:"8px 13px",color:"#fff",fontWeight:900,fontSize:12,cursor:"pointer",fontFamily:F,flexShrink:0}}>おさらい</button>}
           </div>
@@ -9648,14 +9648,14 @@ function TipsSection({ageMode,child,data,update}){
                 </button>
               );})}
             </div>
-            {rPick!=null&&<button onClick={nextReview} style={{marginTop:9,width:"100%",background:GP,border:"none",borderRadius:10,padding:"10px",color:"#fff",fontWeight:900,fontSize:13,cursor:"pointer",fontFamily:F}}>{rIdx+1>=rList.length?"おさらい おわり！":"つぎの問題 →"}</button>}
+            {rPick!=null&&<button onClick={nextReview} style={{marginTop:9,width:"100%",background:GP,border:"none",borderRadius:10,padding:"10px",color:"#fff",fontWeight:900,fontSize:13,cursor:"pointer",fontFamily:F}}>{rIdx+1>=rList.length?"おさらい終わり！":"次の問題 →"}</button>}
           </div>
         )}
       </div>
     )}
     <div style={{marginBottom:12,display:"flex",alignItems:"center",gap:8}}>
       <span style={{fontSize:20}}>💡</span>
-      <div style={{flex:1}}><div style={{fontWeight:800,fontSize:15,color:"#fff"}}>まめちしき</div><div style={{color:"rgba(255,255,255,0.55)",fontSize:11}}>{filtered.length}件 · タップで詳しく読む</div></div>
+      <div style={{flex:1}}><div style={{fontWeight:800,fontSize:15,color:"#fff"}}>豆知識</div><div style={{color:"rgba(255,255,255,0.55)",fontSize:11}}>{filtered.length}件 · タップで詳しく読む</div></div>
       <div style={{background:GS,border:`1.5px solid ${G}`,borderRadius:12,padding:"4px 10px",textAlign:"center"}}>
         <div style={{fontWeight:900,fontSize:14,color:GP}}>{totalRead}<span style={{fontSize:11,color:TEXTS}}>/{ALL_TIPS.length}</span></div>
         <div style={{fontSize:11,color:TEXTS}}>読了</div>
@@ -9671,7 +9671,7 @@ function TipsSection({ageMode,child,data,update}){
     </div>
     {course
       ? <div style={{marginBottom:14,fontSize:12,fontWeight:800,color:GP}}>📘 {CURRICULUM.find(c=>c.id===course)?.t} のレッスン（{filtered.length}）</div>
-      : <div style={{marginBottom:14}}><SortBar options={cats.filter(c=>ageCats?ageCats.includes(c)||c==="すべて":true).map(c=>[c,c])} value={cat} onChange={setCat}/></div>}
+      : <div style={{marginBottom:14}}><SortBar options={cats.filter(c=>ageCats?ageCats.includes(c)||c==="全て":true).map(c=>[c,c])} value={cat} onChange={setCat}/></div>}
     {filtered.map(tip=>{
       const isOpen=openId===tip.id;
       const isRead=readIds.includes(tip.id);
@@ -9718,12 +9718,12 @@ function TipsSection({ageMode,child,data,update}){
                   })}
                 </div>
                 {mastered
-                  ? <div style={{marginTop:9,fontSize:12,color:GP,fontWeight:800}}>✓ せいかい！ モンスターに +{QUIZ_EXP}EXP（かくとくずみ）</div>
+                  ? <div style={{marginTop:9,fontSize:12,color:GP,fontWeight:800}}>✓ 正解！ モンスターに +{QUIZ_EXP}EXP（かくとくずみ）</div>
                   : picked!=null
                   ? (picked===tip.a
-                      ? <div style={{marginTop:9,fontSize:12,color:GP,fontWeight:800}}>✨ せいかい！ モンスターに +{QUIZ_EXP}EXP！</div>
-                      : <div style={{marginTop:9,fontSize:12,color:R,fontWeight:700}}>ざんねん！ もう一度 本文を 読んで えらんでみよう</div>)
-                  : <div style={{marginTop:9,fontSize:11,color:MUTED,fontWeight:600}}>正解すると モンスターに EXPが もらえるよ</div>}
+                      ? <div style={{marginTop:9,fontSize:12,color:GP,fontWeight:800}}>✨ 正解！ モンスターに +{QUIZ_EXP}EXP！</div>
+                      : <div style={{marginTop:9,fontSize:12,color:R,fontWeight:700}}>残念！もう一度 本文を読んで選んでみよう</div>)
+                  : <div style={{marginTop:9,fontSize:11,color:MUTED,fontWeight:600}}>正解するとモンスターに EXPがもらえるよ</div>}
               </div>
             );
           })()}
@@ -9747,7 +9747,7 @@ function TaskCustomizer({child,data,update,onClose}){
   const toggle=id=>setSelected(prev=>prev.includes(id)?prev.filter(x=>x!==id):[...prev,id]);
   const selectSection=kind=>{const ids=(kind==="good"?allGood:allBad).map(t=>t.id);setSelected(prev=>[...new Set([...prev,...ids])]);};
   const clearSection=kind=>{const ids=new Set((kind==="good"?allGood:allBad).map(t=>t.id));setSelected(prev=>prev.filter(id=>!ids.has(id)));};
-  // 全選択でもストック当てはめ分があるときはフィルタを空に畳まない（空=共有全表示となり、当てはめたストックが消えるため）
+  // 全選択でもストック当てはめ分がある時はフィルタを空に畳まない（空=共有全表示となり、当てはめたストックが消えるため）
   const save=()=>{const allIds=[...allGood.map(t=>t.id),...allBad.map(t=>t.id)];const hasStock=selected.some(id=>_stockIds.has(id));const val=(selected.length===allIds.length&&!hasStock)?[]:selected;update(d=>({...d,myTaskIds:{...(d.myTaskIds||{}),[child.id]:val}}));onClose();};
   const goodSel=allGood.filter(t=>selected.includes(t.id)).length;
   const badSel=allBad.filter(t=>selected.includes(t.id)).length;
@@ -9925,10 +9925,10 @@ function SetupWizard({ data, update, onComplete }) {
     const parentId = uid();
 
     const newChild = {
-      id:childId, name:childName.trim()||"こども", emoji:childEmoji,
+      id:childId, name:childName.trim()||"子ども", emoji:childEmoji,
       pinh:pinHash("0000"), displayMode:childMode, role:"child",
       gradeLabel:childMode==="junior"?({young:"小学校低学年",middle:"小学校中学年",senior:"小学校高学年"}[childGrade]||"小学生"):"中学生",
-      // 案2: 学年を選んでいればそれを初期レベルに。未選択なら従来マッピング。あとで親が変更可。
+      // 案2: 学年を選んでいればそれを初期レベルに。未選択なら従来マッピング。後で親が変更可。
       ageMode:childMode==="junior"?(childGrade||"young"):"middle",
       permissions:{canChangePin:true,canViewBalance:true,canCreateGoals:true,canRedeemRewards:true},
       visibility:{balanceToFamily:"hidden",goalToFamily:"progress_only",investmentResultToFamily:"ranking_only",rankingParticipation:true,operationRankingParticipation:true,rankingMetric:"approved_activity_points"},
@@ -10012,7 +10012,7 @@ function SetupWizard({ data, update, onComplete }) {
           </p>
           {/* 競合との差別化3点（家族共有・ずっと貯まる・編集自由）を入口で明示 */}
           <div style={{textAlign:"left",margin:"0 0 16px",display:"flex",flexDirection:"column",gap:7}}>
-            {[["🌱","ポイントは ずっと貯まる（月でリセットされない）"],["👨👩👧","家族みんなで共有（何人でも）"],["✏","お手伝いも 金額も 自由に編集できる"]].map(([e,t])=>(
+            {[["🌱","ポイントはずっと貯まる（月でリセットされない）"],["👨👩👧","家族みんなで共有（何人でも）"],["✏","お手伝いも金額も自由に編集できる"]].map(([e,t])=>(
               <div key={t} style={{display:"flex",alignItems:"center",gap:9,background:"rgba(255,255,255,0.7)",borderRadius:12,padding:"8px 13px"}}>
                 <span style={{fontSize:16,flexShrink:0}}>{e}</span>
                 <span style={{fontSize:12.5,fontWeight:700,color:TEXT}}>{t}</span>
@@ -10058,8 +10058,8 @@ function SetupWizard({ data, update, onComplete }) {
                     setJoinBusy(false);
                     setJoinErr(
                       (r&&r.err==="empty") ? "このコードの家族が見つかりませんでした。入力をご確認ください。"
-                      : (r&&(r.err==="no_db"||r.err==="no_code")) ? "接続の準備ができませんでした。少し待って もう一度お試しください。"
-                      : "通信を確認して もう一度お試しください。"
+                      : (r&&(r.err==="no_db"||r.err==="no_code")) ? "接続の準備ができませんでした。少し待ってもう一度お試しください。"
+                      : "通信を確認してもう一度お試しください。"
                     );
                     return;
                   }
@@ -10068,7 +10068,7 @@ function SetupWizard({ data, update, onComplete }) {
                   try{localStorage.removeItem(FAMILY_CODE_KEY);}catch(_e){}
                   _familyCode=null;
                   setJoinBusy(false);
-                  setJoinErr("通信を確認して もう一度お試しください。");
+                  setJoinErr("通信を確認してもう一度お試しください。");
                 }
               }} style={{...btnStyle(joinCode.trim().length>=4 && !joinBusy),marginBottom:8}}>
                 {joinBusy ? "確認中…" : "参加する →"}
@@ -10085,8 +10085,8 @@ function SetupWizard({ data, update, onComplete }) {
       {step===1&&(
         <div style={{flex:1}}>
           <div style={{fontSize:48,marginBottom:14}}>🏠</div>
-          <h2 style={{fontWeight:900,fontSize:22,color:TEXT,margin:"0 0 6px"}}>かぞくのなまえを決めよう！</h2>
-          <p style={{color:MUTED,fontSize:13,margin:"0 0 22px",lineHeight:1.6}}>みんなで使うグループの名前です。あとで変えることもできます</p>
+          <h2 style={{fontWeight:900,fontSize:22,color:TEXT,margin:"0 0 6px"}}>家族の名前を決めよう！</h2>
+          <p style={{color:MUTED,fontSize:13,margin:"0 0 22px",lineHeight:1.6}}>みんなで使うグループの名前です。後で変えることもできます</p>
           <input value={familyName} onChange={e=>setFamilyName(e.target.value)}
             placeholder="例：田中家、スマイルファミリー"
             style={{...INP,fontSize:15,marginBottom:14}}/>
@@ -10098,7 +10098,7 @@ function SetupWizard({ data, update, onComplete }) {
             </div>
           )}
           <button onClick={()=>setStep(2)} style={btnStyle(!!familyName.trim())} disabled={!familyName.trim()}>
-            つぎへ →
+            次へ →
           </button>
         </div>
       )}
@@ -10108,7 +10108,7 @@ function SetupWizard({ data, update, onComplete }) {
         <div style={{flex:1}}>
           <div style={{fontSize:48,marginBottom:14}}>👦</div>
           <h2 style={{fontWeight:900,fontSize:22,color:TEXT,margin:"0 0 6px"}}>子どもを追加しよう</h2>
-          <p style={{color:MUTED,fontSize:13,margin:"0 0 16px"}}>あとで何人でも追加できます</p>
+          <p style={{color:MUTED,fontSize:13,margin:"0 0 16px"}}>後で何人でも追加できます</p>
           <div style={{fontSize:12,fontWeight:700,color:MUTED,marginBottom:8}}>絵文字を選ぼう</div>
           <div style={{display:"flex",flexWrap:"wrap",gap:7,marginBottom:16}}>
             {CHILD_EMOJIS.map(e=>(
@@ -10144,7 +10144,7 @@ function SetupWizard({ data, update, onComplete }) {
           </>)}
           <p style={{color:MUTED,fontSize:11,margin:"6px 0 22px"}}>あとから保護者設定でいつでも変更できます</p>
           <button onClick={()=>setStep(3)} style={btnStyle(!!childName.trim())} disabled={!childName.trim()}>
-            つぎへ →
+            次へ →
           </button>
         </div>
       )}
@@ -10157,7 +10157,7 @@ function SetupWizard({ data, update, onComplete }) {
           <p style={{color:MUTED,fontSize:13,margin:"0 0 6px",lineHeight:1.6}}>
             子どもと一緒にポイントを貯めてランキングで競えます
           </p>
-          <p style={{color:MUTED,fontSize:11,margin:"0 0 18px"}}>参加しなくても管理機能はすべて使えます</p>
+          <p style={{color:MUTED,fontSize:11,margin:"0 0 18px"}}>参加しなくても管理機能は全て使えます</p>
           <div style={{display:"flex",gap:10,marginBottom:20}}>
             <button onClick={()=>{setParentJoin(false);setTmplCat(0);setStep(4);}}
               style={{flex:1,padding:"16px 0",border:`2.5px solid ${parentJoin===false?GP:BORDER}`,borderRadius:16,background:parentJoin===false?`${GP}12`:"#fff",fontWeight:800,fontSize:13,cursor:"pointer",fontFamily:F,color:parentJoin===false?GP:TEXT,transition:"all .15s",display:"flex",flexDirection:"column",alignItems:"center",gap:6}}>
@@ -10191,7 +10191,7 @@ function SetupWizard({ data, update, onComplete }) {
           )}
           {parentJoin===true&&(
             <button onClick={()=>{setTmplCat(0);setStep(4);}} style={btnStyle(!!parentName.trim())} disabled={!parentName.trim()}>
-              つぎへ →
+              次へ →
             </button>
           )}
         </div>
@@ -10203,7 +10203,7 @@ function SetupWizard({ data, update, onComplete }) {
           <div style={{fontSize:48,marginBottom:14}}>📋</div>
           <h2 style={{fontWeight:900,fontSize:22,color:TEXT,margin:"0 0 4px"}}>タスクを選ぼう</h2>
           <p style={{color:MUTED,fontSize:13,margin:"0 0 6px",lineHeight:1.6}}>
-            ポイントを割り振りたい項目をチェック<br/>（あとで自由に編集できます）
+            ポイントを割り振りたい項目をチェック<br/>（後で自由に編集できます）
           </p>
           <div style={{fontSize:11,color:MUTED,marginBottom:10}}>pt＝ポイント（お手伝いで貯まる単位）</div>
           <div style={{display:"flex",gap:6,marginBottom:6,overflowX:"auto",paddingBottom:2}}>
@@ -10232,10 +10232,10 @@ function SetupWizard({ data, update, onComplete }) {
             })}
           </div>
           <div style={{fontSize:12,color:MUTED,textAlign:"center",marginBottom:10}}>
-            {selTasks.length > 0 ? `${selTasks.length}個を選択中` : "スキップするとあとで追加できます"}
+            {selTasks.length > 0 ? `${selTasks.length}個を選択中` : "スキップすると後で追加できます"}
           </div>
           <button onClick={()=>setStep(5)} style={btnStyle(true)}>
-            {selTasks.length===0?"スキップ →":`${selTasks.length}個で決定 → つぎへ`}
+            {selTasks.length===0?"スキップ →":`${selTasks.length}個で決定 → 次へ`}
           </button>
         </div>
       )}
@@ -10244,7 +10244,7 @@ function SetupWizard({ data, update, onComplete }) {
       {step===5&&(
         <div style={{flex:1}}>
           <div style={{marginBottom:14}}><Ico name="target" fb="🎯" size={48}/></div>
-          <h2 style={{fontWeight:900,fontSize:22,color:TEXT,margin:"0 0 6px"}}>はじめての目標を決めよう</h2>
+          <h2 style={{fontWeight:900,fontSize:22,color:TEXT,margin:"0 0 6px"}}>初めての目標を決めよう</h2>
           <p style={{color:MUTED,fontSize:13,margin:"0 0 16px",lineHeight:1.6}}>何のために貯める？<br/>スキップしてあとで設定もOK！</p>
           <div style={{display:"flex",flexWrap:"wrap",gap:7,marginBottom:14}}>
             {GOAL_EMOJIS.map(e=>(
@@ -10303,7 +10303,7 @@ function SetupWizard({ data, update, onComplete }) {
           <div style={{background:BS,border:`1.5px solid ${B}40`,borderRadius:14,padding:"13px 16px",marginBottom:14,textAlign:"left"}}>
             <div style={{fontWeight:800,fontSize:13,color:B,marginBottom:6}}>☁ データは自動でクラウドに保存されます</div>
             <div style={{color:TEXTS,fontSize:12,lineHeight:1.7}}>
-              端末を変えてもファミリーコードで復元できます。子どもがはじめて自分のカードをタップすると、自分で暗証番号を決めます
+              端末を変えてもファミリーコードで復元できます。子どもが初めて自分のカードをタップすると、自分で暗証番号を決めます
             </div>
           </div>
         </div>
@@ -10313,28 +10313,28 @@ function SetupWizard({ data, update, onComplete }) {
 }
 
 // ── Tutorial ──────────────────────────────────────────
-// 15秒オンボーディング：お金の基本ループ「お手伝い→ポイント→ためる」だけを3枚で伝える。
+// 15秒オンボーディング：お金の基本ループ「お手伝い→ポイント→貯める」だけを3枚で伝える。
 // （ガチャ・投資はアプリ内で自然に出会う。最初は核だけ教えて迷わせない）
 const CHILD_TUTORIAL = [
   {
-    emoji:"🌱", title:"3ステップだけ おぼえよう",
-    body:"① お手伝いをする → ② ポイントがたまる → ③ ためて 好きなものと交換！ これがTane Moneyだよ。",
+    emoji:"🌱", title:"3ステップだけおぼえよう",
+    body:"① お手伝いをする → ② ポイントが貯まる → ③ 貯めて好きなものと交換！これがTane Moneyだよ。",
     hint:"むずかしくないよ。30秒で読めるよ🌟"
   },
   {
     emoji:"⭐", title:"① お手伝いでポイント",
-    body:"「かつどう（やること）」タブを開いて、やったお手伝いをタップ！おうちの人の確認がONのときは、OKが出るとポイントが入るよ。",
-    hint:"正直に記録するのが いちばん大事💪"
+    body:"「活動（やること）」タブを開いて、やったお手伝いをタップ！お家の人の確認がONの時は、OKが出るとポイントが入るよ。",
+    hint:"正直に記録するのが一番大事💪"
   },
   {
-    emoji:"🌱", title:"② まいにちのタネ",
-    body:"1日1回「まいにち」タブでタネをひらくと、ボーナスポイントがもらえるよ。1日目は1pt、れんぞくで続けると1日ごとに1ptずつ増えて、さいだい5pt！",
-    hint:"毎日ひらくのを わすれずに🌞"
+    emoji:"🌱", title:"② 毎日のタネ",
+    body:"1日1回「毎日」タブでタネを開くと、ボーナスポイントがもらえるよ。1日目は1pt、連続で続けると1日ごとに1ptずつ増えて、さいだい5pt！",
+    hint:"毎日開くのをわすれずに🌞"
   },
   {
-    emoji:"🐷", title:"③ ためて 交換しよう",
-    body:"「ためる」タブで目標を決めて、コツコツ貯めよう。貯まったら「こうかん」でごほうびと交換できるよ！",
-    hint:"目標を決めて貯めると 達成感が大きいよ🎯"
+    emoji:"🐷", title:"③ 貯めて交換しよう",
+    body:"「貯める」タブで目標を決めて、コツコツ貯めよう。貯まったら「交換」でごほうびと交換できるよ！",
+    hint:"目標を決めて貯めると達成感が大きいよ🎯"
   },
 ];
 
@@ -10342,7 +10342,7 @@ const PARENT_TUTORIAL = [
   {
     emoji:"🔐", title:"おや管理へようこそ",
     body:"ここは親専用の管理画面です。子どもの様子の見守り・承認・タスクやごほうびの編集ができます。",
-    hint:"暗証番号の初期値は 0000。あとで必ず変更してください"
+    hint:"暗証番号の初期値は 0000。後で必ず変更してください"
   },
   {
     emoji:"✅", title:"承認はトップの⚙から",
@@ -10357,12 +10357,12 @@ const PARENT_TUTORIAL = [
   {
     emoji:"🎁", title:"ごほうび（特典）",
     body:"⚙「ごほうび（特典）」で、貯めたポイントの交換メニューを編集できます（例：ゲーム30分 = 100pt）。",
-    hint:"ポイントではなく「やくそく」型のごほうびも作れます"
+    hint:"ポイントではなく「約束」型のごほうびも作れます"
   },
   {
     emoji:"⚙", title:"全体の設定はトップの⚙から",
     body:"トップ画面右上の⚙「設定・管理」に、ポイント付与・PIN変更・利子・家族目標・引き継ぎ（ファミリーコード）がまとまっています。",
-    hint:"困ったら ⚙ → ヘルプ でチュートリアルを再表示できます"
+    hint:"困ったら ⚙ → ヘルプでチュートリアルを再表示できます"
   },
 ];
 
@@ -10427,7 +10427,7 @@ function Tutorial({ isParent, name, emoji, onDone, onBonus, bonusEligible=true }
             </button>}
             <button onClick={()=>setStep(s=>s+1)}
               style={{flex:2,background:Y,border:"none",borderRadius:14,padding:"14px",color:TEXT,fontWeight:900,fontSize:15,cursor:"pointer",fontFamily:F}}>
-              つぎへ →
+              次へ →
             </button>
           </div>
         )}
@@ -10716,7 +10716,7 @@ export default function App() {
 
     // ① ローカル即時表示：手元にデータがあればネットを待たずに描画（起動高速化）
     let shownLocal = false;
-    let localData = null;   // 起動時のFirestore上書きから お手伝い項目を守るため保持
+    let localData = null;   // 起動時のFirestore上書きからお手伝い項目を守るため保持
     try {
       const local = localLoadSync();
       if(local){ localData = local; setData(migrate(local)); setLoading(false); shownLocal = true; }
@@ -10793,7 +10793,7 @@ export default function App() {
     if(!next.badTasks  || next.badTasks.length  < (prev.badTasks||[]).length-1)  next.badTasks=prev.badTasks;
     return next;
   }),[]);
-  // 端末の同期ずれで同じ日に2回入った「まいにちのタネ」を、ログが読み込まれるたびに自動で取り消す(2回目以降だけ・idが決まっているので重複しない)
+  // 端末の同期ずれで同じ日に2回入った「毎日のタネ」を、ログが読み込まれるたびに自動で取り消す(2回目以降だけ・idが決まっているので重複しない)
   useEffect(()=>{ if(data&&data.logs&&pdDedupeGacha(data)!==data) update(pdDedupeGacha); },[data&&data.logs]);
   const [forcePin,setForcePin]=useState(null);
 
@@ -10801,7 +10801,7 @@ export default function App() {
     return(
       <div style={{minHeight:"100vh",background:BG,fontFamily:F,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:28}}>
         <div style={{fontSize:60,marginBottom:12}}>{forcePin.emoji}</div>
-        <h2 style={{fontWeight:900,fontSize:20,color:TEXT,margin:"0 0 8px",textAlign:"center"}}>はじめての暗証番号設定</h2>
+        <h2 style={{fontWeight:900,fontSize:20,color:TEXT,margin:"0 0 8px",textAlign:"center"}}>初めての暗証番号設定</h2>
         <p style={{color:MUTED,fontSize:13,textAlign:"center",maxWidth:280,lineHeight:1.7,margin:"0 0 24px"}}>
           {forcePin.name}さん初回です！<br/>自分だけの4けたの暗証番号を設定してね。
         </p>
