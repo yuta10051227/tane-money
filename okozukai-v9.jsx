@@ -1671,6 +1671,20 @@ function migrate(d) {
 // まいにちのタネ: 連続1日目=1pt、1日ふえて最大5pt。1日1回(同期で gachaDate が巻き戻っても、今日の記録(logs)があれば受け取り済み)
 const gachaPtsFor = n => Math.min(5, Math.max(1, n|0));
 const gachaDoneToday = (d,cid) => !!(d&&((d.gachaDate||{})[cid]===todayKey() || (d.logs||[]).some(l=>l&&l.cid===cid&&l.type==="gacha"&&l.tierId==="daily"&&isTodayLocal(l.date))));
+// 同じ日に2回入った「まいにちのタネ」を自動で直す: 各(子,日)の最初の1回だけ残し、2回目以降は取り消し記録(rev_元id・idが決まっているので端末が重なっても1件)で差し引く。
+//   ログは追記だけの設計なので「削除」ではなく取り消しで消す(履歴に残り、あとで確認できる)。取り消し済みは何度走っても増えない。
+function pdDedupeGacha(d){
+  const logs=d.logs||[]; const have=new Set(); logs.forEach(l=>{ if(l&&l.revOf) have.add(l.revOf); if(l&&l.id) have.add(l.id); });
+  const lk=l=>{ const t=new Date(l.date); return isNaN(t)?null:`${l.cid}|${t.getFullYear()}-${t.getMonth()+1}-${t.getDate()}`; };
+  const g=logs.filter(l=>l&&l.type==="gacha"&&l.tierId==="daily"&&!l.revOf&&!have.has(`rev_${l.id}`)&&lk(l)).sort((x,y)=>String(x.date).localeCompare(String(y.date)));
+  const seen=new Set(), revs=[];
+  g.forEach(l=>{ const k=lk(l); if(!seen.has(k)){ seen.add(k); return; }
+    const hit=logs.some(x=>x&&x.id===`rev_${l.id}`); if(hit) return;
+    revs.push({id:`rev_${l.id}`,revOf:l.id,cid:l.cid,type:"grant",label:`🗑 同じ日の2回目を取り消し: ${l.label}`,pts:-(+l.pts||0),date:new Date().toISOString()}); });
+  if(!revs.length) return d;
+  revs.forEach(r=>addLogToFirestore(r));
+  return {...d,logs:[...revs,...logs]};
+}
 const todayKey = () => { const d=new Date(); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; };
 // 期間(startDate/endDate)はtype="date"のゼロ埋め"YYYY-MM-DD"。比較はこちらで揃える(todayKeyはゼロ埋め無しなので文字列比較が壊れる)
 const todayISO = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
@@ -10879,6 +10893,8 @@ export default function App() {
     if(!next.badTasks  || next.badTasks.length  < (prev.badTasks||[]).length-1)  next.badTasks=prev.badTasks;
     return next;
   }),[]);
+  // 端末の同期ずれで同じ日に2回入った「まいにちのタネ」を、ログが読み込まれるたびに自動で取り消す(2回目以降だけ・idが決まっているので重複しない)
+  useEffect(()=>{ if(data&&data.logs&&pdDedupeGacha(data)!==data) update(pdDedupeGacha); },[data&&data.logs]);
   const [forcePin,setForcePin]=useState(null);
 
   if(forcePin){
