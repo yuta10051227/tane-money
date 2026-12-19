@@ -4713,6 +4713,19 @@ function LogRow({ l, emoji, canDelete, child, update, showFlash }){
   );
 }
 
+// ── ポイントカード用バーコード（見せるための飾り。商品ごと・日ごとに固定の模様。スキャン用ではない） ──
+function seedNum(seed){let s=0;for(const ch of String(seed))s=(s*31+ch.charCodeAt(0))%100003;return s;}
+function BarCode({seed}){
+  let s=seedNum(seed);const bars=[];
+  for(let i=0;i<44;i++){s=(s*37+11)%9973;bars.push([s%3+1,s%2+1]);}
+  return <div aria-hidden="true" style={{display:"flex",height:64,justifyContent:"center"}}>{bars.map(([w,g],i)=><div key={i} style={{width:w,marginRight:g,background:TEXT,height:"100%"}}/>)}</div>;
+}
+function cardNum(seed){
+  let s=seedNum(seed),out="";
+  for(let i=0;i<12;i++){s=(s*37+11)%9973;out+=s%10;if(i%4===3&&i<11)out+=" ";}
+  return out;
+}
+
 function ChildScreen({ child, data, update, onBack, onFamily }) {
   const [tab, setTab]   = useState("daily");
   // 背景テーマ解決（累計タスクで解放。未解放/autoならデフォルト時間帯背景）
@@ -5495,9 +5508,18 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
       {rewardPop && (
         <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.32)",backdropFilter:"blur(3px)",WebkitBackdropFilter:"blur(3px)",zIndex:800,display:"flex",alignItems:"center",justifyContent:"center",padding:24}}>
           <div style={{background:"rgba(255,255,255,0.92)",backdropFilter:"saturate(180%) blur(24px)",WebkitBackdropFilter:"saturate(180%) blur(24px)",border:"1px solid rgba(255,255,255,0.6)",borderRadius:28,padding:28,width:"100%",maxWidth:320,textAlign:"center",fontFamily:F,boxShadow:"0 20px 60px rgba(0,0,0,0.22)"}}>
-            <div style={{fontSize:52}}>{rewardPop.emoji}</div>
-            <h3 style={{fontWeight:900,fontSize:18,margin:"8px 0 4px"}}>{rewardPop.label}</h3>
-            <p style={{color:MUTED,fontSize:13,margin:"0 0 14px"}}>{rewardPop.unit}</p>
+            {(()=>{const _ok=myBal>=rewardPop.cost;const _seed=child.id+"|"+rewardPop.id+"|"+new Date().toISOString().slice(0,10);return(
+            <div style={{borderRadius:20,background:_ok?"linear-gradient(160deg,#1F9A63,#0F5A38)":"linear-gradient(160deg,#6B7770,#46504A)",padding:16,color:"#fff",marginBottom:14,textAlign:"left"}}>
+              <div style={{display:"flex",alignItems:"center",gap:8}}>
+                <span style={{fontSize:28}}>{rewardPop.emoji}</span>
+                <div style={{flex:1,minWidth:0}}><div style={{fontWeight:900,fontSize:16}}>{rewardPop.label}</div><div style={{fontSize:12,color:"#DDF3E7"}}>{rewardPop.unit}</div></div>
+              </div>
+              <div style={{marginTop:12,background:"#fff",borderRadius:14,padding:"12px 10px",color:TEXT}}>
+                {_ok
+                  ? <><BarCode seed={_seed}/><div style={{marginTop:6,textAlign:"center",fontSize:12,letterSpacing:2,fontWeight:700}}>{cardNum(_seed)}</div></>
+                  : <div style={{textAlign:"center",fontSize:13,fontWeight:700,padding:"14px 0"}}>あと {(rewardPop.cost-myBal).toLocaleString()} pt ためるとつかえるよ</div>}
+              </div>
+            </div>);})()}
             <div style={{background:BG,borderRadius:12,padding:"10px 14px",marginBottom:16}}>
               <p style={{fontWeight:800,fontSize:16,margin:0}}>{rewardPop.cost.toLocaleString()}pt 使う</p>
               {myBal >= rewardPop.cost
