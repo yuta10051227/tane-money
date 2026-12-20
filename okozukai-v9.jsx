@@ -1748,10 +1748,11 @@ function pdCashChores(d,now){
   });
 }
 // 交換できるか: chk={floor,desk}(自己申告)。ダメな理由を配列で返す
-function pdCashRuleCheck(d,chk,now){
+// hs=高校生: 部屋のチェックリストにチェックするだけで交換できる(毎日の家事の記録は条件にしない)
+function pdCashRuleCheck(d,chk,now,hs){
   const miss=[]; const c=chk||{};
   PD_CASH_ROOM.forEach(r=>{ if(!c[r.k]) miss.push(`部屋：${r.label}`); });
-  pdCashChores(d,now).forEach(x=>{ if(!x.yesterday) miss.push(`${x.label}：昨日の記録がない`); if(!x.today) miss.push(`${x.label}：今日の記録がない`); });
+  if(!hs) pdCashChores(d,now).forEach(x=>{ if(!x.yesterday) miss.push(`${x.label}：昨日の記録がない`); if(!x.today) miss.push(`${x.label}：今日の記録がない`); });
   return {ok:miss.length===0,miss};
 }
 const todayKey = () => { const d=new Date(); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; };
@@ -4823,6 +4824,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
   const [gachaRes, setGachaRes] = useState(null);
   const gachaBusyRef = useRef(false);   // ガチャ連打ガード(0.1秒更新中の二重発火/多重回しを防止)
   const [rewardPop, setRewardPop] = useState(null);
+  const isHS = /高校/.test(child.gradeLabel||"");   // 高校生: 現金交換は部屋のチェックリストだけでOK
   const [hideBal, setHideBal] = useState(()=>{ try{ return localStorage.getItem("tane_hide_bal")==="1"; }catch(e){ return false; } });   // 残高を隠す(PayPay風の目のボタン)
   const toggleHideBal = ()=>setHideBal(v=>{ const nv=!v; try{ localStorage.setItem("tane_hide_bal", nv?"1":"0"); }catch(e){} return nv; });
   const [cashChk, setCashChk] = useState({floor:false,desk:false});   // 換金の部屋チェック(自己申告)
@@ -4959,7 +4961,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
     const _pendSum=_myPend.reduce((sum,p)=>sum+(p.cost||0),0);
     if(bal(data.logs,child.id)-_pendSum < r.cost){ setRewardPop(null); alert("申請中の分を合わせるとポイントがたりないよ"); return; }
     if(r.cashYen){
-      const _cr = pdCashRuleCheck(data, cashChk);
+      const _cr = pdCashRuleCheck(data, cashChk, undefined, isHS);
       if(!_cr.ok){ alert("現金に交換するには、ルールを全部守る必要があるよ。\n\n"+_cr.miss.map(m=>"・"+m).join("\n")); return; }
       const _cl = pdCashLeft(data, child.id, r.cashYen);
       if(_cl && r.cashYen > _cl.left){ setRewardPop(null); alert(`今月の現金交換は ${_cl.cap}円までだよ（残り ${_cl.left}円）。ポイントは来月に使えるよ`); return; }
@@ -5545,13 +5547,13 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
           <div onClick={e=>e.stopPropagation()} style={{background:CARD,borderRadius:24,padding:"20px 18px",width:"100%",maxWidth:340,maxHeight:"86vh",overflowY:"auto",fontFamily:F,boxShadow:"0 20px 60px rgba(0,0,0,0.3)"}}>
             <div style={{fontSize:34,textAlign:"center"}}>💴</div>
             <h3 style={{fontWeight:900,fontSize:17,margin:"4px 0 10px",textAlign:"center"}}>現金に交換する時のルール</h3>
-            <p style={{fontSize:12,color:TEXTS,lineHeight:1.7,margin:"0 0 10px"}}>次の3つを守っているときだけ、現金に交換できます。</p>
+            <p style={{fontSize:12,color:TEXTS,lineHeight:1.7,margin:"0 0 10px"}}>{isHS?"次の2つにチェックを入れると、現金に交換できます。":"次の3つを守っているときだけ、現金に交換できます。"}</p>
             <div style={{background:BG,borderRadius:12,padding:"10px 12px",marginBottom:10}}>
               <div style={{fontWeight:900,fontSize:13,marginBottom:4}}>① ② 部屋がきれい</div>
               {PD_CASH_ROOM.map(r=><div key={r.k} style={{fontSize:12.5,lineHeight:1.8}}>{r.emoji} {r.label}</div>)}
               <div style={{fontSize:11,color:MUTED,lineHeight:1.6,marginTop:4}}>「きれい」とは、この2つのことです。自分でチェックします。日曜の朝9時に、お家の人が抜き打ちで確認します。うそは −500pt です。</div>
             </div>
-            <div style={{background:BG,borderRadius:12,padding:"10px 12px",marginBottom:10}}>
+            {!isHS&&(<div style={{background:BG,borderRadius:12,padding:"10px 12px",marginBottom:10}}>
               <div style={{fontWeight:900,fontSize:13,marginBottom:4}}>③ 毎日の家事（昨日と今日）</div>
               {pdCashChores(data).map(x=>(
                 <div key={x.k} style={{fontSize:12.5,lineHeight:1.9,display:"flex",alignItems:"center",gap:6}}>
@@ -5561,7 +5563,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
                 </div>
               ))}
               <div style={{fontSize:11,color:MUTED,lineHeight:1.6,marginTop:4}}>兄妹のどちらかが記録していれば、OKです。</div>
-            </div>
+            </div>)}
             <p style={{fontSize:11,color:MUTED,lineHeight:1.7,margin:"0 0 12px"}}>3pt＝1円。月の上限をこえた分は、来月に使えます。</p>
             <button onClick={()=>setCashInfo(false)} style={{width:"100%",background:P,border:"none",borderRadius:12,padding:12,fontWeight:900,color:"#fff",cursor:"pointer",fontFamily:F}}>分かった</button>
           </div>
@@ -5590,7 +5592,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
                 ? <p style={{color:MUTED,fontSize:12,margin:"4px 0 0"}}>残高: {myBal.toLocaleString()}pt{" "}<span style={{fontSize:11}}>{yenText(myBal)}</span> → <span style={{color:G,fontWeight:800}}>{(myBal-rewardPop.cost).toLocaleString()}pt</span></p>
                 : <p style={{color:R,fontWeight:700,fontSize:13,margin:"4px 0 0"}}>残高がたりないよ</p>}
             </div>
-            {rewardPop.cashYen && (()=>{ const _ck=pdCashRuleCheck(data,cashChk); return (
+            {rewardPop.cashYen && (()=>{ const _ck=pdCashRuleCheck(data,cashChk,undefined,isHS); return (
               <div style={{background:BG,borderRadius:12,padding:"10px 12px",marginBottom:16,textAlign:"left"}}>
                 <p style={{margin:"0 0 6px",fontWeight:900,fontSize:12.5}}>💴 交換のルール <span style={{fontSize:10.5,color:MUTED,fontWeight:700}}>（くわしくはボタン長押し）</span></p>
                 {PD_CASH_ROOM.map(r=>(
@@ -5599,18 +5601,18 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
                     <span>{r.emoji} {r.label}</span>
                   </label>
                 ))}
-                {pdCashChores(data).map(x=>(
+                {!isHS&&pdCashChores(data).map(x=>(
                   <div key={x.k} style={{display:"flex",alignItems:"center",gap:6,fontSize:12,lineHeight:1.9}}>
                     <span style={{flex:1}}>{x.emoji} {x.label}</span>
                     <span style={{fontSize:11,fontWeight:800,color:x.yesterday?G:R}}>昨日{x.yesterday?"✅":"❌"}</span>
                     <span style={{fontSize:11,fontWeight:800,color:x.today?G:R}}>今日{x.today?"✅":"❌"}</span>
                   </div>
                 ))}
-                {!_ck.ok && <p style={{margin:"6px 0 0",fontSize:11,color:R,fontWeight:700,lineHeight:1.6}}>全部そろうと、交換できます。</p>}
+                {!_ck.ok && <p style={{margin:"6px 0 0",fontSize:11,color:R,fontWeight:700,lineHeight:1.6}}>{isHS?"チェックを入れると、交換できます。":"全部そろうと、交換できます。"}</p>}
               </div>); })()}
             <div style={{display:"flex",gap:10}}>
               <button onClick={()=>setRewardPop(null)} style={{flex:1,background:BORDER,border:"none",borderRadius:12,padding:12,fontWeight:800,color:MUTED,cursor:"pointer",fontFamily:F}}>やめる</button>
-              {myBal>=rewardPop.cost && <button onClick={()=>doRedeem(rewardPop)} disabled={!!rewardPop.cashYen&&!pdCashRuleCheck(data,cashChk).ok} style={{flex:1,opacity:(rewardPop.cashYen&&!pdCashRuleCheck(data,cashChk).ok)?0.4:1,background:Y,border:"none",borderRadius:12,padding:12,fontWeight:900,color:TEXT,cursor:"pointer",fontFamily:F}}>交換🎉</button>}
+              {myBal>=rewardPop.cost && <button onClick={()=>doRedeem(rewardPop)} disabled={!!rewardPop.cashYen&&!pdCashRuleCheck(data,cashChk,undefined,isHS).ok} style={{flex:1,opacity:(rewardPop.cashYen&&!pdCashRuleCheck(data,cashChk,undefined,isHS).ok)?0.4:1,background:Y,border:"none",borderRadius:12,padding:12,fontWeight:900,color:TEXT,cursor:"pointer",fontFamily:F}}>交換🎉</button>}
             </div>
           </div>
         </div>
