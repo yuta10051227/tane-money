@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<meta name="tane-version" content="99805a9">
+<meta name="tane-version" content="acc31d8">
 </head>
 <body>
   <div id="root"></div>
@@ -69,7 +69,8 @@ const _lastUserEditTs={goals:0,expenses:0,holdings:0,forexHoldings:0};function m
 // near=サイズが上限(1MB)に接近 / fail=連続して書き込み失敗(変更は端末ローカルには残る)
 const SAVE_BYTE_WARN=820000;// 約820KBで警告(900KBの安全弁の手前)
 let _saveHealth={ok:true,near:false,bytes:0,failStreak:0};let _saveHealthCb=null;function setSaveHealthCb(cb){_saveHealthCb=cb;if(cb)cb(_saveHealth);}// 新ポイント設計などの「適用ずみ」の印(フラグ)。同期(起動時・受信時)で、片方にしか無い時は消さずに残す＝ボタンが何度も出直さない
-const PD_FLAG_KEYS=["pointDesign2026","pointDesign2026Backup","pointDesign2026Daily","pointDesign2026CleanupBackup","pointDesign2026LimitsBackup","pointDesign2026RewardsBackup","oshiClosed","pdHealedAt","familyChores2026"];function keepPdFlags(target,other){if(!target||!other)return target;PD_FLAG_KEYS.forEach(k=>{if(target[k]===undefined&&other[k]!==undefined)target[k]=other[k];});return target;}function reportSaveHealth(patch){_saveHealth={..._saveHealth,...patch};if(_saveHealthCb)_saveHealthCb(_saveHealth);}function byteLen(str){try{return typeof Blob!=="undefined"?new Blob([str]).size:Math.round((str||"").length*1.4);}catch(e){return(str||"").length;}}const _processedApprovalIds=new Set();// 承認/却下済みIDをセッション中保持（同期で復活を防ぐ）
+const PD_FLAG_KEYS=["pointDesign2026","pointDesign2026Backup","pointDesign2026Daily","pointDesign2026CleanupBackup","pointDesign2026LimitsBackup","pointDesign2026RewardsBackup","oshiClosed","pdHealedAt","familyChores2026"];function keepPdFlags(target,other){if(!target||!other)return target;PD_FLAG_KEYS.forEach(k=>{if(target[k]===undefined&&other[k]!==undefined)target[k]=other[k];});return target;}function reportSaveHealth(patch){_saveHealth={..._saveHealth,...patch};if(_saveHealthCb)_saveHealthCb(_saveHealth);}function byteLen(str){try{return typeof Blob!=="undefined"?new Blob([str]).size:Math.round((str||"").length*1.4);}catch(e){return(str||"").length;}}let _pullBlobNow=null;// startRealtimeSyncが設定。本体データをサーバから取り直す
+let _lastBlobPull=0;const _processedApprovalIds=new Set();// 承認/却下済みIDをセッション中保持（同期で復活を防ぐ）
 const _processedRedemptionIds=new Set();// 交換(ごほうび)承認/却下済みIDを保持（遅延スナップショットでの復活＝二重減算を防ぐ）
 let _familyCode=null;// ファミリーコードのキャッシュ
 // 匿名認証（Firestoreルールの前提）。Auth未有効・オフラインでも従来動作を維持（fail-safe）
@@ -126,7 +127,7 @@ if(!code||code==="TANE-YUTA"){try{const old=localStorage.getItem(LOCAL_KEY);if(o
 return null;}// ローカル即時ロード（同期・ネット往復なし）＝起動時の初回描画用。
 // cloudLoad()のstep2,3と同じローカル参照を、awaitせず即返す。
 function localLoadSync(){const code=getFamilyCode();if(code){try{const local=localStorage.getItem(LOCAL_KEY+"_"+code);if(local){const p=JSON.parse(local);if(p&&p.children&&p.children.length>0)return p;}}catch(e){}try{const local2=localStorage.getItem(LOCAL_KEY2+"_"+code);if(local2){const p=JSON.parse(local2);if(p&&p.children&&p.children.length>0)return p;}}catch(e){}}if(!code||code==="TANE-YUTA"){try{const old=localStorage.getItem(LOCAL_KEY);if(old){const p=JSON.parse(old);if(p&&p.children&&p.children.length>0)return p;}}catch(e){}}return null;}// リアルタイム同期（他デバイスの変更を即反映）
-function startRealtimeSync(updateFn){const code=getFamilyCode();if(!code||code==="default")return;const db=getDB();if(!db)return;if(_unsubscribe)_unsubscribe();try{_unsubscribe=db.collection("families").doc(code).onSnapshot(doc=>{if(!doc.exists||!doc.data()||!doc.data().data)return;// 自端末の未確定書き込み(Firestoreのlatency compensation)はスキップ。
+function startRealtimeSync(updateFn){const code=getFamilyCode();if(!code||code==="default")return;const db=getDB();if(!db)return;if(_unsubscribe)_unsubscribe();try{const _handleDoc=doc=>{if(!doc.exists||!doc.data()||!doc.data().data)return;// 自端末の未確定書き込み(Firestoreのlatency compensation)はスキップ。
 // これを処理すると「保存→自分のローカルスナップショット→巨大マージ→setData→保存…」の
 // 無限ループになり、肥大データ＋連打で端末がフリーズする（数が反映しない主因）。
 if(doc.metadata&&doc.metadata.hasPendingWrites)return;const t=doc.data().updatedAt||"";if(_lastSyncTime===t)return;// 自分の保存は無視
@@ -176,10 +177,16 @@ if(prev.monsterExp){merged.monsterExp={...(merged.monsterExp||{})};Object.keys(p
 if(prev.taskExpDay){merged.taskExpDay={...(merged.taskExpDay||{})};Object.keys(prev.taskExpDay).forEach(cid=>{const p=prev.taskExpDay[cid]||{},m=merged.taskExpDay[cid]||{};merged.taskExpDay[cid]=p.date===m.date?{date:p.date,amt:Math.max(p.amt||0,m.amt||0)}:p;});}if(prev.monsterHP)merged.monsterHP={...(merged.monsterHP||{}),...prev.monsterHP};if(prev.monsterHPDate)merged.monsterHPDate={...(merged.monsterHPDate||{}),...prev.monsterHPDate};if(prev.monsterHPTs)merged.monsterHPTs={...(merged.monsterHPTs||{}),...prev.monsterHPTs};if(prev.battleWinDate)merged.battleWinDate={...(merged.battleWinDate||{}),...prev.battleWinDate};if(prev.battleBossUnlocked)merged.battleBossUnlocked={...(merged.battleBossUnlocked||{}),...prev.battleBossUnlocked};// darkEgg(ヤミノオウの卵): お世話度は多い方を採用＝同期巻き戻しで育成が消えない
 if(prev.darkEgg){merged.darkEgg={...(merged.darkEgg||{})};Object.keys(prev.darkEgg).forEach(cid=>{const p=prev.darkEgg[cid]||{},m=merged.darkEgg[cid]||{};merged.darkEgg[cid]=(p.care||0)>=(m.care||0)?p:m;});}// ヤミノオウのタマゴ所持フラグ: どちらかがtrueなら保持(同期で消えない)。未育成のみ意味を持つ
 if(prev.yamiEgg){merged.yamiEgg={...(merged.yamiEgg||{})};Object.keys(prev.yamiEgg).forEach(cid=>{if(prev.yamiEgg[cid])merged.yamiEgg[cid]=true;});}// eggDrops(ヤミノタマゴ累積ドロップ=基礎ステ+1%/個): 多い方を採用
-if(prev.eggDrops){merged.eggDrops={...(merged.eggDrops||{})};Object.keys(prev.eggDrops).forEach(cid=>{merged.eggDrops[cid]=Math.max(prev.eggDrops[cid]||0,merged.eggDrops[cid]||0);});}// pendingApprovals: 承認/却下済みentryをリモートから復活させない
+if(prev.eggDrops){merged.eggDrops={...(merged.eggDrops||{})};Object.keys(prev.eggDrops).forEach(cid=>{merged.eggDrops[cid]=Math.max(prev.eggDrops[cid]||0,merged.eggDrops[cid]||0);});}// 承認待ち/交換待ち: 自端末で「いま(20秒以内)」押したぶんは、サーバの古い内容が先に届いても消さない。
+// 旧実装はサーバ値をそのまま採用していたため、保存(約0.3秒後)が届く前に他端末の保存を受け取ると、押した申請が消えて親に届かなかった。
+// ※承認済みIDは下で除外する。万一よみがえっても、承認ログのidは approve_<申請id> で固定＝二重加算にならない。
+{const _keepFresh=(pv,mv)=>{const have=new Set((mv||[]).map(x=>x&&x.id));const now=Date.now();const add=(pv||[]).filter(x=>x&&!have.has(x.id)&&now-new Date(x.date).getTime()<20000);return add.length?[...(mv||[]),...add]:mv;};merged.pendingApprovals=_keepFresh(prev.pendingApprovals,merged.pendingApprovals);merged.pendingRedemptions=_keepFresh(prev.pendingRedemptions,merged.pendingRedemptions);}// pendingApprovals: 承認/却下済みentryをリモートから復活させない
 if(_processedApprovalIds.size>0){merged.pendingApprovals=(merged.pendingApprovals||[]).filter(p=>!_processedApprovalIds.has(p.id));}// pendingRedemptions(ごほうび交換): 承認/却下済みを遅延スナップショットで復活させない＝再承認による二重減算を防ぐ
 if(_processedRedemptionIds.size>0){merged.pendingRedemptions=(merged.pendingRedemptions||[]).filter(p=>!_processedRedemptionIds.has(p.id));}// 新しいpendingApprovalsがあれば親デバイスで通知
-const _prevIds=new Set((prev.pendingApprovals||[]).map(p=>p.id));const _newPending=(merged.pendingApprovals||[]).filter(p=>!_prevIds.has(p.id)&&!_processedApprovalIds.has(p.id));if(_newPending.length>0&&(prev.familySettings||{}).approvalNotification&&"Notification"in window&&Notification.permission==="granted"){_newPending.forEach(p=>{try{new Notification("承認リクエスト 📬",{body:`${p.taskLabel||"タスク"}（+${p.pts||0}pt）`,icon:"/assets/tab_daily.png"});}catch(e){}});}return merged;});}}catch(e){}},err=>console.warn("Realtime sync error:",err));}catch(e){console.warn("Could not start realtime sync:",e);}}// ── ログ1件をFirestoreに直接追記（上書きなし・衝突なし）──
+const _prevIds=new Set((prev.pendingApprovals||[]).map(p=>p.id));const _newPending=(merged.pendingApprovals||[]).filter(p=>!_prevIds.has(p.id)&&!_processedApprovalIds.has(p.id));if(_newPending.length>0&&(prev.familySettings||{}).approvalNotification&&"Notification"in window&&Notification.permission==="granted"){_newPending.forEach(p=>{try{new Notification("承認リクエスト 📬",{body:`${p.taskLabel||"タスク"}（+${p.pts||0}pt）`,icon:"/assets/tab_daily.png"});}catch(e){}});}return merged;});}}catch(e){}};_unsubscribe=db.collection("families").doc(code).onSnapshot(_handleDoc,err=>console.warn("Realtime sync error:",err));// 本体データ(承認待ち・設定など)を、サーバから直接取り直す手段。履歴は20秒ごとに取り直すが、本体は購読(onSnapshot)頼みだったため、
+// iPhoneがバックグラウンドから戻って購読が止まっていると、履歴だけ届いて承認待ちが届かなかった。
+_pullBlobNow=force=>{const now=Date.now();if(!force&&now-_lastBlobPull<45000)return;// 通信量を抑える（本体は最大900KB）
+_lastBlobPull=now;try{db.collection("families").doc(code).get({source:"server"}).then(_handleDoc).catch(()=>{});}catch(e){}};}catch(e){console.warn("Could not start realtime sync:",e);}}// ── ログ1件をFirestoreに直接追記（上書きなし・衝突なし）──
 async function addLogToFirestore(logEntry){const code=getFamilyCode();if(!code||code==="default")return;const db=getDB();if(!db)return;try{// docIdはログのidをそのまま使う＝同一idの再書き込みは同じdocへ上書き(冪等)。
 // これで利子/配当のような決定的id(interest_cid_日付 等)は端末が同時付与しても重複docを作らない。
 const docId=String(logEntry.id||`log_${logEntry.cid}_${Date.now()}_${Math.random().toString(36).slice(2,7)}`);await db.collection("families").doc(code).collection("logs").doc(docId).set({...logEntry,id:logEntry.id||docId,savedAt:new Date().toISOString()});}catch(e){console.warn("Firestore log write failed:",e);}}// ── Firestoreのlogsコレクションを全件読み込む（ページングで漏れなく取得）──
@@ -837,7 +844,8 @@ const pollRef=useRef(null);const pollKeyRef=useRef("");const pollOnceRef=useRef(
 const startSync=useCallback(()=>{whenFirebaseReady(()=>{if(!getFamilyCode())return;startRealtimeSync(updater=>{setData(prev=>typeof updater==='function'?updater(prev):updater);});startLogsRealtimeSync(setData);// 定期的にFirestoreから最新ログを取得（onSnapshotの取りこぼし・24h超・carry整合の backstop）。
 // ※旧実装は5秒毎に全件fetch+全件reconcile+Dateソートを"変化の有無に関わらず"実行し、ログ多い家庭で
 //   周期的にカクつき・通信/Firestore読取コストが嵩んでいた。非表示タブでは止め、サーバ変化時のみreconcileする。
-const pollOnce=async()=>{const firestoreLogs=await loadLogsFromFirestore();if(!firestoreLogs||firestoreLogs.length===0)return;const key=firestoreLogs.length+"|"+(firestoreLogs[0]&&firestoreLogs[0].date||"");const serverChanged=key!==pollKeyRef.current;pollKeyRef.current=key;setData(prev=>{if(!prev)return prev;const had=(prev.logs||[]).length;const hadCarry=(prev.logs||[]).some(_isCarryLog);const{merged,localOnly}=reconcileFullLogs(prev.logs,firestoreLogs);// 🔧 自己修復: サブコレクションに無いローカルログを毎回押し上げる（docId=idで冪等＝重複しない）。
+const pollOnce=async()=>{try{if(typeof _pullBlobNow==="function")_pullBlobNow(false);}catch(e){}// 本体(承認待ち等)も定期的に取り直す
+const firestoreLogs=await loadLogsFromFirestore();if(!firestoreLogs||firestoreLogs.length===0)return;const key=firestoreLogs.length+"|"+(firestoreLogs[0]&&firestoreLogs[0].date||"");const serverChanged=key!==pollKeyRef.current;pollKeyRef.current=key;setData(prev=>{if(!prev)return prev;const had=(prev.logs||[]).length;const hadCarry=(prev.logs||[]).some(_isCarryLog);const{merged,localOnly}=reconcileFullLogs(prev.logs,firestoreLogs);// 🔧 自己修復: サブコレクションに無いローカルログを毎回押し上げる（docId=idで冪等＝重複しない）。
 // どこかの書き込み経路が送信を忘れても・オフライン中の記録でも、20秒以内に必ず全端末へ届く。
 // ※アプリ再起動時にしか押し上げない旧設計が「履歴が反映されたりされなかったりする」原因のひとつだった
 try{localOnly.forEach(l=>{if(l&&l.id&&!_isCarryLog(l))addLogToFirestore(l);});}catch(e){}// サーバ変化なし＆ローカルも変化なし → 再描画しない
@@ -846,7 +854,8 @@ pollOnce();},20000);});},[]);// 端末がバックグラウンド(ロック/他�
 // ※バックグラウンド中はブラウザがsetIntervalを間引く/止めるため、20秒ポーリングの次回発火まで
 //   最大20秒以上待たされ「一部の端末だけポイント反映が遅い」と感じる主因になっていた。
 //   復帰を検知したら20秒を待たず、その場で1回分の同期を即実行して追いつかせる。
-useEffect(()=>{const onVisible=()=>{if(typeof document!=="undefined"&&!document.hidden&&pollOnceRef.current){pollOnceRef.current();}};document.addEventListener("visibilitychange",onVisible);window.addEventListener("focus",onVisible);// PCブラウザでタブ切替のみ(hidden変化なし)のケースも拾う
+useEffect(()=>{const onVisible=()=>{if(typeof document!=="undefined"&&!document.hidden){try{if(typeof _pullBlobNow==="function")_pullBlobNow(true);}catch(e){}}// 復帰したら本体を即取り直す(承認待ちが届かない対策)
+if(typeof document!=="undefined"&&!document.hidden&&pollOnceRef.current){pollOnceRef.current();}};document.addEventListener("visibilitychange",onVisible);window.addEventListener("focus",onVisible);// PCブラウザでタブ切替のみ(hidden変化なし)のケースも拾う
 return()=>{document.removeEventListener("visibilitychange",onVisible);window.removeEventListener("focus",onVisible);};},[]);useEffect(()=>{// _familyCodeをlocalStorageから直接設定してからcloudLoadを呼ぶ
 try{const code=localStorage.getItem("tane_money_family_code");if(code){_familyCode=code;}}catch(e){}// ① ローカル即時表示：手元にデータがあればネットを待たずに描画（起動高速化）
 let shownLocal=false;let localData=null;// 起動時のFirestore上書きからお手伝い項目を守るため保持
