@@ -154,6 +154,8 @@ function keepPdFlags(target, other){
 }
 function reportSaveHealth(patch){ _saveHealth={..._saveHealth,...patch}; if(_saveHealthCb) _saveHealthCb(_saveHealth); }
 function byteLen(str){ try{ return (typeof Blob!=="undefined")?new Blob([str]).size:Math.round((str||"").length*1.4); }catch(e){ return (str||"").length; } }
+let _pullBlobNow=null;   // startRealtimeSyncが設定。本体データをサーバから取り直す
+let _lastBlobPull=0;
 const _processedApprovalIds=new Set(); // 承認/却下済みIDをセッション中保持（同期で復活を防ぐ）
 const _processedRedemptionIds=new Set(); // 交換(ごほうび)承認/却下済みIDを保持（遅延スナップショットでの復活＝二重減算を防ぐ）
 let _familyCode=null; // ファミリーコードのキャッシュ
@@ -459,7 +461,7 @@ function startRealtimeSync(updateFn){
   if(!db)return;
   if(_unsubscribe)_unsubscribe();
   try{
-    _unsubscribe=db.collection("families").doc(code).onSnapshot(doc=>{
+    const _handleDoc=doc=>{
       if(!doc.exists||!doc.data()||!doc.data().data)return;
       // 自端末の未確定書き込み(Firestoreのlatency compensation)はスキップ。
       // これを処理すると「保存→自分のローカルスナップショット→巨大マージ→setData→保存…」の
@@ -652,7 +654,16 @@ function startRealtimeSync(updateFn){
           });
                   }
       }catch(e){}
-    },err=>console.warn("Realtime sync error:",err));
+    };
+    _unsubscribe=db.collection("families").doc(code).onSnapshot(_handleDoc,err=>console.warn("Realtime sync error:",err));
+    // 本体データ(承認待ち・設定など)を、サーバから直接取り直す手段。履歴は20秒ごとに取り直すが、本体は購読(onSnapshot)頼みだったため、
+    // iPhoneがバックグラウンドから戻って購読が止まっていると、履歴だけ届いて承認待ちが届かなかった。
+    _pullBlobNow=(force)=>{
+      const now=Date.now();
+      if(!force && now-_lastBlobPull<45000) return;   // 通信量を抑える（本体は最大900KB）
+      _lastBlobPull=now;
+      try{ db.collection("families").doc(code).get({source:"server"}).then(_handleDoc).catch(()=>{}); }catch(e){}
+    };
       }catch(e){console.warn("Could not start realtime sync:",e);}
 }
 
@@ -10737,6 +10748,7 @@ export default function App() {
       // ※旧実装は5秒毎に全件fetch+全件reconcile+Dateソートを"変化の有無に関わらず"実行し、ログ多い家庭で
       //   周期的にカクつき・通信/Firestore読取コストが嵩んでいた。非表示タブでは止め、サーバ変化時のみreconcileする。
       const pollOnce = async()=>{
+        try{ if(typeof _pullBlobNow==="function") _pullBlobNow(false); }catch(e){}   // 本体(承認待ち等)も定期的に取り直す
         const firestoreLogs = await loadLogsFromFirestore();
         if(!firestoreLogs || firestoreLogs.length===0) return;
         const key = firestoreLogs.length + "|" + ((firestoreLogs[0] && firestoreLogs[0].date) || "");
@@ -10772,6 +10784,7 @@ export default function App() {
   //   復帰を検知したら20秒を待たず、その場で1回分の同期を即実行して追いつかせる。
   useEffect(()=>{
     const onVisible = ()=>{
+      if(typeof document!=="undefined" && !document.hidden){ try{ if(typeof _pullBlobNow==="function") _pullBlobNow(true); }catch(e){} }   // 復帰したら本体を即取り直す(承認待ちが届かない対策)
       if(typeof document!=="undefined" && !document.hidden && pollOnceRef.current){ pollOnceRef.current(); }
     };
     document.addEventListener("visibilitychange", onVisible);
