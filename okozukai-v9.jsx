@@ -4821,6 +4821,8 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
   const [gachaRes, setGachaRes] = useState(null);
   const gachaBusyRef = useRef(false);   // ガチャ連打ガード(0.1秒更新中の二重発火/多重回しを防止)
   const [rewardPop, setRewardPop] = useState(null);
+  const [hideBal, setHideBal] = useState(()=>{ try{ return localStorage.getItem("tane_hide_bal")==="1"; }catch(e){ return false; } });   // 残高を隠す(PayPay風の目のボタン)
+  const toggleHideBal = ()=>setHideBal(v=>{ const nv=!v; try{ localStorage.setItem("tane_hide_bal", nv?"1":"0"); }catch(e){} return nv; });
   const [cashChk, setCashChk] = useState({floor:false,desk:false});   // 換金の部屋チェック(自己申告)
   const [showChokin, setShowChokin] = useState(false);                // タネ貯金の専用ページ
   const [cashInfo, setCashInfo] = useState(false);                     // 換金ボタン長押しで出るルール表示
@@ -5114,9 +5116,12 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
           <div style={{flex:1,minWidth:0}}>
             <div {...secretLongPress} data-testid="hero-name" style={{fontWeight:900,fontSize:15,color:TEXT,userSelect:"none",WebkitUserSelect:"none"}}>{child.name}</div>
             <div style={{display:"flex",alignItems:"baseline",gap:6,flexWrap:"wrap",lineHeight:1.15}}>
-              <span style={{fontSize:30,fontWeight:900,color:TEXT,letterSpacing:-1}}>{myBal.toLocaleString()}</span>
+              <span style={{fontSize:30,fontWeight:900,color:TEXT,letterSpacing:-1}}>{hideBal?"••••":myBal.toLocaleString()}</span>
               <span style={{fontSize:13,fontWeight:800,color:GP}}>pt</span>
-              <span style={{fontSize:13,fontWeight:800,color:TEXTS,whiteSpace:"nowrap"}}>{yenText(myBal)}</span>
+              {!hideBal && <span style={{fontSize:13,fontWeight:800,color:TEXTS,whiteSpace:"nowrap"}}>{yenText(myBal)}</span>}
+              <button onClick={toggleHideBal} aria-label={hideBal?"残高を表示する":"残高を隠す"} style={{width:44,height:44,margin:"-12px -8px -12px 0",border:"none",background:"none",cursor:"pointer",display:"inline-flex",alignItems:"center",justifyContent:"center",padding:0}}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={TEXTS} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{hideBal?<><path d="M3 3l18 18M10.6 10.6a3 3 0 0 0 4.2 4.2M9.9 5.1A9.8 9.8 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 4M6.1 6.1A17 17 0 0 0 2 12s4 7 10 7a9.7 9.7 0 0 0 4-.9"/></>:<><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></>}</svg>
+              </button>
             </div>
             <div style={{fontSize:11,color:MUTED,fontWeight:700,marginTop:2}}>今月 <span style={{color:monthDelta>=0?GP:R}}>{monthDelta>=0?"+":""}{monthDelta.toLocaleString()}pt</span>{curStreak>=3&&<span> ・ 🔥{curStreak}日</span>}</div>
           </div>
@@ -5309,17 +5314,26 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
       {lineUI && (
         <div style={{position:"fixed",left:0,right:0,bottom:0,zIndex:110,display:"flex",justifyContent:"center",pointerEvents:"none"}}>
           <div style={{pointerEvents:"auto",width:"100%",maxWidth:480,display:"flex",background:"#fff",borderTop:`1px solid ${LINE_LINE}`,paddingBottom:"env(safe-area-inset-bottom,0px)"}}>
-            {MAIN_TABS.map(([v,l])=>{
+            {MAIN_TABS.map(([v,l],_ti)=>{
               const tabDot = ((v==="activity"||v==="tasks") && !todayTaskDone) || (v==="daily" && showGacha && !todayDone);
               const isActive = effectiveTab===(tabAlias[v]||v);
               return (
-              <button key={v} onClick={()=>setTab(v)} style={{position:"relative",flex:1,padding:"8px 2px 7px",border:"none",background:"none",cursor:"pointer",fontFamily:F,display:"flex",flexDirection:"column",alignItems:"center",gap:2,color:isActive?GP:MUTED,fontWeight:isActive?800:600,fontSize:10.5}}>
+              <React.Fragment key={v}>
+              {_ti===Math.floor(MAIN_TABS.length/2) && (
+                <button onClick={()=>{ setTab("money"); setMonTab("rewards"); }} aria-label="ポイントをつかう" style={{position:"relative",flex:1,padding:"0 2px 7px",border:"none",background:"none",cursor:"pointer",fontFamily:F,display:"flex",flexDirection:"column",alignItems:"center"}}>
+                  <span style={{marginTop:-26,width:58,height:58,borderRadius:"50%",background:G,border:"4px solid #fff",boxShadow:"0 6px 16px rgba(24,122,78,.35)",display:"flex",alignItems:"center",justifyContent:"center"}}>
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0B3D27" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+                  </span>
+                  <span style={{fontSize:10.5,fontWeight:800,color:GP,marginTop:2}}>つかう</span>
+                </button>
+              )}
+              <button onClick={()=>setTab(v)} style={{position:"relative",flex:1,padding:"8px 2px 7px",border:"none",background:"none",cursor:"pointer",fontFamily:F,display:"flex",flexDirection:"column",alignItems:"center",gap:2,color:isActive?GP:MUTED,fontWeight:isActive?800:600,fontSize:10.5}}>
                 <span style={{position:"relative",display:"inline-flex"}}>
                   <img src={`/assets/tab_${v}.png`} alt="" style={{width:24,height:24,objectFit:"contain",opacity:isActive?1:0.45,transition:"opacity .15s"}} onError={e=>{const sp=document.createElement("span");sp.textContent=TAB_FB[v]||"🌱";sp.style.fontSize="21px";sp.style.opacity=isActive?"1":"0.5";e.target.replaceWith(sp);}}/>
                   {tabDot && <span style={{position:"absolute",top:-2,right:-6,width:9,height:9,borderRadius:"50%",background:R,border:"1.5px solid #fff"}}/>}
                 </span>
                 {l.replace(/^\S+\s+/,"")}
-              </button>);
+              </button></React.Fragment>);
             })}
           </div>
         </div>
