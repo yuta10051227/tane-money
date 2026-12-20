@@ -622,6 +622,18 @@ function startRealtimeSync(updateFn){
             if(prev.yamiEgg){merged.yamiEgg={...(merged.yamiEgg||{})};Object.keys(prev.yamiEgg).forEach(cid=>{if(prev.yamiEgg[cid]) merged.yamiEgg[cid]=true;});}
             // eggDrops(ヤミノタマゴ累積ドロップ=基礎ステ+1%/個): 多い方を採用
             if(prev.eggDrops){merged.eggDrops={...(merged.eggDrops||{})};Object.keys(prev.eggDrops).forEach(cid=>{merged.eggDrops[cid]=Math.max(prev.eggDrops[cid]||0,merged.eggDrops[cid]||0);});}
+            // 承認待ち/交換待ち: 自端末で「いま(20秒以内)」押したぶんは、サーバの古い内容が先に届いても消さない。
+            // 旧実装はサーバ値をそのまま採用していたため、保存(約0.3秒後)が届く前に他端末の保存を受け取ると、押した申請が消えて親に届かなかった。
+            // ※承認済みIDは下で除外する。万一よみがえっても、承認ログのidは approve_<申請id> で固定＝二重加算にならない。
+            {
+              const _keepFresh=(pv,mv)=>{
+                const have=new Set((mv||[]).map(x=>x&&x.id)); const now=Date.now();
+                const add=(pv||[]).filter(x=>x&&!have.has(x.id)&&(now-new Date(x.date).getTime())<20000);
+                return add.length?[...(mv||[]),...add]:mv;
+              };
+              merged.pendingApprovals=_keepFresh(prev.pendingApprovals,merged.pendingApprovals);
+              merged.pendingRedemptions=_keepFresh(prev.pendingRedemptions,merged.pendingRedemptions);
+            }
             // pendingApprovals: 承認/却下済みentryをリモートから復活させない
             if(_processedApprovalIds.size>0){
               merged.pendingApprovals=(merged.pendingApprovals||[]).filter(p=>!_processedApprovalIds.has(p.id));

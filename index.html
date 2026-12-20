@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<meta name="tane-version" content="46dd6a9">
+<meta name="tane-version" content="4c02db2">
 </head>
 <body>
   <div id="root"></div>
@@ -176,7 +176,10 @@ if(prev.monsterExp){merged.monsterExp={...(merged.monsterExp||{})};Object.keys(p
 if(prev.taskExpDay){merged.taskExpDay={...(merged.taskExpDay||{})};Object.keys(prev.taskExpDay).forEach(cid=>{const p=prev.taskExpDay[cid]||{},m=merged.taskExpDay[cid]||{};merged.taskExpDay[cid]=p.date===m.date?{date:p.date,amt:Math.max(p.amt||0,m.amt||0)}:p;});}if(prev.monsterHP)merged.monsterHP={...(merged.monsterHP||{}),...prev.monsterHP};if(prev.monsterHPDate)merged.monsterHPDate={...(merged.monsterHPDate||{}),...prev.monsterHPDate};if(prev.monsterHPTs)merged.monsterHPTs={...(merged.monsterHPTs||{}),...prev.monsterHPTs};if(prev.battleWinDate)merged.battleWinDate={...(merged.battleWinDate||{}),...prev.battleWinDate};if(prev.battleBossUnlocked)merged.battleBossUnlocked={...(merged.battleBossUnlocked||{}),...prev.battleBossUnlocked};// darkEgg(ヤミノオウの卵): お世話度は多い方を採用＝同期巻き戻しで育成が消えない
 if(prev.darkEgg){merged.darkEgg={...(merged.darkEgg||{})};Object.keys(prev.darkEgg).forEach(cid=>{const p=prev.darkEgg[cid]||{},m=merged.darkEgg[cid]||{};merged.darkEgg[cid]=(p.care||0)>=(m.care||0)?p:m;});}// ヤミノオウのタマゴ所持フラグ: どちらかがtrueなら保持(同期で消えない)。未育成のみ意味を持つ
 if(prev.yamiEgg){merged.yamiEgg={...(merged.yamiEgg||{})};Object.keys(prev.yamiEgg).forEach(cid=>{if(prev.yamiEgg[cid])merged.yamiEgg[cid]=true;});}// eggDrops(ヤミノタマゴ累積ドロップ=基礎ステ+1%/個): 多い方を採用
-if(prev.eggDrops){merged.eggDrops={...(merged.eggDrops||{})};Object.keys(prev.eggDrops).forEach(cid=>{merged.eggDrops[cid]=Math.max(prev.eggDrops[cid]||0,merged.eggDrops[cid]||0);});}// pendingApprovals: 承認/却下済みentryをリモートから復活させない
+if(prev.eggDrops){merged.eggDrops={...(merged.eggDrops||{})};Object.keys(prev.eggDrops).forEach(cid=>{merged.eggDrops[cid]=Math.max(prev.eggDrops[cid]||0,merged.eggDrops[cid]||0);});}// 承認待ち/交換待ち: 自端末で「いま(20秒以内)」押したぶんは、サーバの古い内容が先に届いても消さない。
+// 旧実装はサーバ値をそのまま採用していたため、保存(約0.3秒後)が届く前に他端末の保存を受け取ると、押した申請が消えて親に届かなかった。
+// ※承認済みIDは下で除外する。万一よみがえっても、承認ログのidは approve_<申請id> で固定＝二重加算にならない。
+{const _keepFresh=(pv,mv)=>{const have=new Set((mv||[]).map(x=>x&&x.id));const now=Date.now();const add=(pv||[]).filter(x=>x&&!have.has(x.id)&&now-new Date(x.date).getTime()<20000);return add.length?[...(mv||[]),...add]:mv;};merged.pendingApprovals=_keepFresh(prev.pendingApprovals,merged.pendingApprovals);merged.pendingRedemptions=_keepFresh(prev.pendingRedemptions,merged.pendingRedemptions);}// pendingApprovals: 承認/却下済みentryをリモートから復活させない
 if(_processedApprovalIds.size>0){merged.pendingApprovals=(merged.pendingApprovals||[]).filter(p=>!_processedApprovalIds.has(p.id));}// pendingRedemptions(ごほうび交換): 承認/却下済みを遅延スナップショットで復活させない＝再承認による二重減算を防ぐ
 if(_processedRedemptionIds.size>0){merged.pendingRedemptions=(merged.pendingRedemptions||[]).filter(p=>!_processedRedemptionIds.has(p.id));}// 新しいpendingApprovalsがあれば親デバイスで通知
 const _prevIds=new Set((prev.pendingApprovals||[]).map(p=>p.id));const _newPending=(merged.pendingApprovals||[]).filter(p=>!_prevIds.has(p.id)&&!_processedApprovalIds.has(p.id));if(_newPending.length>0&&(prev.familySettings||{}).approvalNotification&&"Notification"in window&&Notification.permission==="granted"){_newPending.forEach(p=>{try{new Notification("承認リクエスト 📬",{body:`${p.taskLabel||"タスク"}（+${p.pts||0}pt）`,icon:"/assets/tab_daily.png"});}catch(e){}});}return merged;});}}catch(e){}},err=>console.warn("Realtime sync error:",err));}catch(e){console.warn("Could not start realtime sync:",e);}}// ── ログ1件をFirestoreに直接追記（上書きなし・衝突なし）──
