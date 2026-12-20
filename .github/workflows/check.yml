@@ -1,0 +1,17 @@
+name: check
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install babel (チェックに必要な最小限)
+        run: npm i --no-save @babel/core @babel/parser @babel/preset-react
+      - name: ソースチェック（exit 0 以外は失敗）
+        run: npm run check
