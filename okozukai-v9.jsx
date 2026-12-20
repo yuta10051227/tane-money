@@ -1025,7 +1025,7 @@ function pdCancelledIds(logs){
 // その子が、その日(今日)にこのお手伝い項目を「押した回数」＝取り消されていないプラスのログ。バッジ表示と1日の上限判定で同じ数え方を使う。
 function pdTodayCount(logs, cid, taskId, cancelled){
   const cx=cancelled||pdCancelledIds(logs);
-  return (logs||[]).filter(l=>l&&l.cid===cid&&l.rid===taskId&&(l.pts||0)>0&&!cx.has(l.id)&&isTodayLocal(l.date)).length;
+  return (logs||[]).filter(l=>l&&l.cid===cid&&l.rid===taskId&&(l.pts||0)>0&&l.type==="good"&&!cx.has(l.id)&&isTodayLocal(l.date)).length;   // 履歴の行(お手伝い名で出る"good"だけ)と同じ数え方。日課(daily)は日課名で出るので別
 }
 function pdLimitMsg(data, cid, task){
   const rules=[["day",task.dailyMax,"今日"],["week",task.weeklyMax,"今週"],["month",task.monthlyMax,"今月"]];
@@ -1760,6 +1760,8 @@ const todayISO = () => { const d=new Date(); return `${d.getFullYear()}-${String
 // ログのdateはUTCのISO文字列。startsWith(todayISO())だと端末ローカルの早朝(JSTの0〜9時など)はUTC日付が前日になり「今日」判定が崩れる。
 // 必ずローカル日付に変換してから「今日かどうか」を比較する。
 const isTodayLocal = (iso) => { if(!iso) return false; const d=new Date(iso); if(isNaN(d)) return String(iso).startsWith(todayISO()); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}` === todayISO(); };
+// 日付キー(端末の日本時間)。ログの日付はUTC(ISO)で保存されているので、slice(0,10)だと朝0〜9時のぶんが前の日にまとまってしまう。履歴の「今日」の区切りと回数バッジを同じ基準にそろえる
+const localDayKey = (iso) => { if(!iso) return ""; const d=new Date(iso); if(isNaN(d)) return String(iso).slice(0,10); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
 // 触覚フィードバック(マイクロインタラクション)。対応端末(主にAndroid)は振動、iOS Safari等は安全にno-op。
 // reduced-motion時は鳴らさない。種類: tap/success/strong/warn。
 function taneHaptic(kind){
@@ -4684,7 +4686,7 @@ function SettingsModal({data, update, onClose, currentMemberId}) {
                   const rows=[["日付","子ども","種別","内容","pt"]];
                   (data.logs||[]).forEach(l=>{
                     const c=(data.children||[]).find(x=>x.id===l.cid);
-                    rows.push([(l.date||"").slice(0,10),c?.name||"",l.type,l.label||"",l.pts||0]);
+                    rows.push([localDayKey(l.date),c?.name||"",l.type,l.label||"",l.pts||0]);
                   });
                   const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");
                   const blob=new Blob([""+csv],{type:"text/csv;charset=utf-8"});
@@ -6240,7 +6242,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
             const showDivider=logSort==="new"||logSort==="old";   // 日付順のときだけ区切り線(競合レビュー要望)
             let prevKey=null; const out=[];
             sorted.forEach(l=>{
-              const key=(l.date||"").slice(0,10);
+              const key=localDayKey(l.date);
               if(showDivider && key!==prevKey){
                 prevKey=key;
                 const dt=new Date(l.date); const w=["日","月","火","水","木","金","土"][dt.getDay()];
