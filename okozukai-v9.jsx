@@ -993,6 +993,17 @@ function pdPeriodStart(kind){
   if(kind==="week"){ const dow=(n.getDay()+6)%7; return new Date(n.getFullYear(),n.getMonth(),n.getDate()-dow).getTime(); }
   return new Date(n.getFullYear(),n.getMonth(),1).getTime();
 }
+// 取り消し済みログのid集合（取り消しは元ログを消さず rev_<id> の逆仕訳を足す設計のため、元ログを数えると回数が実際より多くなる）
+function pdCancelledIds(logs){
+  const set=new Set();
+  (logs||[]).forEach(x=>{ if(!x) return; if(x.revOf) set.add(x.revOf); if(typeof x.id==="string"&&x.id.startsWith("rev_")) set.add(x.id.slice(4)); });
+  return set;
+}
+// その子が、その日(今日)にこのお手伝い項目を「押した回数」＝取り消されていないプラスのログ。バッジ表示と1日の上限判定で同じ数え方を使う。
+function pdTodayCount(logs, cid, taskId, cancelled){
+  const cx=cancelled||pdCancelledIds(logs);
+  return (logs||[]).filter(l=>l&&l.cid===cid&&l.rid===taskId&&(l.pts||0)>0&&!cx.has(l.id)&&isTodayLocal(l.date)).length;
+}
 function pdLimitMsg(data, cid, task){
   const rules=[["day",task.dailyMax,"今日"],["week",task.weeklyMax,"今週"],["month",task.monthlyMax,"今月"]];
   for(const [kind,max,word] of rules){
@@ -1000,7 +1011,8 @@ function pdLimitMsg(data, cid, task){
     const from=pdPeriodStart(kind);
     const gids=task.grp?(data.goodTasks||[]).filter(t=>t.grp===task.grp).map(t=>t.id):[task.id];   // grp=同じ家事の別項目(お風呂洗い等)は回数を合算
     if(!gids.includes(task.id)) gids.push(task.id);
-    const done=(data.logs||[]).filter(l=>(task.fam||l.cid===cid)&&gids.includes(l.rid)&&l.pts>0&&new Date(l.date).getTime()>=from).length   // fam=家族全部で1つ(2人合わせて)数える
+    const _cx=pdCancelledIds(data.logs);   // 取り消し済みは数えない（取り消したのに「もうやったよ」と止まるのを防ぐ）
+    const done=(data.logs||[]).filter(l=>(task.fam||l.cid===cid)&&gids.includes(l.rid)&&l.pts>0&&!_cx.has(l.id)&&new Date(l.date).getTime()>=from).length   // fam=家族全部で1つ(2人合わせて)数える
       +(data.pendingApprovals||[]).filter(p=>(task.fam||p.cid===cid)&&gids.includes(p.taskId)&&new Date(p.date).getTime()>=from).length;
     if(done>=max) return `${word}は ${max}回までだよ（もう ${done}回やったよ）`;
   }
@@ -4808,6 +4820,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
   const lifetimeEarned = (data.logs||[]).filter(l=>l.cid===child.id&&l.pts>0).reduce((s,l)=>s+l.pts,0);
   const myBal    = bal(data.logs, child.id);
   const myLogs   = (data.logs||[]).filter(l=>l.cid===child.id);
+  const _cancelledIds = pdCancelledIds(myLogs);   // お手伝いの回数バッジ用（取り消し済みを除く）
   // ── レベルアップ検知→演出＆報酬(回復カプセル。ptは配らない) ──
   const _mLv = monLevel((data.monsterExp||{})[child.id]||0).lv;
   const [lvPop,setLvPop]=useState(null);
@@ -5887,7 +5900,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
           {filtGood.length>0&&<>
             <p style={{color:MUTED,fontSize:12,fontWeight:700,marginBottom:10}}>✅ {young?"いいこと":"いいこと（プラス）"}<span style={{marginLeft:8,fontSize:11,fontWeight:600}}>👆 長押しで くわしく</span></p>
             <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:20}}>
-              {[...filtGood].sort(sortTaskFn).map(t=>{const pts=taskPts(t,child.id);const on=!!pressed[t.id];const isPending=(data.pendingApprovals||[]).some(p=>p.cid===child.id&&p.taskId===t.id);const cnt=myLogs.filter(l=>l.rid===t.id&&isTodayLocal(l.date)).length;return(<button key={t.id} {...lpProps(t,()=>doTask(t))} style={{WebkitTouchCallout:"none",userSelect:"none",WebkitUserSelect:"none",background:isPending?GOLDS:on?"#e8faf0":CARD,border:`2.5px solid ${isPending?GOLD:on?G:BORDER}`,borderRadius:18,padding:"13px 10px",cursor:isPending?"default":"pointer",display:"flex",flexDirection:"column",alignItems:"center",gap:6,transform:on?"scale(.92)":"scale(1)",transition:"all .2s",fontFamily:F,position:"relative"}}>{isPending?<div style={{position:"absolute",top:4,right:4,fontSize:11,background:GOLD,color:"#fff",borderRadius:999,padding:"1px 5px",fontWeight:700}}>確認待ち</div>:cnt>0?<div style={{position:"absolute",top:4,right:4,fontSize:11,background:G,color:"#fff",borderRadius:999,padding:"1px 6px",fontWeight:700}}>✓{cnt}</div>:null}<span style={{fontSize:young?34:26}}>{t.emoji}</span><span style={{fontSize:young?15:12,fontWeight:700,color:TEXT,textAlign:"center"}}>{t.label}</span>{!young&&<Pt v={pts} sz={12}/>}</button>);})}
+              {[...filtGood].sort(sortTaskFn).map(t=>{const pts=taskPts(t,child.id);const on=!!pressed[t.id];const isPending=(data.pendingApprovals||[]).some(p=>p.cid===child.id&&p.taskId===t.id);const cnt=pdTodayCount(myLogs,child.id,t.id,_cancelledIds);return(<button key={t.id} {...lpProps(t,()=>doTask(t))} style={{WebkitTouchCallout:"none",userSelect:"none",WebkitUserSelect:"none",background:isPending?GOLDS:on?"#e8faf0":CARD,border:`2.5px solid ${isPending?GOLD:on?G:BORDER}`,borderRadius:18,padding:"13px 10px",cursor:isPending?"default":"pointer",display:"flex",flexDirection:"column",alignItems:"center",gap:6,transform:on?"scale(.92)":"scale(1)",transition:"all .2s",fontFamily:F,position:"relative"}}>{isPending?<div style={{position:"absolute",top:4,right:4,fontSize:11,background:GOLD,color:"#fff",borderRadius:999,padding:"1px 5px",fontWeight:700}}>確認待ち{cnt>0?` ✓${cnt}`:""}</div>:cnt>0?<div style={{position:"absolute",top:4,right:4,fontSize:11,background:G,color:"#fff",borderRadius:999,padding:"1px 6px",fontWeight:700}}>✓{cnt}</div>:null}<span style={{fontSize:young?34:26}}>{t.emoji}</span><span style={{fontSize:young?15:12,fontWeight:700,color:TEXT,textAlign:"center"}}>{t.label}</span>{!young&&<Pt v={pts} sz={12}/>}</button>);})}
             </div>
           </>}
           {!young&&filtBad.length>0&&<>
