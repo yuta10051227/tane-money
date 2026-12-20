@@ -9805,13 +9805,17 @@ function TaskCustomizer({child,data,update,onClose}){
   const allGood=(data.goodTasks||[]).filter(t=>!_stockIds.has(t.id)||myIds.includes(t.id));
   const allBad=data.badTasks||[];
   const isAll=myIds.length===0;
-  const [selected,setSelected]=useState(isAll?[...allGood.map(t=>t.id),...allBad.map(t=>t.id)]:myIds);
+  // 「空リスト」は“他の人の専用になっていない項目だけ”見える状態(画面の絞り込みと同じ規則)。初期の選択もこれに合わせる。
+  // ※旧実装は初期=全項目チェック・保存も全部選択=空リストだったため、他の人の専用項目がある家庭では「全部選んだのに一部しか出ない」になっていた。
+  const _elsewhere=(()=>{const s=new Set();Object.entries(data.myTaskIds||{}).forEach(([mid,ids])=>{if(mid!==child.id)(ids||[]).forEach(id=>s.add(id));});return s;})();
+  const defaultVisible=[...allGood,...allBad].map(t=>t.id).filter(id=>!_elsewhere.has(id));
+  const [selected,setSelected]=useState(isAll?defaultVisible:myIds);
   const [section,setSection]=useState("good");
   const toggle=id=>setSelected(prev=>prev.includes(id)?prev.filter(x=>x!==id):[...prev,id]);
   const selectSection=kind=>{const ids=(kind==="good"?allGood:allBad).map(t=>t.id);setSelected(prev=>[...new Set([...prev,...ids])]);};
   const clearSection=kind=>{const ids=new Set((kind==="good"?allGood:allBad).map(t=>t.id));setSelected(prev=>prev.filter(id=>!ids.has(id)));};
   // 全選択でもストック当てはめ分がある時はフィルタを空に畳まない（空=共有全表示となり、当てはめたストックが消えるため）
-  const save=()=>{const allIds=[...allGood.map(t=>t.id),...allBad.map(t=>t.id)];const hasStock=selected.some(id=>_stockIds.has(id));const val=(selected.length===allIds.length&&!hasStock)?[]:selected;update(d=>({...d,myTaskIds:{...(d.myTaskIds||{}),[child.id]:val}}));onClose();};
+  const save=()=>{const sameAsDefault=selected.length===defaultVisible.length&&defaultVisible.every(id=>selected.includes(id));const val=sameAsDefault?[]:selected; /* 既定と同じ時だけ空(=共有の自動表示)。それ以外は選んだ通りに保存 */ update(d=>({...d,myTaskIds:{...(d.myTaskIds||{}),[child.id]:val}}));onClose();};
   const goodSel=allGood.filter(t=>selected.includes(t.id)).length;
   const badSel=allBad.filter(t=>selected.includes(t.id)).length;
   const col=section==="good"?G:R;
