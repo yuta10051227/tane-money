@@ -1092,7 +1092,7 @@ const PD_EDIT_GOOD = {
 const PD_EDIT_BAD = { b11:{pts:-50} };
 const PD_EDIT_REWARD = { r07:{cost:1500,cashYen:500} };
 const PD_ONLY_SISTER = ["g40","g41","g42","g43","g44","g56","g57","g58","g59","g60","g61"]; // 妹だけ（習い事・通知表）
-const PD_ONLY_BROTHER = ["g46","g62","g63","g64","g65","g66"]; // 兄だけ（0時就寝・部活）
+const PD_ONLY_BROTHER = ["g46","g62","g63","g64","g65","g66","g70"]; // 兄だけ（0時就寝・部活）
 // ── 第2段階(後半): 祝日=休日扱い・日課の担当(who)・部活なし・平日用/休日用セット ──
 const PD_HOLIDAYS = new Set(["2026-01-01","2026-01-12","2026-02-11","2026-02-23","2026-03-20","2026-04-29","2026-05-03","2026-05-04","2026-05-05","2026-05-06","2026-07-20","2026-08-11","2026-09-21","2026-09-22","2026-09-23","2026-10-12","2026-11-03","2026-11-23","2027-01-01","2027-01-11","2027-02-11","2027-02-23","2027-03-21","2027-03-22","2027-04-29","2027-05-03","2027-05-04","2027-05-05","2027-07-19","2027-08-11","2027-09-20","2027-09-23","2027-10-11","2027-11-03","2027-11-23"]); // 2027年まで。以降は土日のみ休日扱い
 function pdIsOffDay(dt){
@@ -1194,6 +1194,16 @@ const PD_FAMILY_CHORES = [
   {id:"g68",emoji:"🤝",label:"下の子といっしょに片付けた",pts:10,dailyMax:1,approve:true,over:{}},
   {id:"g69",emoji:"🐈",label:"猫にご飯をあげる(朝・夜)",pts:20,dailyMax:2,fam:true,over:{}},
 ];
+// 高校生(兄)の部活: 練習試合に勝つと200pt(2026-12-20追加)。承認あり。「県大会で1勝」(g62)を持つ子=兄にだけ足す。1回きり(親が消しても復活しない)
+const PD_MATCH_WIN = {id:"g70",emoji:"🏓",label:"練習試合に勝つ",pts:200,approve:true,over:{}};
+function pdAddMatchWin(d){
+  if(d.matchWin2026) return d;
+  if(!Array.isArray(d.goodTasks)||d.goodTasks.length===0) return d;   // データ読み込み前は何もしない
+  const mt={...(d.myTaskIds||{})};
+  (d.children||[]).forEach(c=>{ if(Array.isArray(mt[c.id])&&mt[c.id].includes("g62")&&!mt[c.id].includes(PD_MATCH_WIN.id)) mt[c.id]=[...mt[c.id],PD_MATCH_WIN.id]; });
+  const goods=d.goodTasks.some(t=>t.id===PD_MATCH_WIN.id)?d.goodTasks:[...d.goodTasks,PD_MATCH_WIN];
+  return {...d,goodTasks:goods,myTaskIds:mt,matchWin2026:true};
+}
 // 既存データにも1回だけ足す(後で親が消した項目をよみがえらせないよう、フラグで1回きり)。個人リストがある子には足す
 function pdAddFamilyChores(d){
   if(d.familyChores2026) return d;
@@ -1270,6 +1280,7 @@ const PD_NOTES = {
   g60:"通知表の「○」1個ごと。通知表を見せて、親が確認してから。",
   g61:"前の通知表より、◎が増えた・△が減った1個ごと。",
   g62:"県大会で勝った1試合ごと。",
+  g70:"練習試合で勝った1試合ごと。",
   g63:"小さい大会で勝った1試合ごと。",
   g64:"大会に出場した時。負けてももらえる。",
   g65:"レギュラーに入った時。",
@@ -1694,6 +1705,7 @@ function migrate(d) {
     d.pinChanged=changed;
   }
   d = pdAddFamilyChores(d);   // 下の子のお世話・猫のご飯(1回きり)
+  d = pdAddMatchWin(d);       // 高校生の練習試合に勝つ200pt(1回きり)
   d = pdDropRetired(d);   // 先生を巻き込む項目を外す
   d = pdHeal(d);   // お手伝い項目が古い端末の保存で元に戻っていたら、新ポイント設計を入れ直す
   d = oshiAutoClose(d);   // 推し株(買った株)が残っていれば、買った値段のポイントに払い戻して終了(株のデータが後から届いても働く)
