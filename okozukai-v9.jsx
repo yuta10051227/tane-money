@@ -154,6 +154,8 @@ function keepPdFlags(target, other){
 }
 function reportSaveHealth(patch){ _saveHealth={..._saveHealth,...patch}; if(_saveHealthCb) _saveHealthCb(_saveHealth); }
 function byteLen(str){ try{ return (typeof Blob!=="undefined")?new Blob([str]).size:Math.round((str||"").length*1.4); }catch(e){ return (str||"").length; } }
+let _pullBlobNow=null;   // startRealtimeSyncが設定。本体データをサーバから取り直す
+let _lastBlobPull=0;
 const _processedApprovalIds=new Set(); // 承認/却下済みIDをセッション中保持（同期で復活を防ぐ）
 const _processedRedemptionIds=new Set(); // 交換(ごほうび)承認/却下済みIDを保持（遅延スナップショットでの復活＝二重減算を防ぐ）
 let _familyCode=null; // ファミリーコードのキャッシュ
@@ -459,7 +461,7 @@ function startRealtimeSync(updateFn){
   if(!db)return;
   if(_unsubscribe)_unsubscribe();
   try{
-    _unsubscribe=db.collection("families").doc(code).onSnapshot(doc=>{
+    const _handleDoc=doc=>{
       if(!doc.exists||!doc.data()||!doc.data().data)return;
       // 自端末の未確定書き込み(Firestoreのlatency compensation)はスキップ。
       // これを処理すると「保存→自分のローカルスナップショット→巨大マージ→setData→保存…」の
@@ -622,6 +624,18 @@ function startRealtimeSync(updateFn){
             if(prev.yamiEgg){merged.yamiEgg={...(merged.yamiEgg||{})};Object.keys(prev.yamiEgg).forEach(cid=>{if(prev.yamiEgg[cid]) merged.yamiEgg[cid]=true;});}
             // eggDrops(ヤミノタマゴ累積ドロップ=基礎ステ+1%/個): 多い方を採用
             if(prev.eggDrops){merged.eggDrops={...(merged.eggDrops||{})};Object.keys(prev.eggDrops).forEach(cid=>{merged.eggDrops[cid]=Math.max(prev.eggDrops[cid]||0,merged.eggDrops[cid]||0);});}
+            // 承認待ち/交換待ち: 自端末で「いま(20秒以内)」押したぶんは、サーバの古い内容が先に届いても消さない。
+            // 旧実装はサーバ値をそのまま採用していたため、保存(約0.3秒後)が届く前に他端末の保存を受け取ると、押した申請が消えて親に届かなかった。
+            // ※承認済みIDは下で除外する。万一よみがえっても、承認ログのidは approve_<申請id> で固定＝二重加算にならない。
+            {
+              const _keepFresh=(pv,mv)=>{
+                const have=new Set((mv||[]).map(x=>x&&x.id)); const now=Date.now();
+                const add=(pv||[]).filter(x=>x&&!have.has(x.id)&&(now-new Date(x.date).getTime())<20000);
+                return add.length?[...(mv||[]),...add]:mv;
+              };
+              merged.pendingApprovals=_keepFresh(prev.pendingApprovals,merged.pendingApprovals);
+              merged.pendingRedemptions=_keepFresh(prev.pendingRedemptions,merged.pendingRedemptions);
+            }
             // pendingApprovals: 承認/却下済みentryをリモートから復活させない
             if(_processedApprovalIds.size>0){
               merged.pendingApprovals=(merged.pendingApprovals||[]).filter(p=>!_processedApprovalIds.has(p.id));
@@ -640,7 +654,16 @@ function startRealtimeSync(updateFn){
           });
                   }
       }catch(e){}
-    },err=>console.warn("Realtime sync error:",err));
+    };
+    _unsubscribe=db.collection("families").doc(code).onSnapshot(_handleDoc,err=>console.warn("Realtime sync error:",err));
+    // 本体データ(承認待ち・設定など)を、サーバから直接取り直す手段。履歴は20秒ごとに取り直すが、本体は購読(onSnapshot)頼みだったため、
+    // iPhoneがバックグラウンドから戻って購読が止まっていると、履歴だけ届いて承認待ちが届かなかった。
+    _pullBlobNow=(force)=>{
+      const now=Date.now();
+      if(!force && now-_lastBlobPull<45000) return;   // 通信量を抑える（本体は最大900KB）
+      _lastBlobPull=now;
+      try{ db.collection("families").doc(code).get({source:"server"}).then(_handleDoc).catch(()=>{}); }catch(e){}
+    };
       }catch(e){console.warn("Could not start realtime sync:",e);}
 }
 
@@ -993,6 +1016,17 @@ function pdPeriodStart(kind){
   if(kind==="week"){ const dow=(n.getDay()+6)%7; return new Date(n.getFullYear(),n.getMonth(),n.getDate()-dow).getTime(); }
   return new Date(n.getFullYear(),n.getMonth(),1).getTime();
 }
+// 取り消し済みログのid集合（取り消しは元ログを消さず rev_<id> の逆仕訳を足す設計のため、元ログを数えると回数が実際より多くなる）
+function pdCancelledIds(logs){
+  const set=new Set();
+  (logs||[]).forEach(x=>{ if(!x) return; if(x.revOf) set.add(x.revOf); if(typeof x.id==="string"&&x.id.startsWith("rev_")) set.add(x.id.slice(4)); });
+  return set;
+}
+// その子が、その日(今日)にこのお手伝い項目を「押した回数」＝取り消されていないプラスのログ。バッジ表示と1日の上限判定で同じ数え方を使う。
+function pdTodayCount(logs, cid, taskId, cancelled){
+  const cx=cancelled||pdCancelledIds(logs);
+  return (logs||[]).filter(l=>l&&l.cid===cid&&l.rid===taskId&&(l.pts||0)>0&&!cx.has(l.id)&&isTodayLocal(l.date)).length;
+}
 function pdLimitMsg(data, cid, task){
   const rules=[["day",task.dailyMax,"今日"],["week",task.weeklyMax,"今週"],["month",task.monthlyMax,"今月"]];
   for(const [kind,max,word] of rules){
@@ -1000,7 +1034,8 @@ function pdLimitMsg(data, cid, task){
     const from=pdPeriodStart(kind);
     const gids=task.grp?(data.goodTasks||[]).filter(t=>t.grp===task.grp).map(t=>t.id):[task.id];   // grp=同じ家事の別項目(お風呂洗い等)は回数を合算
     if(!gids.includes(task.id)) gids.push(task.id);
-    const done=(data.logs||[]).filter(l=>(task.fam||l.cid===cid)&&gids.includes(l.rid)&&l.pts>0&&new Date(l.date).getTime()>=from).length   // fam=家族全部で1つ(2人合わせて)数える
+    const _cx=pdCancelledIds(data.logs);   // 取り消し済みは数えない（取り消したのに「もうやったよ」と止まるのを防ぐ）
+    const done=(data.logs||[]).filter(l=>(task.fam||l.cid===cid)&&gids.includes(l.rid)&&l.pts>0&&!_cx.has(l.id)&&new Date(l.date).getTime()>=from).length   // fam=家族全部で1つ(2人合わせて)数える
       +(data.pendingApprovals||[]).filter(p=>(task.fam||p.cid===cid)&&gids.includes(p.taskId)&&new Date(p.date).getTime()>=from).length;
     if(done>=max) return `${word}は ${max}回までだよ（もう ${done}回やったよ）`;
   }
@@ -4820,6 +4855,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
   const lifetimeEarned = (data.logs||[]).filter(l=>l.cid===child.id&&l.pts>0).reduce((s,l)=>s+l.pts,0);
   const myBal    = bal(data.logs, child.id);
   const myLogs   = (data.logs||[]).filter(l=>l.cid===child.id);
+  const _cancelledIds = pdCancelledIds(myLogs);   // お手伝いの回数バッジ用（取り消し済みを除く）
   // ── レベルアップ検知→演出＆報酬(回復カプセル。ptは配らない) ──
   const _mLv = monLevel((data.monsterExp||{})[child.id]||0).lv;
   const [lvPop,setLvPop]=useState(null);
@@ -5899,7 +5935,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
           {filtGood.length>0&&<>
             <p style={{color:MUTED,fontSize:12,fontWeight:700,marginBottom:10}}>✅ {young?"いいこと":"いいこと（プラス）"}<span style={{marginLeft:8,fontSize:11,fontWeight:600}}>👆 長押しで くわしく</span></p>
             <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:20}}>
-              {[...filtGood].sort(sortTaskFn).map(t=>{const pts=taskPts(t,child.id);const on=!!pressed[t.id];const isPending=(data.pendingApprovals||[]).some(p=>p.cid===child.id&&p.taskId===t.id);const cnt=myLogs.filter(l=>l.rid===t.id&&isTodayLocal(l.date)).length;return(<button key={t.id} {...lpProps(t,()=>doTask(t))} style={{WebkitTouchCallout:"none",userSelect:"none",WebkitUserSelect:"none",background:isPending?GOLDS:on?"#e8faf0":CARD,border:`2.5px solid ${isPending?GOLD:on?G:BORDER}`,borderRadius:18,padding:"13px 10px",cursor:isPending?"default":"pointer",display:"flex",flexDirection:"column",alignItems:"center",gap:6,transform:on?"scale(.92)":"scale(1)",transition:"all .2s",fontFamily:F,position:"relative"}}>{isPending?<div style={{position:"absolute",top:4,right:4,fontSize:11,background:GOLD,color:"#fff",borderRadius:999,padding:"1px 5px",fontWeight:700}}>確認待ち</div>:cnt>0?<div style={{position:"absolute",top:4,right:4,fontSize:11,background:G,color:"#fff",borderRadius:999,padding:"1px 6px",fontWeight:700}}>✓{cnt}</div>:null}<span style={{fontSize:young?34:26}}>{t.emoji}</span><span style={{fontSize:young?15:12,fontWeight:700,color:TEXT,textAlign:"center"}}>{t.label}</span>{!young&&<Pt v={pts} sz={12}/>}</button>);})}
+              {[...filtGood].sort(sortTaskFn).map(t=>{const pts=taskPts(t,child.id);const on=!!pressed[t.id];const isPending=(data.pendingApprovals||[]).some(p=>p.cid===child.id&&p.taskId===t.id);const cnt=pdTodayCount(myLogs,child.id,t.id,_cancelledIds);return(<button key={t.id} {...lpProps(t,()=>doTask(t))} style={{WebkitTouchCallout:"none",userSelect:"none",WebkitUserSelect:"none",background:isPending?GOLDS:on?"#e8faf0":CARD,border:`2.5px solid ${isPending?GOLD:on?G:BORDER}`,borderRadius:18,padding:"13px 10px",cursor:isPending?"default":"pointer",display:"flex",flexDirection:"column",alignItems:"center",gap:6,transform:on?"scale(.92)":"scale(1)",transition:"all .2s",fontFamily:F,position:"relative"}}>{isPending?<div style={{position:"absolute",top:4,right:4,fontSize:11,background:GOLD,color:"#fff",borderRadius:999,padding:"1px 5px",fontWeight:700}}>確認待ち{cnt>0?` ✓${cnt}`:""}</div>:cnt>0?<div style={{position:"absolute",top:4,right:4,fontSize:11,background:G,color:"#fff",borderRadius:999,padding:"1px 6px",fontWeight:700}}>✓{cnt}</div>:null}<span style={{fontSize:young?34:26}}>{t.emoji}</span><span style={{fontSize:young?15:12,fontWeight:700,color:TEXT,textAlign:"center"}}>{t.label}</span>{!young&&<Pt v={pts} sz={12}/>}</button>);})}
             </div>
           </>}
           {!young&&filtBad.length>0&&<>
@@ -9817,13 +9853,17 @@ function TaskCustomizer({child,data,update,onClose}){
   const allGood=(data.goodTasks||[]).filter(t=>!_stockIds.has(t.id)||myIds.includes(t.id));
   const allBad=data.badTasks||[];
   const isAll=myIds.length===0;
-  const [selected,setSelected]=useState(isAll?[...allGood.map(t=>t.id),...allBad.map(t=>t.id)]:myIds);
+  // 「空リスト」は“他の人の専用になっていない項目だけ”見える状態(画面の絞り込みと同じ規則)。初期の選択もこれに合わせる。
+  // ※旧実装は初期=全項目チェック・保存も全部選択=空リストだったため、他の人の専用項目がある家庭では「全部選んだのに一部しか出ない」になっていた。
+  const _elsewhere=(()=>{const s=new Set();Object.entries(data.myTaskIds||{}).forEach(([mid,ids])=>{if(mid!==child.id)(ids||[]).forEach(id=>s.add(id));});return s;})();
+  const defaultVisible=[...allGood,...allBad].map(t=>t.id).filter(id=>!_elsewhere.has(id));
+  const [selected,setSelected]=useState(isAll?defaultVisible:myIds);
   const [section,setSection]=useState("good");
   const toggle=id=>setSelected(prev=>prev.includes(id)?prev.filter(x=>x!==id):[...prev,id]);
   const selectSection=kind=>{const ids=(kind==="good"?allGood:allBad).map(t=>t.id);setSelected(prev=>[...new Set([...prev,...ids])]);};
   const clearSection=kind=>{const ids=new Set((kind==="good"?allGood:allBad).map(t=>t.id));setSelected(prev=>prev.filter(id=>!ids.has(id)));};
   // 全選択でもストック当てはめ分がある時はフィルタを空に畳まない（空=共有全表示となり、当てはめたストックが消えるため）
-  const save=()=>{const allIds=[...allGood.map(t=>t.id),...allBad.map(t=>t.id)];const hasStock=selected.some(id=>_stockIds.has(id));const val=(selected.length===allIds.length&&!hasStock)?[]:selected;update(d=>({...d,myTaskIds:{...(d.myTaskIds||{}),[child.id]:val}}));onClose();};
+  const save=()=>{const sameAsDefault=selected.length===defaultVisible.length&&defaultVisible.every(id=>selected.includes(id));const val=sameAsDefault?[]:selected; /* 既定と同じ時だけ空(=共有の自動表示)。それ以外は選んだ通りに保存 */ update(d=>({...d,myTaskIds:{...(d.myTaskIds||{}),[child.id]:val}}));onClose();};
   const goodSel=allGood.filter(t=>selected.includes(t.id)).length;
   const badSel=allBad.filter(t=>selected.includes(t.id)).length;
   const col=section==="good"?G:R;
@@ -10737,6 +10777,7 @@ export default function App() {
       // ※旧実装は5秒毎に全件fetch+全件reconcile+Dateソートを"変化の有無に関わらず"実行し、ログ多い家庭で
       //   周期的にカクつき・通信/Firestore読取コストが嵩んでいた。非表示タブでは止め、サーバ変化時のみreconcileする。
       const pollOnce = async()=>{
+        try{ if(typeof _pullBlobNow==="function") _pullBlobNow(false); }catch(e){}   // 本体(承認待ち等)も定期的に取り直す
         const firestoreLogs = await loadLogsFromFirestore();
         if(!firestoreLogs || firestoreLogs.length===0) return;
         const key = firestoreLogs.length + "|" + ((firestoreLogs[0] && firestoreLogs[0].date) || "");
@@ -10772,6 +10813,7 @@ export default function App() {
   //   復帰を検知したら20秒を待たず、その場で1回分の同期を即実行して追いつかせる。
   useEffect(()=>{
     const onVisible = ()=>{
+      if(typeof document!=="undefined" && !document.hidden){ try{ if(typeof _pullBlobNow==="function") _pullBlobNow(true); }catch(e){} }   // 復帰したら本体を即取り直す(承認待ちが届かない対策)
       if(typeof document!=="undefined" && !document.hidden && pollOnceRef.current){ pollOnceRef.current(); }
     };
     document.addEventListener("visibilitychange", onVisible);
