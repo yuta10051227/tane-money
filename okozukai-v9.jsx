@@ -157,6 +157,8 @@ function byteLen(str){ try{ return (typeof Blob!=="undefined")?new Blob([str]).s
 let _pullBlobNow=null;   // startRealtimeSyncが設定。本体データをサーバから取り直す
 let _lastBlobPull=0;
 const _processedApprovalIds=new Set(); // 承認/却下済みIDをセッション中保持（同期で復活を防ぐ）
+// 承認/却下の済みIDを本体(blob)にも残す＝他端末の古い保存で「承認待ち」が復活しても、全端末で必ず消える。
+const _doneAdd=(arr,id)=>{const a=Array.isArray(arr)?arr:[];return a.includes(id)?a:[...a,id].slice(-400);};
 const _processedRedemptionIds=new Set(); // 交換(ごほうび)承認/却下済みIDを保持（遅延スナップショットでの復活＝二重減算を防ぐ）
 let _familyCode=null; // ファミリーコードのキャッシュ
 
@@ -259,6 +261,7 @@ let _cloudSaveTimer=null, _cloudSavePending=null;
 // 「保存→自分のスナップショット→マージ→setData→保存…」の無限ループ／端末間ピンポンを断つ。
 let _lastWrittenJson=null;
 // 保存要求の世代カウンタ。await中に新しい編集が入ったら、古い保存の完了で「saved(緑)」を点けない（取りこぼし防止）。
+let _cloudSaveFirst=0, _saveFirst=0;
 let _saveGen=0, _retryTimer=null, _fireCloudWrite=null;   // _fireCloudWrite: 待機中のFirestore書き込みを即時実行するための参照
 // 実際のFirestore保存結果を同期バッジ(SyncBadge)へ通知するコールバック。
 // ※旧実装は cloudSave 直後に楽観的に "saved" 表示していたため、無言拒否(900KB超)やオフラインでも「同期済み」の緑だった。
@@ -270,7 +273,10 @@ function _notifySyncSt(s){ try{ _syncStCb && _syncStCb(s); }catch(e){} }
 async function cloudSave(d) {
   _cloudSavePending = d;
   if(_cloudSaveTimer) clearTimeout(_cloudSaveTimer);
-  _cloudSaveTimer = setTimeout(()=>{ const dd=_cloudSavePending; _cloudSavePending=null; if(dd) _cloudPersist(dd); }, 300);
+  // 最大待ち時間つきデバウンス：変更が続いても、最初の変更から約1.5秒以内には必ず保存へ進む（受信→再描画の連鎖で保存が後回しにされ続けない）
+  if(!_cloudSaveFirst) _cloudSaveFirst=Date.now();
+  const _w=Math.max(0,Math.min(300,1500-(Date.now()-_cloudSaveFirst)));
+  _cloudSaveTimer = setTimeout(()=>{ _cloudSaveFirst=0; const dd=_cloudSavePending; _cloudSavePending=null; if(dd) _cloudPersist(dd); }, _w);
 }
 // 保存データのスリム化：メインblob(families/{code}.data)は900KB上限があり、超えると保存が“無言で失敗”して
 // タスク定義/セット/特典/設定が家族に永久に届かなくなる（logsは別コレクションで同期され続けるので気づきにくい）。
@@ -352,7 +358,11 @@ function _cloudPersist(d) {
     }
   };
   _fireCloudWrite = attempt;
-  _saveTimer = setTimeout(attempt, 1000); // 1秒デバウンス（目標・設定変更が素早く保存される）
+  // 1秒デバウンス（目標・設定変更が素早く保存される）。ただし最大でも最初の変更から約3秒で送信する＝
+  // 承認ボタンを押しても、他端末の受信が続く間じゅう保存が先送りされ、古い「承認待ち」が上書きで戻ってくる問題の対策。
+  if(!_saveFirst) _saveFirst=Date.now();
+  const _sw=Math.max(0,Math.min(1000,3000-(Date.now()-_saveFirst)));
+  _saveTimer = setTimeout(()=>{ _saveFirst=0; attempt(); }, _sw);
   // 3. Claude.ai内ならwindow.storageにも保存
   if (hasCloudStorage()) {
     try { window.storage.set(CLOUD_KEY, json); } catch(e) {}
@@ -635,6 +645,16 @@ function startRealtimeSync(updateFn){
               };
               merged.pendingApprovals=_keepFresh(prev.pendingApprovals,merged.pendingApprovals);
               merged.pendingRedemptions=_keepFresh(prev.pendingRedemptions,merged.pendingRedemptions);
+            }
+            // 済みIDは両端末の和集合（減らさない）。承認ログ(approve_<id>)があるものも「済み」とみなす。
+            merged.doneApprovalIds=[...new Set([...(merged.doneApprovalIds||[]),...(prev.doneApprovalIds||[])])].slice(-400);
+            merged.doneRedemptionIds=[...new Set([...(merged.doneRedemptionIds||[]),...(prev.doneRedemptionIds||[])])].slice(-400);
+            merged.doneApprovalIds.forEach(id=>_processedApprovalIds.add(id));
+            merged.doneRedemptionIds.forEach(id=>_processedRedemptionIds.add(id));
+            {
+              const _lg=new Set([...(merged.logs||[]),...(prev.logs||[])].map(l=>l&&l.id));
+              (merged.pendingApprovals||[]).forEach(p=>{if(_lg.has("approve_"+p.id))_processedApprovalIds.add(p.id);});
+              (merged.pendingRedemptions||[]).forEach(p=>{if(_lg.has("redeem_"+p.id))_processedRedemptionIds.add(p.id);});
             }
             // pendingApprovals: 承認/却下済みentryをリモートから復活させない
             if(_processedApprovalIds.size>0){
@@ -4384,11 +4404,11 @@ function SettingsModal({data, update, onClose, currentMemberId}) {
               // idを決定的(approve_申請id)に＝2端末同時承認でもreconcileで1件に集約
               const log={id:`approve_${entry.id}`,cid:entry.cid,type:"good",label:entry.taskLabel,pts:entry.pts,date:entry.date||new Date().toISOString(),rid:entry.taskId};   // 打刻は子どもが押した時刻(承認が翌日でも、その日の記録)
               addLogToFirestore(log);
-              update(d=>({...d,logs:[log,...d.logs],pendingApprovals:(d.pendingApprovals||[]).filter(p=>p.id!==entry.id)}));
+              update(d=>({...d,logs:[log,...d.logs],doneApprovalIds:_doneAdd(d.doneApprovalIds,entry.id),pendingApprovals:(d.pendingApprovals||[]).filter(p=>p.id!==entry.id)}));
             };
             const reject=(entry)=>{
               _processedApprovalIds.add(entry.id);
-              update(d=>({...d,pendingApprovals:(d.pendingApprovals||[]).filter(p=>p.id!==entry.id)}));
+              update(d=>({...d,doneApprovalIds:_doneAdd(d.doneApprovalIds,entry.id),pendingApprovals:(d.pendingApprovals||[]).filter(p=>p.id!==entry.id)}));
             };
             return(<div>
               {/* 💤 休眠アラート（子が数日ログインしていない＝静かな解約の予兆を親に知らせる） */}
@@ -4513,15 +4533,16 @@ function SettingsModal({data, update, onClose, currentMemberId}) {
                 const pendingR=data.pendingRedemptions||[];
                 const approveR=(entry)=>{
                   if(_processedRedemptionIds.has(entry.id)) return;   // 冪等化＝二重承認/復活後の再承認による二重減算を防ぐ
-                  _processedRedemptionIds.add(entry.id);
+                  // ※確認ダイアログで「キャンセル」したのに済み扱いにすると、以後ボタンを押しても無反応になる(旧バグ)。承認が確定してから済みにする。
                   if(bal(data.logs,entry.cid) < entry.cost && !confirm(`残高が足りません（残高${bal(data.logs,entry.cid)}pt < ${entry.cost}pt）。マイナスになりますが承認しますか？`)) return;
+                  _processedRedemptionIds.add(entry.id);
                   const log={id:`redeem_${entry.id}`,cid:entry.cid,type:"reward",label:`${entry.rewardLabel}（${entry.rewardUnit}）`,pts:-entry.cost,rid:entry.rewardId,date:new Date().toISOString()};
                   addLogToFirestore(log);
-                  update(d=>({...d,logs:[log,...d.logs],pendingRedemptions:(d.pendingRedemptions||[]).filter(p=>p.id!==entry.id)}));
+                  update(d=>({...d,logs:[log,...d.logs],doneRedemptionIds:_doneAdd(d.doneRedemptionIds,entry.id),pendingRedemptions:(d.pendingRedemptions||[]).filter(p=>p.id!==entry.id)}));
                 };
                 const rejectR=(entry)=>{
                   _processedRedemptionIds.add(entry.id);   // 却下済みも遅延スナップショットで復活させない
-                  update(d=>({...d,pendingRedemptions:(d.pendingRedemptions||[]).filter(p=>p.id!==entry.id)}));
+                  update(d=>({...d,doneRedemptionIds:_doneAdd(d.doneRedemptionIds,entry.id),pendingRedemptions:(d.pendingRedemptions||[]).filter(p=>p.id!==entry.id)}));
                 };
                 if(pendingR.length===0) return null;
                 return(<>
