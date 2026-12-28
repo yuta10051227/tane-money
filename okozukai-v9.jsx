@@ -3957,6 +3957,44 @@ function SettingsModal({data, update, onClose, currentMemberId}) {
           {settingsTab==="grant"&&(
             <div>
               <p style={{color:MUTED,fontSize:12,fontWeight:800,margin:"0 0 12px"}}>ポイントを付与する</p>
+              {/* 子ども全員から一括で引く（親は対象外）。1人ずつの減算と同じ記録(grant・マイナス)を人数分つくる */}
+              <div style={{background:grantChild==="__all"?RS:BG,border:`1.5px solid ${grantChild==="__all"?R:BORDER}`,borderRadius:14,padding:"12px 14px",marginBottom:12}}>
+                <div style={{display:"flex",alignItems:"center",gap:10}}>
+                  <div style={{flex:1}}>
+                    <div style={{fontWeight:800,fontSize:14,color:TEXT}}>👨‍👩‍👧 子ども全員から一括で引く</div>
+                    <div style={{color:MUTED,fontSize:11,marginTop:2}}>{(data.children||[]).map(c=>c.name).join("・")}（親は対象外）</div>
+                  </div>
+                  <button onClick={()=>{setGrantAmt("");setGrantChild(grantChild==="__all"?null:"__all");}}
+                    style={{padding:"6px 14px",background:`${R}15`,border:`1.5px solid ${R}`,borderRadius:10,fontWeight:700,fontSize:12,cursor:"pointer",fontFamily:F,color:R}}>
+                    {grantChild==="__all"?"閉じる":"一括減算"}
+                  </button>
+                </div>
+                {grantChild==="__all"&&(
+                  <div style={{marginTop:10}}>
+                    <div style={{display:"flex",gap:6,marginBottom:8}}>
+                      {[10,30,50,100,200,500].map(v=>(
+                        <button key={v} onClick={()=>setGrantAmt(String(v))}
+                          style={{flex:1,padding:"6px 0",border:`1.5px solid ${grantAmt===String(v)?R:BORDER}`,borderRadius:8,background:grantAmt===String(v)?`${R}20`:"transparent",fontWeight:700,fontSize:11,cursor:"pointer",fontFamily:F,color:TEXT}}>{v}</button>
+                      ))}
+                    </div>
+                    <div style={{display:"flex",gap:8}}>
+                      <input value={grantAmt} onChange={e=>setGrantAmt(e.target.value)} type="number" placeholder="1人あたりのpt数" style={{...INP,flex:1}}/>
+                      <button onClick={()=>{
+                        const amt=parseInt(grantAmt);
+                        if(isNaN(amt)||amt<=0) return;
+                        const kids=data.children||[]; if(!kids.length) return;
+                        if(!confirm(`${kids.map(c=>c.name).join("・")} の${kids.length}人から、それぞれ ${amt}pt を引きます。よろしいですか？`)) return;
+                        if(!txGuard("deduct_all")) return;   // 連打ガード
+                        const now=new Date().toISOString();
+                        const es=kids.map(c=>({id:uid(),cid:c.id,type:"grant",label:`⚠ ポイント減算（全員）`,pts:-amt,date:now}));
+                        update(d=>({...d,logs:[...es,...d.logs]}));
+                        es.forEach(e=>addLogToFirestore(e));
+                        setGrantAmt("");setGrantChild(null);
+                      }} style={{padding:"10px 16px",background:R,border:"none",borderRadius:10,color:"#fff",fontWeight:700,fontSize:13,cursor:"pointer",fontFamily:F}}>全員から引く</button>
+                    </div>
+                  </div>
+                )}
+              </div>
               {[...data.children,...(data.parents||[])].map(member=>(
                 <div key={member.id} style={{background:grantChild===member.id?`${Y}15`:BG,border:`1.5px solid ${grantChild===member.id?Y:BORDER}`,borderRadius:14,padding:"12px 14px",marginBottom:8}}>
                   <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:grantChild===member.id?10:0}}>
@@ -4434,6 +4472,17 @@ function SettingsModal({data, update, onClose, currentMemberId}) {
                   <div style={{fontSize:10.5,color:TEXTS,fontWeight:700,marginTop:6,lineHeight:1.5}}>声かけのチャンスです。「今日の約束」を見に誘ってみましょう。学習の連続が途切れる前のひと声が継続のコツです。</div>
                 </div>);
               })()}
+              {/* 承認をまとめて使わない（すべて即時付与。あとから履歴の取り消しで消せる） */}
+              <div style={{background:CARD,border:`1.5px solid ${fs.noApproval?G:BORDER}`,borderRadius:14,padding:"14px 16px",marginBottom:12,display:"flex",alignItems:"center",gap:12}}>
+                <div style={{flex:1}}>
+                  <div style={{fontWeight:800,fontSize:14,color:TEXT}}>承認を使わない（すべて即時付与）</div>
+                  <div style={{color:MUTED,fontSize:11,marginTop:2}}>ONにすると、100pt以上や承認ありの項目も、押した時点でポイントが入ります。あとから履歴の「取り消し」で消せます。</div>
+                </div>
+                <button onClick={()=>update(d=>({...d,familySettings:{...(d.familySettings||{}),noApproval:!fs.noApproval}}))}
+                  style={{position:"relative",width:48,height:26,borderRadius:13,background:fs.noApproval?G:BORDER,border:"none",cursor:"pointer",transition:"background .2s"}}>
+                  <div style={{position:"absolute",top:3,left:fs.noApproval?24:3,width:20,height:20,borderRadius:"50%",background:"#fff",transition:"left .2s"}}/>
+                </button>
+              </div>
               {/* 承認モード切り替え */}
               <div style={{background:CARD,border:`1.5px solid ${BORDER}`,borderRadius:14,padding:"14px 16px",marginBottom:12,display:"flex",alignItems:"center",gap:12}}>
                 <div style={{flex:1}}>
@@ -4943,7 +4992,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
     const reincActive = reincBonus && new Date().toISOString() < reincBonus.until;
     const pts = (reincActive && basePts > 0) ? Math.round(basePts * (1 + reincBonus.rate)) : basePts;
     const fs = data.familySettings || INIT.familySettings;
-    const needApproval = (fs.requireApproval || task.approve || (fs.approvalThreshold>0 && pts>=fs.approvalThreshold)) && pts > 0;
+    const needApproval = !fs.noApproval && (fs.requireApproval || task.approve || (fs.approvalThreshold>0 && pts>=fs.approvalThreshold)) && pts > 0;
     const alreadyPending = (data.pendingApprovals||[]).some(p=>p.cid===child.id&&p.taskId===task.id);
     if(alreadyPending) return;
     const _limMsg = pdLimitMsg(data, child.id, task);
@@ -5974,7 +6023,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
           </div>
           {taskDetail&&(()=>{
             const t=taskDetail; const pts=taskPts(t,child.id); const fs=data.familySettings||INIT.familySettings;
-            const lim=pdLimitText(t); const need=pts>0&&(fs.requireApproval||t.approve||(fs.approvalThreshold>0&&pts>=fs.approvalThreshold));
+            const lim=pdLimitText(t); const need=!fs.noApproval&&pts>0&&(fs.requireApproval||t.approve||(fs.approvalThreshold>0&&pts>=fs.approvalThreshold));
             const note=t.note||PD_NOTES[t.id]||(pts<0?"やってしまった時に、正直に記録します。":"やった時に押します。");
             const row=(k,v)=><div style={{display:"flex",gap:8,padding:"8px 0",borderTop:`1px solid ${BORDER}`,fontSize:13,lineHeight:1.6}}><div style={{width:84,flexShrink:0,color:MUTED,fontWeight:800}}>{k}</div><div style={{flex:1,color:TEXT,fontWeight:700}}>{v}</div></div>;
             return(<div onClick={()=>setTaskDetail(null)} style={{position:"fixed",inset:0,background:"rgba(0,0,0,.45)",zIndex:9000,display:"flex",alignItems:"flex-end",justifyContent:"center"}}>
