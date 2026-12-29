@@ -1592,6 +1592,7 @@ function migrate(d) {
   if(!d.pendingRedemptions) d.pendingRedemptions=[];
   if(!d.familySettings) d.familySettings={...INIT.familySettings};
   if(d.familySettings.requireApproval===undefined) d.familySettings.requireApproval=false;
+  if(d.familySettings.noApproval===undefined) d.familySettings.noApproval=true;   // 2026-12-29 運用方針：承認なし（すべて即時付与）が初期。承認タブのスイッチでいつでも戻せる
   if(d.familySettings.approvalNotification===undefined) d.familySettings.approvalNotification=false;
   if(d.familySettings.rewardApproval===undefined) d.familySettings.rewardApproval=false;
   if(d.familySettings.vacationMode===undefined) d.familySettings.vacationMode=false;
@@ -3804,8 +3805,9 @@ function SettingsModal({data, update, onClose, currentMemberId}) {
   const _pendingCount=(data.pendingApprovals||[]).length+(data.pendingRedemptions||[]).length;
   const MENU=[
     {title:"よく使う", items:[
-      {key:"approval",emoji:"✅",label:"承認まち",desc:"子どものタスク完了・ごほうび交換にOKを出す"},
-      {key:"grant",emoji:"🎁",label:"ポイント付与",desc:"お小遣いやボーナスを手動でわたす"},
+      // 承認なし運用中は、承認待ちが残っているときだけ表示（スイッチは承認画面の中。戻すときは下の「承認の設定」から）
+      {key:"approval",emoji:"✅",label:(((data.familySettings||{}).noApproval)&&_pendingCount===0)?"承認の設定（いまは承認なし）":"承認まち",desc:(((data.familySettings||{}).noApproval)?"承認なしの切り替え・承認待ちが残っていれば片づける":"子どものタスク完了・ごほうび交換にOKを出す")},
+      {key:"grant",emoji:"🎁",label:"ポイント付与・減算",desc:"1人ずつ／子ども全員いっぺんに、ポイントを足す・引く"},
     ]},
     {title:"お手伝いとごほうび", items:[
       {key:"tasks",emoji:"📝",label:"お手伝い項目",desc:"タスクの追加・編集・ポイント設定"},
@@ -3815,7 +3817,6 @@ function SettingsModal({data, update, onClose, currentMemberId}) {
     {title:"メンバー・引き継ぎ", items:[
       {key:"members",emoji:"🔐",label:"メンバー・PIN",desc:"顔写真・暗証番号・PINなし設定"},
       {key:"transfer",emoji:"🔄",label:"引き継ぎ・バックアップ",desc:"ファミリーコード・機種変更・データ保存"},
-      {key:"plan",emoji:"💳",label:"プラン",desc:"料金プランの確認・変更"},
     ]},
     {title:"見た目", items:[
       {key:"look",emoji:"🎨",label:"見た目（LINE風 ⇔ もとの見た目）",desc:"子どもの画面のデザインを切りかえる"},
