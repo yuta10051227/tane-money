@@ -267,6 +267,9 @@ let _saveGen=0, _retryTimer=null, _fireCloudWrite=null;   // _fireCloudWrite: �
 // ※旧実装は cloudSave 直後に楽観的に "saved" 表示していたため、無言拒否(900KB超)やオフラインでも「同期済み」の緑だった。
 let _syncStCb=null;
 function setSyncStCb(cb){ _syncStCb=cb; }
+// 最終同期の時刻（保存成功 or サーバからの受信）。同期バッジの「最終更新 ○:○○」と「同期が古いかも」警告に使う
+const _syncInfo={save:0,recv:0};
+function syncNow(){ try{ flushCloudSave(); }catch(e){} try{ if(typeof _pullBlobNow==="function") _pullBlobNow(true); }catch(e){} }
 function _notifySyncSt(s){ try{ _syncStCb && _syncStCb(s); }catch(e){} }
 // data変更のたびに呼ばれるが、重い同期処理(JSON.stringify＋localStorage＋Firestore準備)を
 // 約300msデバウンスして、タップ直後の再描画をブロックしない(肥大データでのフリーズ防止)。
@@ -339,6 +342,7 @@ function _cloudPersist(d) {
       const payload = _pendingSave;   // await中に別の保存で_pendingSaveが変わっても“実際に書いた内容”を正確に記録する
       await db.collection("families").doc(code).set({data:payload,updatedAt:ts});
       _lastWrittenJson = payload;   // 実際に書いた内容を記録（次回同一ならスキップ）
+      _syncInfo.save = Date.now();
       _lastSyncTime = ts;  // 書き込み成功後にセット＝失敗時に自己スナップショット除外が誤動作しない
       reportSaveHealth({ok:true, failStreak:0});
       if(okToGreen())_notifySyncSt("saved");   // 実際に保存成功し、かつ後続の未保存編集が無いときだけ緑にする
@@ -477,6 +481,7 @@ function startRealtimeSync(updateFn){
       // これを処理すると「保存→自分のローカルスナップショット→巨大マージ→setData→保存…」の
       // 無限ループになり、肥大データ＋連打で端末がフリーズする（数が反映しない主因）。
       if(doc.metadata && doc.metadata.hasPendingWrites) return;
+      _syncInfo.recv = Date.now();   // サーバから本体を受け取れた時刻
       const t=doc.data().updatedAt||"";
       if(_lastSyncTime===t)return; // 自分の保存は無視
       _lastSyncTime=t;
@@ -1990,12 +1995,18 @@ const Btn = ({c,label,onClick,disabled,full,sm}) => (
 );
 
 const SyncBadge = ({status}) => {
-  const map = { saving:"💾 同期中…", saved:"☁ 同期済み", error:"⚠ オフライン" };
-  const col  = { saving:B, saved:G, error:R };
+  const [,tick]=useState(0);
+  useEffect(()=>{ const t=setInterval(()=>tick(x=>x+1),10000); return ()=>clearInterval(t); },[]);
+  const last=Math.max(_syncInfo.save,_syncInfo.recv);
+  const hhmm=last?new Date(last).toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"}):"--:--";
+  const stale=!last || (Date.now()-last>180000);   // 3分以上サーバとやりとりできていない＝同期されていない可能性
+  const st = status==="error" ? "error" : (stale && status!=="saving" ? "stale" : status);
+  const map = { saving:"💾 同期中…", saved:`☁ 同期済み ${hhmm}`, error:`⚠ オフライン（最終 ${hhmm}）・タップで再同期`, stale:`⚠ 同期が古いかも（最終 ${hhmm}）・タップで今すぐ同期` };
+  const col  = { saving:B, saved:G, error:R, stale:R };
   // ※ファミリーコードの常時表示は廃止（全画面で内容に重なる・招待コードを子の画面に露出するため）。
   //   コードは ⚙設定→メンバー・PIN / 引き継ぎで確認できる。
   return (
-    <span style={{fontSize:11, color:col[status]||MUTED, fontWeight:700, background:`${col[status]||MUTED}15`, padding:"2px 7px", borderRadius:10, fontFamily:F}}>{map[status]||status}</span>
+    <button onClick={()=>{ syncNow(); tick(x=>x+1); }} style={{pointerEvents:"auto",border:"none",cursor:"pointer",fontSize:11, color:col[st]||MUTED, fontWeight:700, background:`${col[st]||MUTED}15`, padding:"3px 8px", borderRadius:10, fontFamily:F}}>{map[st]||st}</button>
   );
 };
 
@@ -3751,6 +3762,7 @@ function SettingsModal({data, update, onClose, currentMemberId}) {
   const [settingsTab, setSettingsTab] = useState(((data.pendingApprovals||[]).length+(data.pendingRedemptions||[]).length)>0?"approval":null);
   const [grantChild, setGrantChild] = useState(null);
   const [grantAmt, setGrantAmt] = useState("");
+  const [grantMsg, setGrantMsg] = useState("");   // 付与・減算の結果をその場で表示（無反応に見えないように）
   const [taskAssignChild, setTaskAssignChild] = useState(null);
   const [copied, setCopied] = useState(false);
   const [smEditReward, setSmEditReward] = useState(null);
@@ -3958,6 +3970,7 @@ function SettingsModal({data, update, onClose, currentMemberId}) {
           {settingsTab==="grant"&&(
             <div>
               <p style={{color:MUTED,fontSize:12,fontWeight:800,margin:"0 0 12px"}}>ポイントを付与する</p>
+              {grantMsg&&<div style={{background:grantMsg.startsWith("⚠")?RS:GS,border:`1.5px solid ${grantMsg.startsWith("⚠")?R:G}`,borderRadius:12,padding:"10px 12px",marginBottom:10,fontSize:13,fontWeight:800,color:TEXT}}>{grantMsg}</div>}
               {/* 子ども全員から一括で引く（親は対象外）。1人ずつの減算と同じ記録(grant・マイナス)を人数分つくる */}
               <div style={{background:grantChild==="__all"?RS:BG,border:`1.5px solid ${grantChild==="__all"?R:BORDER}`,borderRadius:14,padding:"12px 14px",marginBottom:12}}>
                 <div style={{display:"flex",alignItems:"center",gap:10}}>
@@ -3982,14 +3995,14 @@ function SettingsModal({data, update, onClose, currentMemberId}) {
                       <input value={grantAmt} onChange={e=>setGrantAmt(e.target.value)} type="number" placeholder="1人あたりのpt数" style={{...INP,flex:1}}/>
                       <button onClick={()=>{
                         const amt=parseInt(grantAmt);
-                        if(isNaN(amt)||amt<=0) return;
+                        if(isNaN(amt)||amt<=0){ setGrantMsg("⚠ 引くpt数を入れてください（上のボタンでも選べます）"); return; }
                         const kids=data.children||[]; if(!kids.length) return;
-                        if(!confirm(`${kids.map(c=>c.name).join("・")} の${kids.length}人から、それぞれ ${amt}pt を引きます。よろしいですか？`)) return;
                         if(!txGuard("deduct_all")) return;   // 連打ガード
                         const now=new Date().toISOString();
                         const es=kids.map(c=>({id:uid(),cid:c.id,type:"grant",label:`⚠ ポイント減算（全員）`,pts:-amt,date:now}));
                         update(d=>({...d,logs:[...es,...d.logs]}));
                         es.forEach(e=>addLogToFirestore(e));
+                        setGrantMsg(`✔ ${kids.map(c=>c.name).join("・")} から ${amt}pt ずつ引きました`);
                         setGrantAmt("");setGrantChild(null);
                       }} style={{padding:"10px 16px",background:R,border:"none",borderRadius:10,color:"#fff",fontWeight:700,fontSize:13,cursor:"pointer",fontFamily:F}}>全員から引く</button>
                     </div>
@@ -4023,9 +4036,10 @@ function SettingsModal({data, update, onClose, currentMemberId}) {
                         <input value={grantAmt} onChange={e=>setGrantAmt(e.target.value)} type="number" placeholder="pt数" style={{...INP,flex:1}}/>
                         <button onClick={()=>{
                           const amt=parseInt(grantAmt);
-                          if(isNaN(amt)||amt<=0) return;   // 負数は意味が反転するため拒否
+                          if(isNaN(amt)||amt<=0){ setGrantMsg("⚠ pt数を入れてください（上のボタンでも選べます）"); return; }   // 負数は意味が反転するため拒否
                           if(!txGuard("grant_"+member.id)) return;   // 連打ガード(二重付与防止)
                           (()=>{const _e={id:uid(),cid:member.id,type:"grant",label:`🎁 親からのポイント付与`,pts:amt,date:new Date().toISOString()};update(d=>({...d,logs:[_e,...d.logs]}));addLogToFirestore(_e);})();
+                          setGrantMsg(`✔ ${member.name} に ${amt}pt 付与しました`);
                           setGrantAmt("");setGrantChild(null);
                         }} style={{padding:"10px 16px",background:G,border:"none",borderRadius:10,color:"#fff",fontWeight:700,fontSize:13,cursor:"pointer",fontFamily:F}}>
                           付与
@@ -4034,9 +4048,10 @@ function SettingsModal({data, update, onClose, currentMemberId}) {
                       <div style={{display:"flex",gap:8,marginTop:6}}>
                         <button onClick={()=>{
                           const amt=parseInt(grantAmt);
-                          if(isNaN(amt)||amt<=0) return;   // 負数は意味が反転するため拒否
+                          if(isNaN(amt)||amt<=0){ setGrantMsg("⚠ 引くpt数を入れてください（上のボタンでも選べます）"); return; }   // 負数は意味が反転するため拒否
                           if(!txGuard("deduct_"+member.id)) return;   // 連打ガード(二重減算防止)
                           (()=>{const _e={id:uid(),cid:member.id,type:"grant",label:`⚠ ポイント減算`,pts:-amt,date:new Date().toISOString()};update(d=>({...d,logs:[_e,...d.logs]}));addLogToFirestore(_e);})();
+                          setGrantMsg(`✔ ${member.name} から ${amt}pt 引きました`);
                           setGrantAmt("");setGrantChild(null);
                         }} style={{flex:1,padding:"8px 0",background:`${R}15`,border:`1.5px solid ${R}`,borderRadius:10,color:R,fontWeight:700,fontSize:12,cursor:"pointer",fontFamily:F}}>
                           −減算
