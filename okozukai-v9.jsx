@@ -3763,6 +3763,7 @@ function SettingsModal({data, update, onClose, currentMemberId}) {
   const [settingsTab, setSettingsTab] = useState(((data.pendingApprovals||[]).length+(data.pendingRedemptions||[]).length)>0?"approval":null);
   const [grantChild, setGrantChild] = useState(null);
   const [grantAmt, setGrantAmt] = useState("");
+  const [grantMode, setGrantMode] = useState("add");   // 1人ずつ: add=付与 / sub=減算
   const [grantMsg, setGrantMsg] = useState("");   // 付与・減算の結果をその場で表示（無反応に見えないように）
   const [taskAssignChild, setTaskAssignChild] = useState(null);
   const [copied, setCopied] = useState(false);
@@ -4018,10 +4019,12 @@ function SettingsModal({data, update, onClose, currentMemberId}) {
                       <div style={{fontWeight:700,fontSize:14}}>{member.name}</div>
                       <div style={{color:MUTED,fontSize:11}}>{bal(data.logs,member.id).toLocaleString()}pt<YenNote pts={bal(data.logs,member.id)}/></div>
                     </div>
-                    <button onClick={()=>setGrantChild(grantChild===member.id?null:member.id)}
-                      style={{padding:"6px 14px",background:Y,border:"none",borderRadius:10,fontWeight:700,fontSize:12,cursor:"pointer",fontFamily:F,color:TEXT}}>
-                      {grantChild===member.id?"閉じる":"付与"}
-                    </button>
+                    {grantChild===member.id
+                      ? <button onClick={()=>setGrantChild(null)} style={{padding:"6px 14px",background:BG2,border:`1.5px solid ${BORDER}`,borderRadius:10,fontWeight:700,fontSize:12,cursor:"pointer",fontFamily:F,color:TEXT}}>閉じる</button>
+                      : <div style={{display:"flex",gap:6}}>
+                          <button onClick={()=>{setGrantMode("add");setGrantAmt("");setGrantChild(member.id);}} style={{padding:"6px 12px",background:G,border:"none",borderRadius:10,fontWeight:800,fontSize:12,cursor:"pointer",fontFamily:F,color:"#fff"}}>＋付与</button>
+                          <button onClick={()=>{setGrantMode("sub");setGrantAmt("");setGrantChild(member.id);}} style={{padding:"6px 12px",background:`${R}15`,border:`1.5px solid ${R}`,borderRadius:10,fontWeight:800,fontSize:12,cursor:"pointer",fontFamily:F,color:R}}>−減算</button>
+                        </div>}
                   </div>
                   {grantChild===member.id&&(
                     <div>
@@ -4042,11 +4045,11 @@ function SettingsModal({data, update, onClose, currentMemberId}) {
                           (()=>{const _e={id:uid(),cid:member.id,type:"grant",label:`🎁 親からのポイント付与`,pts:amt,date:new Date().toISOString()};update(d=>({...d,logs:[_e,...d.logs]}));addLogToFirestore(_e);})();
                           setGrantMsg(`✔ ${member.name} に ${amt}pt 付与しました`);
                           setGrantAmt("");setGrantChild(null);
-                        }} style={{padding:"10px 16px",background:G,border:"none",borderRadius:10,color:"#fff",fontWeight:700,fontSize:13,cursor:"pointer",fontFamily:F}}>
+                        }} style={{display:grantMode==="sub"?"none":undefined,padding:"10px 16px",background:G,border:"none",borderRadius:10,color:"#fff",fontWeight:700,fontSize:13,cursor:"pointer",fontFamily:F}}>
                           付与
                         </button>
                       </div>
-                      <div style={{display:"flex",gap:8,marginTop:6}}>
+                      <div style={{display:grantMode==="add"?"none":"flex",gap:8,marginTop:6}}>
                         <button onClick={()=>{
                           const amt=parseInt(grantAmt);
                           if(isNaN(amt)||amt<=0){ setGrantMsg("⚠ 引くpt数を入れてください（上のボタンでも選べます）"); return; }   // 負数は意味が反転するため拒否
@@ -4054,8 +4057,8 @@ function SettingsModal({data, update, onClose, currentMemberId}) {
                           (()=>{const _e={id:uid(),cid:member.id,type:"grant",label:`⚠ ポイント減算`,pts:-amt,date:new Date().toISOString()};update(d=>({...d,logs:[_e,...d.logs]}));addLogToFirestore(_e);})();
                           setGrantMsg(`✔ ${member.name} から ${amt}pt 引きました`);
                           setGrantAmt("");setGrantChild(null);
-                        }} style={{flex:1,padding:"8px 0",background:`${R}15`,border:`1.5px solid ${R}`,borderRadius:10,color:R,fontWeight:700,fontSize:12,cursor:"pointer",fontFamily:F}}>
-                          −減算
+                        }} style={{flex:1,padding:"10px 0",background:R,border:"none",borderRadius:10,color:"#fff",fontWeight:800,fontSize:13,cursor:"pointer",fontFamily:F}}>
+                          −{member.name}から減算する
                         </button>
                       </div>
                       {/* 育成タマゴ・ガチャチケットのプレゼントは、育成廃止＆ガチャ→毎日のタネ化に伴い撤去 */}
@@ -11023,6 +11026,34 @@ export default function App() {
 
   // 実際のFirestore保存結果を同期バッジへ反映するコールバックを登録（楽観表示をやめる）
   useEffect(()=>{ setSyncStCb(setSyncSt); return ()=>setSyncStCb(null); },[]);
+
+  // 承認待ちの「掃除」：済みなのに残っている承認待ち（他端末の古い保存・旧版の保存で復活したもの）を、どの経路で届いても必ず消す。
+  //  ① 済みID(doneApprovalIds/doneRedemptionIds)・承認ログ(approve_<id>/redeem_<id>)があるものは削除
+  //  ② 「承認を使わない」ONのときは、残っている分も自動で承認（ログidは決定的＝二重付与にならない）。子は押した時点でptが入る運用のため、承認待ちは残さない
+  useEffect(()=>{
+    if(!data) return;
+    const pa=data.pendingApprovals||[], pr=data.pendingRedemptions||[];
+    if(!pa.length && !pr.length) return;
+    const ids=new Set((data.logs||[]).map(l=>l&&l.id));
+    const doneA=new Set(data.doneApprovalIds||[]), doneR=new Set(data.doneRedemptionIds||[]);
+    const auto=!!(data.familySettings&&data.familySettings.noApproval);
+    const staleA=pa.filter(p=>doneA.has(p.id)||ids.has("approve_"+p.id)||_processedApprovalIds.has(p.id));
+    const staleR=pr.filter(p=>doneR.has(p.id)||ids.has("redeem_"+p.id)||_processedRedemptionIds.has(p.id));
+    const staleAIds=new Set(staleA.map(p=>p.id)), staleRIds=new Set(staleR.map(p=>p.id));
+    const autoA=auto?pa.filter(p=>!staleAIds.has(p.id)):[], autoR=auto?pr.filter(p=>!staleRIds.has(p.id)):[];
+    if(!staleA.length&&!staleR.length&&!autoA.length&&!autoR.length) return;
+    const newLogs=[];
+    autoA.forEach(e=>{ _processedApprovalIds.add(e.id); newLogs.push({id:`approve_${e.id}`,cid:e.cid,type:"good",label:e.taskLabel,pts:e.pts,date:e.date||new Date().toISOString(),rid:e.taskId}); });
+    autoR.forEach(e=>{ _processedRedemptionIds.add(e.id); newLogs.push({id:`redeem_${e.id}`,cid:e.cid,type:"reward",label:`${e.rewardLabel}（${e.rewardUnit}）`,pts:-e.cost,rid:e.rewardId,date:new Date().toISOString()}); });
+    newLogs.forEach(l=>addLogToFirestore(l));
+    const goneA=new Set([...staleA,...autoA].map(p=>p.id)), goneR=new Set([...staleR,...autoR].map(p=>p.id));
+    update(d=>({...d,
+      logs:newLogs.length?[...newLogs,...d.logs]:d.logs,
+      doneApprovalIds:[...goneA].reduce((a,id)=>_doneAdd(a,id),d.doneApprovalIds),
+      doneRedemptionIds:[...goneR].reduce((a,id)=>_doneAdd(a,id),d.doneRedemptionIds),
+      pendingApprovals:(d.pendingApprovals||[]).filter(p=>!goneA.has(p.id)),
+      pendingRedemptions:(d.pendingRedemptions||[]).filter(p=>!goneR.has(p.id))}));
+  },[data&&data.pendingApprovals,data&&data.pendingRedemptions,data&&data.logs&&data.logs.length,data&&data.familySettings&&data.familySettings.noApproval,data&&data.doneApprovalIds,data&&data.doneRedemptionIds]);
 
   // Save to cloud whenever data changes
   useEffect(()=>{
