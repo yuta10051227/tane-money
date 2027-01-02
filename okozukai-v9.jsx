@@ -1560,6 +1560,7 @@ const INIT = {
     requireApproval: false,
     approvalNotification: false,
     rewardApproval: false,
+    noApproval: true,   // 承認なし（即時付与）が初期運用
     gachaSimple: true,  // 初期値=ガチャ演出シンプル(まぶしさ/タメ演出を省く＝射幸性を抑える安全寄りの初期値)
     gameMode: "full",   // full=全部 / light=バトル・旅オフ / money=お小遣い帳中心(ゲーム要素オフ)
     dailyBattleLimit: 0,   // 1日のバトル回数上限(0=無制限・周回しすぎ防止)
@@ -4575,6 +4576,10 @@ function SettingsModal({data, update, onClose, currentMemberId}) {
               {/* タスク承認待ちキュー */}
               <p style={{color:MUTED,fontSize:12,fontWeight:800,margin:"0 0 10px"}}>タスク承認待ち（{pending.length}件）</p>
               {pending.length===0&&<div style={{textAlign:"center",padding:"16px 0",color:MUTED,fontSize:13}}>承認待ちのタスクはありません</div>}
+              {pending.length>1&&<div style={{display:"flex",gap:8,marginBottom:10}}>
+                <button onClick={()=>{[...pending].forEach(approve);}} style={{flex:1,background:G,border:"none",borderRadius:10,padding:"9px",color:"#fff",fontWeight:800,fontSize:13,cursor:"pointer",fontFamily:F}}>✅ 全部まとめて承認</button>
+                <button onClick={()=>{[...pending].forEach(reject);}} style={{flex:1,background:`${R}15`,border:`1.5px solid ${R}`,borderRadius:10,padding:"9px",color:R,fontWeight:800,fontSize:13,cursor:"pointer",fontFamily:F}}>❌ 全部まとめて却下</button>
+              </div>}
               {pending.map(entry=>{
                 const member=[...data.children,...(data.parents||[])].find(m=>m.id===entry.cid);
                 return(
@@ -4612,6 +4617,10 @@ function SettingsModal({data, update, onClose, currentMemberId}) {
                 if(pendingR.length===0) return null;
                 return(<>
                   <p style={{color:MUTED,fontSize:12,fontWeight:800,margin:"16px 0 10px"}}>交換承認待ち（{pendingR.length}件）</p>
+                  {pendingR.length>1&&<div style={{display:"flex",gap:8,marginBottom:10}}>
+                <button onClick={()=>{[...pendingR].forEach(approveR);}} style={{flex:1,background:G,border:"none",borderRadius:10,padding:"9px",color:"#fff",fontWeight:800,fontSize:13,cursor:"pointer",fontFamily:F}}>✅ 全部まとめて承認</button>
+                <button onClick={()=>{[...pendingR].forEach(rejectR);}} style={{flex:1,background:`${R}15`,border:`1.5px solid ${R}`,borderRadius:10,padding:"9px",color:R,fontWeight:800,fontSize:13,cursor:"pointer",fontFamily:F}}>❌ 全部まとめて却下</button>
+              </div>}
                   {pendingR.map(entry=>{
                     const member=[...data.children,...(data.parents||[])].find(m=>m.id===entry.cid);
                     return(
@@ -5054,7 +5063,7 @@ function ChildScreen({ child, data, update, onBack, onFamily }) {
     }
     setRewardPop(null);
     const _rfs = data.familySettings || INIT.familySettings;
-    if(_rfs.rewardApproval) {
+    if(_rfs.rewardApproval && !_rfs.noApproval) {   // 「承認を使わない」ONなら交換も即時
       const entry={id:uid(),cid:child.id,rewardId:r.id,rewardEmoji:r.emoji,rewardLabel:r.label,rewardUnit:r.unit,cost:r.cost,date:new Date().toISOString()};
       update(d=>({...d,pendingRedemptions:[...(d.pendingRedemptions||[]),entry]}));
       setFlash({pts:0,emoji:"⏳",pending:true});
